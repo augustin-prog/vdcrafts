@@ -8,9 +8,6 @@ import {
   Play,
   Grid3x3,
   Magnet,
-  ZoomIn,
-  ZoomOut,
-  Maximize2,
   PanelLeft,
   PanelRight,
   PanelBottom,
@@ -23,6 +20,7 @@ import {
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { LogoMark } from "@/components/brand/Logo";
+import ZoomControl from "./ZoomControl";
 
 function IconButton({ icon: Icon, label, onClick, active, disabled, className, accent }) {
   return (
@@ -88,6 +86,10 @@ export default function EditorHeader({
   onZoomIn,
   onZoomOut,
   onFit,
+  onZoomTo,
+  onZoomToSelection,
+  onRecenter,
+  hasSelection,
   grid,
   snap,
   onToggleGrid,
@@ -162,12 +164,16 @@ export default function EditorHeader({
       <span className="mx-1 hidden h-5 w-px bg-border lg:block" />
 
       <div className="hidden items-center gap-0.5 md:flex">
-        <IconButton icon={ZoomOut} label="Dézoomer" onClick={onZoomOut} />
-        <span className="w-9 select-none text-center text-[10.5px] font-semibold tabular-nums text-muted-foreground">
-          {Math.round(zoom)}%
-        </span>
-        <IconButton icon={ZoomIn} label="Zoomer" onClick={onZoomIn} />
-        <IconButton icon={Maximize2} label="Ajuster à l'écran" onClick={onFit} />
+        <ZoomControl
+          zoom={zoom}
+          hasSelection={hasSelection}
+          onZoomIn={onZoomIn}
+          onZoomOut={onZoomOut}
+          onFit={onFit}
+          onZoomTo={onZoomTo}
+          onZoomToSelection={onZoomToSelection}
+          onRecenter={onRecenter}
+        />
         <span className="mx-1 h-5 w-px bg-border" />
         <IconButton icon={Grid3x3} label="Afficher la grille" onClick={onToggleGrid} active={grid} accent />
         <IconButton icon={Magnet} label="Repères d'alignement" onClick={onToggleSnap} active={snap} accent />

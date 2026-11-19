@@ -14,6 +14,10 @@ const HANDLES = [
   ["w", 0, 0.5],
 ];
 
+// Amplitude de zoom : de 5 % à 2 000 % de la largeur du support.
+const MIN_ZOOM = 0.05;
+const MAX_ZOOM = 20;
+
 export default function EditorCanvas({
   doc,
   page,
@@ -75,6 +79,23 @@ export default function EditorCanvas({
     return () => observer.disconnect();
   }, []);
 
+  // Toute modification de la vue passe par ici : le zoom reste borné (5 %–2 000 %)
+  // et l'aspect de la vue reste aligné sur celui de la zone de travail.
+  const applyView = useCallback(
+    (next) => {
+      const s = stateRef.current;
+      if (!next || !next.w || !next.h) return;
+      const docW = s.doc.settings.width || 1;
+      const w = Math.min(Math.max(next.w, docW / MAX_ZOOM), docW / MIN_ZOOM);
+      const k = w / next.w;
+      const h = next.h * k;
+      const cx = next.x + next.w / 2;
+      const cy = next.y + next.h / 2;
+      setView({ x: cx - w / 2, y: cy - h / 2, w, h });
+    },
+    [setView],
+  );
+
   const fit = useCallback(() => {
     const s = stateRef.current;
     const el = wrapRef.current;
@@ -87,16 +108,12 @@ export default function EditorCanvas({
     const scale = Math.min((r.width - pad * 2) / pw, (r.height - pad * 2) / ph);
     const w = r.width / Math.max(scale, 0.01);
     const h = r.height / Math.max(scale, 0.01);
-    s.setView({ x: pw / 2 - w / 2, y: ph / 2 - h / 2, w, h });
-  }, []);
+    applyView({ x: pw / 2 - w / 2, y: ph / 2 - h / 2, w, h });
+  }, [applyView]);
 
   useEffect(() => {
     if (!view && rect.width > 0) fit();
   }, [view, rect.width, fit]);
-
-  useEffect(() => {
-    if (apiRef) apiRef.current = { fit };
-  }, [apiRef, fit]);
 
   const toWorld = useCallback((clientX, clientY, v) => {
     const el = svgRef.current;
@@ -109,36 +126,97 @@ export default function EditorCanvas({
     return { x: vv.x + (clientX - r.left - offsetX) / scale, y: vv.y + (clientY - r.top - offsetY) / scale };
   }, []);
 
-  const zoomAt = useCallback((factor, clientX, clientY) => {
+  // Zoom centré sur un point de l'écran (curseur, milieu du pincement, centre à défaut).
+  const zoomAt = useCallback(
+    (factor, clientX, clientY) => {
+      const s = stateRef.current;
+      const v = s.view;
+      const svg = svgRef.current;
+      if (!v || !svg || !factor) return;
+      const r = svg.getBoundingClientRect();
+      const px = clientX ?? r.left + r.width / 2;
+      const py = clientY ?? r.top + r.height / 2;
+      const p = toWorld(px, py, v);
+      const w = v.w / factor;
+      const h = v.h / factor;
+      applyView({ x: p.x - ((p.x - v.x) * w) / v.w, y: p.y - ((p.y - v.y) * h) / v.h, w, h });
+    },
+    [toWorld, applyView],
+  );
+
+  const zoomToPercent = useCallback(
+    (percent) => {
+      const s = stateRef.current;
+      const v = s.view;
+      if (!v || !percent) return;
+      const w = (s.doc.settings.width * 100) / percent;
+      const h = (v.h * w) / v.w;
+      applyView({ x: v.x + v.w / 2 - w / 2, y: v.y + v.h / 2 - h / 2, w, h });
+    },
+    [applyView],
+  );
+
+  const centerPage = useCallback(() => {
     const s = stateRef.current;
     const v = s.view;
     if (!v) return;
-    const p = toWorld(clientX, clientY, v);
-    const w = v.w / factor;
-    const h = v.h / factor;
-    s.setView({ x: p.x - ((p.x - v.x) * w) / v.w, y: p.y - ((p.y - v.y) * h) / v.h, w, h });
-  }, [toWorld]);
+    applyView({
+      ...v,
+      x: s.doc.settings.width / 2 - v.w / 2,
+      y: s.doc.settings.height / 2 - v.h / 2,
+    });
+  }, [applyView]);
+
+  const zoomToSelection = useCallback(() => {
+    const s = stateRef.current;
+    const v = s.view;
+    if (!v) return;
+    const els = s.page.elements.filter((el) => s.selection.includes(el.id));
+    if (!els.length) return;
+    const b = unionBounds(els);
+    const aspect = (s.rect.width || 1) / (s.rect.height || 1);
+    let w = Math.max(b.w, 10) + 80;
+    let h = Math.max(b.h, 10) + 80;
+    if (w / h > aspect) h = w / aspect;
+    else w = h * aspect;
+    applyView({ x: b.x + b.w / 2 - w / 2, y: b.y + b.h / 2 - h / 2, w, h });
+  }, [applyView]);
+
+  useEffect(() => {
+    if (!apiRef) return;
+    apiRef.current = {
+      fit,
+      zoomBy: (factor) => zoomAt(factor),
+      zoomTo: zoomToPercent,
+      zoomToSelection,
+      center: centerPage,
+    };
+  }, [apiRef, fit, zoomAt, zoomToPercent, zoomToSelection, centerPage]);
 
   const handleWheel = useCallback(
     (event) => {
       const s = stateRef.current;
-      if (!s.view) return;
-      if (event.ctrlKey || event.metaKey) {
-        event.preventDefault();
-        zoomAt(event.deltaY > 0 ? 0.92 : 1.08, event.clientX, event.clientY);
+      const svg = svgRef.current;
+      if (!s.view || !svg) return;
+      event.preventDefault();
+      const r = svg.getBoundingClientRect();
+      const horizontal = Math.abs(event.deltaX) > Math.abs(event.deltaY) * 1.5;
+      // Geste horizontal du pavé tactile, ou Maj + molette : déplacement de la vue.
+      if (!event.ctrlKey && !event.metaKey && (event.shiftKey || horizontal)) {
+        const scale = Math.min(r.width / s.view.w, r.height / s.view.h);
+        applyView({
+          ...s.view,
+          x: s.view.x + (event.deltaX + (event.shiftKey ? event.deltaY : 0)) / scale,
+          y: s.view.y + (horizontal ? event.deltaY : 0) / scale,
+        });
         return;
       }
-      event.preventDefault();
-      const el = svgRef.current;
-      const r = el.getBoundingClientRect();
-      const scale = Math.min(r.width / s.view.w, r.height / s.view.h);
-      s.setView({
-        ...s.view,
-        x: s.view.x + event.deltaX / scale,
-        y: s.view.y + event.deltaY / scale,
-      });
+      // Molette et pincement du pavé tactile : zoom centré sur le curseur.
+      const delta = Math.abs(event.deltaY) >= Math.abs(event.deltaX) ? event.deltaY : event.deltaX;
+      const factor = Math.min(Math.max(Math.exp(-delta * 0.0018), 0.82), 1.22);
+      zoomAt(factor, event.clientX, event.clientY);
     },
-    [zoomAt],
+    [applyView, zoomAt],
   );
 
   useEffect(() => {
@@ -147,6 +225,48 @@ export default function EditorCanvas({
     svg.addEventListener("wheel", handleWheel, { passive: false });
     return () => svg.removeEventListener("wheel", handleWheel);
   }, [handleWheel]);
+
+  /* --------------------------- pincement tactile --------------------------- */
+
+  const pointers = useRef(new Map());
+  const pinchRef = useRef(null);
+
+  useEffect(() => {
+    const svg = svgRef.current;
+    if (!svg) return undefined;
+    const down = (event) => {
+      pointers.current.set(event.pointerId, { x: event.clientX, y: event.clientY });
+      if (pointers.current.size !== 2) return;
+      dragRef.current = null;
+      setVisual({ guides: null, marquee: null, draft: null });
+      const [a, b] = Array.from(pointers.current.values());
+      pinchRef.current = { dist: Math.max(Math.hypot(a.x - b.x, a.y - b.y), 1) };
+    };
+    const move = (event) => {
+      if (!pointers.current.has(event.pointerId)) return;
+      pointers.current.set(event.pointerId, { x: event.clientX, y: event.clientY });
+      if (!pinchRef.current || pointers.current.size < 2) return;
+      const [a, b] = Array.from(pointers.current.values());
+      const dist = Math.max(Math.hypot(a.x - b.x, a.y - b.y), 1);
+      const factor = dist / pinchRef.current.dist;
+      pinchRef.current.dist = dist;
+      zoomAt(factor, (a.x + b.x) / 2, (a.y + b.y) / 2);
+    };
+    const up = (event) => {
+      pointers.current.delete(event.pointerId);
+      if (pointers.current.size < 2) pinchRef.current = null;
+    };
+    svg.addEventListener("pointerdown", down);
+    svg.addEventListener("pointermove", move);
+    window.addEventListener("pointerup", up);
+    window.addEventListener("pointercancel", up);
+    return () => {
+      svg.removeEventListener("pointerdown", down);
+      svg.removeEventListener("pointermove", move);
+      window.removeEventListener("pointerup", up);
+      window.removeEventListener("pointercancel", up);
+    };
+  }, [zoomAt]);
 
   useEffect(() => {
     const down = (e) => {
@@ -458,7 +578,7 @@ export default function EditorCanvas({
 
   const handleElementPointerDown = (event, el) => {
     const s = stateRef.current;
-    if (event.button !== 0) return;
+    if (event.button !== 0 || pointers.current.size > 1) return;
     if (spaceDown || s.tool === "pan") {
       event.preventDefault();
       startDrag(event, {
@@ -510,6 +630,7 @@ export default function EditorCanvas({
 
   const handleBackgroundPointerDown = (event) => {
     const s = stateRef.current;
+    if (pointers.current.size > 1) return;
     if (event.button === 1 || spaceDown || s.tool === "pan") {
       event.preventDefault();
       startDrag(event, {
@@ -579,7 +700,10 @@ export default function EditorCanvas({
 
   /* --------------------------------- render -------------------------------- */
 
-  const unit = view ? view.w / Math.max(rect.width, 1) : 1;
+  // Échelle réelle de la vue (px écran par unité du support) : les poignées et les
+  // traits de l'interface gardent la même taille quelle que soit la fenêtre.
+  const screenScale = view ? Math.min(rect.width / view.w, rect.height / view.h) : 1;
+  const unit = 1 / Math.max(screenScale, 0.0001);
   const handleSize = unit * 9;
   const selectedEls = page.elements.filter((el) => selection.includes(el.id));
   const single = selectedEls.length === 1 ? selectedEls[0] : null;

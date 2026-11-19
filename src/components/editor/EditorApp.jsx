@@ -32,6 +32,7 @@ export default function EditorApp({ project, localMode = false, onSave, onBack, 
   const svgRef = useRef(null);
   const canvasApi = useRef(null);
   const saveTimer = useRef(null);
+  const dirtyRef = useRef(false);
   const latestDoc = useRef(project?.content || null);
   const firstRun = useRef(true);
   const titleRef = useRef(title);
@@ -45,6 +46,7 @@ export default function EditorApp({ project, localMode = false, onSave, onBack, 
       setSaveState("saving");
       try {
         await onSave({ content: payload, page_count: payload.pages.length, title: titleRef.current });
+        if (payload === latestDoc.current) dirtyRef.current = false;
         setSaveState("saved");
       } catch {
         setSaveState("error");
@@ -57,6 +59,7 @@ export default function EditorApp({ project, localMode = false, onSave, onBack, 
     (doc) => {
       latestDoc.current = doc;
       if (localMode) return;
+      dirtyRef.current = true;
       if (firstRun.current) {
         firstRun.current = false;
         return;
@@ -67,6 +70,32 @@ export default function EditorApp({ project, localMode = false, onSave, onBack, 
     },
     [localMode, saveNow],
   );
+
+  // Aucune modification ne doit être perdue : la sauvegarde en attente est vidée
+  // en quittant l'éditeur, et le navigateur prévient si tout n'est pas enregistré.
+  useEffect(() => {
+    const beforeUnload = (event) => {
+      if (!dirtyRef.current) return;
+      event.preventDefault();
+      event.returnValue = "";
+    };
+    window.addEventListener("beforeunload", beforeUnload);
+    return () => window.removeEventListener("beforeunload", beforeUnload);
+  }, []);
+
+  useEffect(
+    () => () => {
+      clearTimeout(saveTimer.current);
+      if (dirtyRef.current && !localMode) saveNow(latestDoc.current);
+    },
+    [localMode, saveNow],
+  );
+
+  const handleBack = async () => {
+    clearTimeout(saveTimer.current);
+    if (!localMode && dirtyRef.current) await saveNow(latestDoc.current);
+    onBack?.();
+  };
 
   const editor = useEditor({
     initialDoc: project?.content?.pages ? project.content : createDoc(),
@@ -200,17 +229,7 @@ export default function EditorApp({ project, localMode = false, onSave, onBack, 
   };
 
   const zoom = view ? (doc.settings.width / view.w) * 100 : 100;
-  const zoomBy = (factor) =>
-    setView((v) =>
-      v
-        ? {
-            x: v.x + v.w / 2 - v.w / factor / 2,
-            y: v.y + v.h / 2 - v.h / factor / 2,
-            w: v.w / factor,
-            h: v.h / factor,
-          }
-        : v,
-    );
+  const zoomBy = (factor) => canvasApi.current?.zoomBy(factor);
 
   const shareLink = share.token && typeof window !== "undefined" ? `${window.location.origin}/p/${share.token}` : "";
 
@@ -226,7 +245,7 @@ export default function EditorApp({ project, localMode = false, onSave, onBack, 
         }}
         saveState={saveState}
         onSave={() => saveNow()}
-        onBack={onBack}
+        onBack={handleBack}
         onUndo={undo}
         onRedo={redo}
         canUndo={editor.canUndo}
@@ -235,6 +254,10 @@ export default function EditorApp({ project, localMode = false, onSave, onBack, 
         onZoomIn={() => zoomBy(1.2)}
         onZoomOut={() => zoomBy(1 / 1.2)}
         onFit={() => canvasApi.current?.fit()}
+        onZoomTo={(percent) => canvasApi.current?.zoomTo(percent)}
+        onZoomToSelection={() => canvasApi.current?.zoomToSelection()}
+        onRecenter={() => canvasApi.current?.center()}
+        hasSelection={selection.length > 0}
         grid={doc.settings.grid}
         snap={doc.settings.snap}
         onToggleGrid={() => editor.updateSettings({ grid: !doc.settings.grid })}
