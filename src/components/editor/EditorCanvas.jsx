@@ -1,0 +1,805 @@
+import { useCallback, useEffect, useRef, useState } from "react";
+import { createElement, rotatePoint, unionBounds } from "@/lib/editor/model";
+import { animationStyleFor } from "@/lib/editor/runtime";
+import ElementRenderer from "./ElementRenderer";
+
+const HANDLES = [
+  ["nw", 0, 0],
+  ["n", 0.5, 0],
+  ["ne", 1, 0],
+  ["e", 1, 0.5],
+  ["se", 1, 1],
+  ["s", 0.5, 1],
+  ["sw", 0, 1],
+  ["w", 0, 0.5],
+];
+
+export default function EditorCanvas({
+  doc,
+  page,
+  selection,
+  setSelection,
+  tool,
+  setTool,
+  view,
+  setView,
+  onAddElement,
+  onUpdateElements,
+  onDeleteElements,
+  pushHistory,
+  onTerritoryPaint,
+  apiRef,
+  svgRef: externalSvgRef,
+  animation,
+}) {
+  const wrapRef = useRef(null);
+  const innerSvgRef = useRef(null);
+  const svgRef = externalSvgRef || innerSvgRef;
+  const [rect, setRect] = useState({ width: 1000, height: 600 });
+  const [visual, setVisual] = useState({ guides: null, marquee: null, draft: null });
+  const [editing, setEditing] = useState(null);
+  const [polyPoints, setPolyPoints] = useState(null);
+  const [spaceDown, setSpaceDown] = useState(false);
+  const dragRef = useRef(null);
+  const stateRef = useRef({});
+
+  stateRef.current = {
+    doc,
+    page,
+    selection,
+    tool,
+    view,
+    setView,
+    setSelection,
+    setTool,
+    onAddElement,
+    onUpdateElements,
+    onDeleteElements,
+    pushHistory,
+    onTerritoryPaint,
+    rect,
+  };
+
+  /* ------------------------------ measurements ----------------------------- */
+
+  useEffect(() => {
+    const el = wrapRef.current;
+    if (!el) return undefined;
+    const update = () => {
+      const r = el.getBoundingClientRect();
+      setRect({ width: r.width, height: r.height });
+    };
+    update();
+    const observer = new ResizeObserver(update);
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
+
+  const fit = useCallback(() => {
+    const s = stateRef.current;
+    const el = wrapRef.current;
+    if (!el) return;
+    const r = el.getBoundingClientRect();
+    if (!r.width || !r.height) return;
+    const pw = s.doc.settings.width;
+    const ph = s.doc.settings.height;
+    const pad = 64;
+    const scale = Math.min((r.width - pad * 2) / pw, (r.height - pad * 2) / ph);
+    const w = r.width / Math.max(scale, 0.01);
+    const h = r.height / Math.max(scale, 0.01);
+    s.setView({ x: pw / 2 - w / 2, y: ph / 2 - h / 2, w, h });
+  }, []);
+
+  useEffect(() => {
+    if (!view && rect.width > 0) fit();
+  }, [view, rect.width, fit]);
+
+  useEffect(() => {
+    if (apiRef) apiRef.current = { fit };
+  }, [apiRef, fit]);
+
+  const toWorld = useCallback((clientX, clientY, v) => {
+    const el = svgRef.current;
+    if (!el) return { x: 0, y: 0 };
+    const r = el.getBoundingClientRect();
+    const vv = v || stateRef.current.view;
+    const scale = Math.min(r.width / vv.w, r.height / vv.h);
+    const offsetX = (r.width - vv.w * scale) / 2;
+    const offsetY = (r.height - vv.h * scale) / 2;
+    return { x: vv.x + (clientX - r.left - offsetX) / scale, y: vv.y + (clientY - r.top - offsetY) / scale };
+  }, []);
+
+  const zoomAt = useCallback((factor, clientX, clientY) => {
+    const s = stateRef.current;
+    const v = s.view;
+    if (!v) return;
+    const p = toWorld(clientX, clientY, v);
+    const w = v.w / factor;
+    const h = v.h / factor;
+    s.setView({ x: p.x - ((p.x - v.x) * w) / v.w, y: p.y - ((p.y - v.y) * h) / v.h, w, h });
+  }, [toWorld]);
+
+  const handleWheel = useCallback(
+    (event) => {
+      const s = stateRef.current;
+      if (!s.view) return;
+      if (event.ctrlKey || event.metaKey) {
+        event.preventDefault();
+        zoomAt(event.deltaY > 0 ? 0.92 : 1.08, event.clientX, event.clientY);
+        return;
+      }
+      event.preventDefault();
+      const el = svgRef.current;
+      const r = el.getBoundingClientRect();
+      const scale = Math.min(r.width / s.view.w, r.height / s.view.h);
+      s.setView({
+        ...s.view,
+        x: s.view.x + event.deltaX / scale,
+        y: s.view.y + event.deltaY / scale,
+      });
+    },
+    [zoomAt],
+  );
+
+  useEffect(() => {
+    const svg = svgRef.current;
+    if (!svg) return undefined;
+    svg.addEventListener("wheel", handleWheel, { passive: false });
+    return () => svg.removeEventListener("wheel", handleWheel);
+  }, [handleWheel]);
+
+  useEffect(() => {
+    const down = (e) => {
+      if (e.code === "Space" && !["INPUT", "TEXTAREA"].includes(document.activeElement?.tagName)) {
+        setSpaceDown(true);
+      }
+      if (e.key === "Escape") {
+        setPolyPoints(null);
+        setEditing(null);
+      }
+      if (e.key === "Enter" && polyPoints && polyPoints.length > 2) {
+        finishPolygon();
+      }
+    };
+    const up = (e) => {
+      if (e.code === "Space") setSpaceDown(false);
+    };
+    window.addEventListener("keydown", down);
+    window.addEventListener("keyup", up);
+    return () => {
+      window.removeEventListener("keydown", down);
+      window.removeEventListener("keyup", up);
+    };
+  });
+
+  /* -------------------------------- snapping ------------------------------- */
+
+  const computeSnap = (bounds, dx, dy, excludeIds) => {
+    const s = stateRef.current;
+    const threshold = (s.view?.w || 1000) * 0.008;
+    const targets = [{ x: 0, y: 0, w: s.doc.settings.width, h: s.doc.settings.height }];
+    s.page.elements.forEach((el) => {
+      if (excludeIds.includes(el.id) || el.visible === false) return;
+      targets.push({ x: el.x, y: el.y, w: el.w, h: el.h });
+    });
+
+    const movingX = [bounds.x + dx, bounds.x + bounds.w / 2 + dx, bounds.x + bounds.w + dx];
+    const movingY = [bounds.y + dy, bounds.y + bounds.h / 2 + dy, bounds.y + bounds.h + dy];
+    const candidatesX = targets.flatMap((t) => [t.x, t.x + t.w / 2, t.x + t.w]);
+    const candidatesY = targets.flatMap((t) => [t.y, t.y + t.h / 2, t.y + t.h]);
+
+    let bestX = null;
+    let bestY = null;
+    movingX.forEach((mx) => {
+      candidatesX.forEach((cx) => {
+        const diff = cx - mx;
+        if (Math.abs(diff) < threshold && (!bestX || Math.abs(diff) < Math.abs(bestX.diff))) {
+          bestX = { diff, at: cx };
+        }
+      });
+    });
+    movingY.forEach((my) => {
+      candidatesY.forEach((cy) => {
+        const diff = cy - my;
+        if (Math.abs(diff) < threshold && (!bestY || Math.abs(diff) < Math.abs(bestY.diff))) {
+          bestY = { diff, at: cy };
+        }
+      });
+    });
+
+    return {
+      dx: dx + (bestX ? bestX.diff : 0),
+      dy: dy + (bestY ? bestY.diff : 0),
+      guides: {
+        x: bestX ? [bestX.at] : [],
+        y: bestY ? [bestY.at] : [],
+      },
+    };
+  };
+
+  /* ------------------------------- pointer flow ---------------------------- */
+
+  const handleMove = useCallback((event) => {
+    const drag = dragRef.current;
+    if (!drag) return;
+    const s = stateRef.current;
+    const world = toWorld(event.clientX, event.clientY, s.view);
+
+    if (drag.mode === "pan") {
+      const r = svgRef.current.getBoundingClientRect();
+      const scale = Math.min(r.width / drag.startView.w, r.height / drag.startView.h);
+      s.setView({
+        ...drag.startView,
+        x: drag.startView.x - (event.clientX - drag.clientX) / scale,
+        y: drag.startView.y - (event.clientY - drag.clientY) / scale,
+      });
+      return;
+    }
+
+    if (drag.mode === "move") {
+      let dx = world.x - drag.start.x;
+      let dy = world.y - drag.start.y;
+      if (event.shiftKey) {
+        if (Math.abs(dx) > Math.abs(dy)) dy = 0;
+        else dx = 0;
+      }
+      let guides = { x: [], y: [] };
+      if (s.doc.settings.snap && !event.altKey) {
+        const snapped = computeSnap(drag.bounds, dx, dy, drag.ids);
+        dx = snapped.dx;
+        dy = snapped.dy;
+        guides = snapped.guides;
+      }
+      if (!drag.pushed) {
+        s.pushHistory();
+        drag.pushed = true;
+      }
+      s.onUpdateElements(
+        drag.ids,
+        (el) => {
+          const origin = drag.originals.find((o) => o.id === el.id);
+          return { x: Math.round((origin.x + dx) * 10) / 10, y: Math.round((origin.y + dy) * 10) / 10 };
+        },
+        { history: false },
+      );
+      setVisual({ guides });
+      return;
+    }
+
+    if (drag.mode === "resize") {
+      const el = drag.element;
+      const rot = el.rotation || 0;
+      const center = { x: el.x + el.w / 2, y: el.y + el.h / 2 };
+      const local = rotatePoint(world.x, world.y, center.x, center.y, -rot);
+      let x0 = el.x;
+      let y0 = el.y;
+      let x1 = el.x + el.w;
+      let y1 = el.y + el.h;
+      if (drag.handle.includes("w")) x0 = Math.min(local.x, x1 - 10);
+      if (drag.handle.includes("e")) x1 = Math.max(local.x, x0 + 10);
+      if (drag.handle.includes("n")) y0 = Math.min(local.y, y1 - 10);
+      if (drag.handle.includes("s")) y1 = Math.max(local.y, y0 + 10);
+      const nw = x1 - x0;
+      const nh = y1 - y0;
+      const newCenter = rotatePoint((x0 + x1) / 2, (y0 + y1) / 2, center.x, center.y, rot);
+      const patch = { x: newCenter.x - nw / 2, y: newCenter.y - nh / 2, w: nw, h: nh };
+      if ((el.type === "line" || el.type === "draw") && el.points) {
+        const sx = el.w ? nw / el.w : 1;
+        const sy = el.h ? nh / el.h : 1;
+        patch.points = el.points.map((p) => ({ x: p.x * sx, y: p.y * sy }));
+      }
+      if (!drag.pushed) {
+        s.pushHistory();
+        drag.pushed = true;
+      }
+      s.onUpdateElements([el.id], patch, { history: false });
+      return;
+    }
+
+    if (drag.mode === "rotate") {
+      const el = drag.element;
+      const center = { x: el.x + el.w / 2, y: el.y + el.h / 2 };
+      let angle = (Math.atan2(world.y - center.y, world.x - center.x) * 180) / Math.PI + 90;
+      if (event.shiftKey) angle = Math.round(angle / 15) * 15;
+      if (!drag.pushed) {
+        s.pushHistory();
+        drag.pushed = true;
+      }
+      s.onUpdateElements([el.id], { rotation: Math.round(angle) }, { history: false });
+      return;
+    }
+
+    if (drag.mode === "marquee") {
+      const box = {
+        x: Math.min(drag.start.x, world.x),
+        y: Math.min(drag.start.y, world.y),
+        w: Math.abs(world.x - drag.start.x),
+        h: Math.abs(world.y - drag.start.y),
+      };
+      drag.rect = box;
+      setVisual({ marquee: box });
+      return;
+    }
+
+    if (drag.mode === "draft") {
+      const x = Math.min(drag.start.x, world.x);
+      const y = Math.min(drag.start.y, world.y);
+      const w = Math.abs(world.x - drag.start.x);
+      const h = Math.abs(world.y - drag.start.y);
+      const draft = buildDraft(drag.kind, drag.start, { x, y, w, h }, world);
+      drag.draft = draft;
+      setVisual({ draft });
+      return;
+    }
+
+    if (drag.mode === "freehand") {
+      const points = [...drag.points, { x: world.x - drag.start.x, y: world.y - drag.start.y }];
+      drag.points = points;
+      const xs = points.map((p) => p.x);
+      const ys = points.map((p) => p.y);
+      const minX = Math.min(...xs);
+      const minY = Math.min(...ys);
+      const draft = createElement(drag.kind === "highlight" ? "draw" : "draw", {
+        layerId: drag.layerId,
+        x: drag.start.x + minX,
+        y: drag.start.y + minY,
+        w: Math.max(1, Math.max(...xs) - minX),
+        h: Math.max(1, Math.max(...ys) - minY),
+        points: points.map((p) => ({ x: p.x - minX, y: p.y - minY })),
+        style: {
+          fill: "none",
+          stroke: drag.kind === "highlight" ? "#f2c14e" : drag.color,
+          strokeWidth: drag.kind === "highlight" ? 18 : 3,
+        },
+      });
+      if (drag.kind === "highlight") draft.opacity = 0.4;
+      drag.draft = draft;
+      setVisual({ draft });
+    }
+  }, [toWorld]);
+
+  const buildDraft = (kind, start, box, world) => {
+    const s = stateRef.current;
+    const layerId = s.page.layers[s.page.layers.length - 1]?.id;
+    const common = { layerId };
+    if (kind === "line" || kind === "arrow" || kind === "curve") {
+      return createElement("line", {
+        ...common,
+        x: box.x,
+        y: box.y,
+        w: Math.max(box.w, 1),
+        h: Math.max(box.h, 1),
+        points: [
+          { x: start.x - box.x, y: start.y - box.y },
+          { x: world.x - box.x, y: world.y - box.y },
+        ],
+        arrowEnd: kind !== "line",
+        curve: kind === "curve" ? 0.45 : 0,
+      });
+    }
+    if (kind === "shape") {
+      return createElement("shape", {
+        ...common,
+        shape: s.tool === "rect" ? "rect" : s.tool,
+        x: box.x,
+        y: box.y,
+        w: Math.max(box.w, 4),
+        h: Math.max(box.h, 4),
+        style: { fill: "#1d4ed8", fillOpacity: 0.28, stroke: "#1d4ed8", strokeWidth: 2 },
+      });
+    }
+    return null;
+  };
+
+  const finishPolygon = useCallback(() => {
+    const s = stateRef.current;
+    const points = polyPoints;
+    setPolyPoints(null);
+    if (!points || points.length < 3) return;
+    const xs = points.map((p) => p.x);
+    const ys = points.map((p) => p.y);
+    const minX = Math.min(...xs);
+    const minY = Math.min(...ys);
+    const el = createElement("draw", {
+      layerId: s.page.layers[s.page.layers.length - 1]?.id,
+      x: minX,
+      y: minY,
+      w: Math.max(1, Math.max(...xs) - minX),
+      h: Math.max(1, Math.max(...ys) - minY),
+      points: points.map((p) => ({ x: p.x - minX, y: p.y - minY })),
+      closed: true,
+      style: { fill: "#1d4ed8", fillOpacity: 0.25, stroke: "#1d4ed8", strokeWidth: 2 },
+    });
+    s.onAddElement(el);
+  }, [polyPoints]);
+
+  const handleUp = useCallback(() => {
+    const drag = dragRef.current;
+    const s = stateRef.current;
+    dragRef.current = null;
+    window.removeEventListener("pointermove", handleMove);
+    if (!drag) return;
+
+    if (drag.mode === "marquee" && drag.rect) {
+      const box = drag.rect;
+      const ids = s.page.elements
+        .filter((el) => {
+          if (el.visible === false) return false;
+          const layer = s.page.layers.find((l) => l.id === el.layerId);
+          if (layer && layer.locked) return false;
+          return (
+            el.x < box.x + box.w && el.x + el.w > box.x && el.y < box.y + box.h && el.y + el.h > box.y
+          );
+        })
+        .map((el) => el.id);
+      s.setSelection(ids);
+    }
+
+    if (drag.mode === "draft" && drag.draft) {
+      const draft = drag.draft;
+      const small = Math.abs(draft.w) < 6 && Math.abs(draft.h) < 6;
+      if (!small) s.onAddElement(draft);
+    }
+
+    if (drag.mode === "freehand" && drag.draft) {
+      s.onAddElement(drag.draft);
+    }
+
+    setVisual({ guides: null, marquee: null, draft: null });
+  }, [handleMove]);
+
+  const startDrag = (event, drag) => {
+    dragRef.current = drag;
+    window.addEventListener("pointermove", handleMove);
+    window.addEventListener("pointerup", handleUp, { once: true });
+  };
+
+  /* -------------------------------- handlers ------------------------------- */
+
+  const handleElementPointerDown = (event, el) => {
+    const s = stateRef.current;
+    if (event.button !== 0) return;
+    if (spaceDown || s.tool === "pan") {
+      event.preventDefault();
+      startDrag(event, {
+        mode: "pan",
+        clientX: event.clientX,
+        clientY: event.clientY,
+        startView: { ...s.view },
+      });
+      return;
+    }
+    if (s.tool === "eraser") {
+      event.stopPropagation();
+      s.onDeleteElements([el.id]);
+      return;
+    }
+    if (s.tool !== "select") return;
+
+    event.stopPropagation();
+    const layer = s.page.layers.find((l) => l.id === el.layerId);
+    if (el.locked || layer?.locked) {
+      s.setSelection([el.id]);
+      return;
+    }
+
+    let ids = s.selection;
+    if (event.shiftKey) {
+      ids = s.selection.includes(el.id) ? s.selection.filter((id) => id !== el.id) : [...s.selection, el.id];
+    } else if (!s.selection.includes(el.id)) {
+      ids = el.groupId
+        ? s.page.elements.filter((e) => e.groupId === el.groupId).map((e) => e.id)
+        : [el.id];
+    }
+    s.setSelection(ids);
+
+    const start = toWorld(event.clientX, event.clientY, s.view);
+    const originals = s.page.elements
+      .filter((e) => ids.includes(e.id))
+      .map((e) => ({ id: e.id, x: e.x, y: e.y }));
+    const selected = s.page.elements.filter((e) => ids.includes(e.id));
+    startDrag(event, {
+      mode: "move",
+      start,
+      ids,
+      originals,
+      bounds: unionBounds(selected),
+      pushed: false,
+    });
+  };
+
+  const handleBackgroundPointerDown = (event) => {
+    const s = stateRef.current;
+    if (event.button === 1 || spaceDown || s.tool === "pan") {
+      event.preventDefault();
+      startDrag(event, {
+        mode: "pan",
+        clientX: event.clientX,
+        clientY: event.clientY,
+        startView: { ...s.view },
+      });
+      return;
+    }
+    if (event.button !== 0) return;
+    const start = toWorld(event.clientX, event.clientY, s.view);
+    const layerId = s.page.layers[s.page.layers.length - 1]?.id;
+
+    if (s.tool === "select") {
+      s.setSelection([]);
+      startDrag(event, { mode: "marquee", start });
+      return;
+    }
+    if (s.tool === "text") {
+      const el = createElement("text", {
+        layerId,
+        x: start.x,
+        y: start.y,
+        w: 340,
+        h: 60,
+        text: "Votre texte",
+      });
+      s.onAddElement(el);
+      setEditing(el.id);
+      return;
+    }
+    if (s.tool === "polygon") {
+      setPolyPoints((prev) => [...(prev || []), start]);
+      return;
+    }
+    if (s.tool === "draw" || s.tool === "highlight") {
+      startDrag(event, {
+        mode: "freehand",
+        start,
+        points: [{ x: 0, y: 0 }],
+        kind: s.tool,
+        color: "#0b1b33",
+        layerId,
+      });
+      return;
+    }
+    if (["rect", "ellipse", "triangle", "diamond", "star"].includes(s.tool)) {
+      startDrag(event, { mode: "draft", kind: "shape", start });
+      return;
+    }
+    if (["line", "arrow", "curve"].includes(s.tool)) {
+      startDrag(event, { mode: "draft", kind: s.tool, start });
+      return;
+    }
+    if (s.tool === "eraser") {
+      s.setSelection([]);
+    }
+  };
+
+  const handleDoubleClick = (event, el) => {
+    if (el.type === "text") {
+      event.stopPropagation();
+      setEditing(el.id);
+    }
+  };
+
+  /* --------------------------------- render -------------------------------- */
+
+  const unit = view ? view.w / Math.max(rect.width, 1) : 1;
+  const handleSize = unit * 9;
+  const selectedEls = page.elements.filter((el) => selection.includes(el.id));
+  const single = selectedEls.length === 1 ? selectedEls[0] : null;
+  const editingEl = editing ? page.elements.find((el) => el.id === editing) : null;
+
+  const toScreen = (x, y) => {
+    if (!view) return { left: 0, top: 0 };
+    const scale = Math.min(rect.width / view.w, rect.height / view.h);
+    const offsetX = (rect.width - view.w * scale) / 2;
+    const offsetY = (rect.height - view.h * scale) / 2;
+    return { left: (x - view.x) * scale + offsetX, top: (y - view.y) * scale + offsetY, scale };
+  };
+
+  const editingPos = editingEl ? toScreen(editingEl.x, editingEl.y) : null;
+
+  return (
+    <div ref={wrapRef} className="relative h-full w-full overflow-hidden bg-muted/40">
+      {view ? (
+        <svg
+          ref={svgRef}
+          className="h-full w-full touch-none select-none"
+          viewBox={`${view.x} ${view.y} ${view.w} ${view.h}`}
+          preserveAspectRatio="xMidYMid meet"
+          onPointerDown={handleBackgroundPointerDown}
+          style={{ cursor: spaceDown || tool === "pan" ? "grab" : tool === "select" ? "default" : "crosshair" }}
+        >
+          <defs>
+            <pattern id="gridPattern" width="40" height="40" patternUnits="userSpaceOnUse">
+              <path d="M40 0H0V40" fill="none" stroke="#8a97a8" strokeOpacity="0.22" strokeWidth="1" />
+            </pattern>
+            <filter id="pageShadow" x="-10%" y="-10%" width="120%" height="120%">
+              <feDropShadow dx="0" dy="6" stdDeviation="12" floodColor="#0b1b33" floodOpacity="0.16" />
+            </filter>
+          </defs>
+
+          <rect
+            x={0}
+            y={0}
+            width={doc.settings.width}
+            height={doc.settings.height}
+            fill={page.background || doc.settings.background || "#ffffff"}
+            filter="url(#pageShadow)"
+          />
+          {doc.settings.grid ? (
+            <rect x={0} y={0} width={doc.settings.width} height={doc.settings.height} fill="url(#gridPattern)" pointerEvents="none" />
+          ) : null}
+
+          {page.layers.map((layer) => (
+            <g key={layer.id} opacity={layer.visible === false ? 0 : layer.opacity ?? 1} pointerEvents={layer.visible === false ? "none" : "auto"}>
+              {page.elements
+                .filter((el) => el.layerId === layer.id)
+                .map((el) => (
+                  <ElementRenderer
+                    key={el.id}
+                    el={el}
+                    paintMode={tool === "select" && selection.includes(el.id) && !el.locked}
+                    onTerritoryClick={onTerritoryPaint}
+                    onPointerDown={layer.locked ? undefined : handleElementPointerDown}
+                    onDoubleClick={handleDoubleClick}
+                    animationStyle={
+                      animation && animation.id === el.id && el.animations?.length
+                        ? animationStyleFor(animation.animation, animation.key)
+                        : undefined
+                    }
+                  />
+                ))}
+            </g>
+          ))}
+
+          {/* elements with unknown layer fallback */}
+          {page.elements
+            .filter((el) => !page.layers.some((l) => l.id === el.layerId))
+            .map((el) => (
+              <ElementRenderer
+                key={el.id}
+                el={el}
+                onPointerDown={handleElementPointerDown}
+                onDoubleClick={handleDoubleClick}
+              />
+            ))}
+
+          {visual.draft ? <ElementRenderer el={visual.draft} /> : null}
+
+          {polyPoints && polyPoints.length ? (
+            <g data-ui="overlay" pointerEvents="none">
+              <polyline
+                points={polyPoints.map((p) => `${p.x},${p.y}`).join(" ")}
+                fill="rgba(29,78,216,0.12)"
+                stroke="#1d4ed8"
+                strokeWidth={unit * 2}
+                strokeDasharray={`${unit * 6} ${unit * 4}`}
+              />
+              {polyPoints.map((p, i) => (
+                <circle key={i} cx={p.x} cy={p.y} r={unit * 4} fill="#ffffff" stroke="#1d4ed8" strokeWidth={unit * 2} />
+              ))}
+            </g>
+          ) : null}
+
+          {/* selection overlay */}
+          <g data-ui="overlay" pointerEvents="none">
+            {visual.marquee ? (
+              <rect
+                x={visual.marquee.x}
+                y={visual.marquee.y}
+                width={visual.marquee.w}
+                height={visual.marquee.h}
+                fill="rgba(29,78,216,0.08)"
+                stroke="#1d4ed8"
+                strokeWidth={unit}
+                strokeDasharray={`${unit * 5} ${unit * 4}`}
+              />
+            ) : null}
+
+            {visual.guides?.x?.map((x, i) => (
+              <line key={`gx${i}`} x1={x} y1={view.y} x2={x} y2={view.y + view.h} stroke="#0e9f8a" strokeWidth={unit} strokeDasharray={`${unit * 4} ${unit * 4}`} />
+            ))}
+            {visual.guides?.y?.map((y, i) => (
+              <line key={`gy${i}`} x1={view.x} y1={y} x2={view.x + view.w} y2={y} stroke="#0e9f8a" strokeWidth={unit} strokeDasharray={`${unit * 4} ${unit * 4}`} />
+            ))}
+
+            {selectedEls.map((el) => (
+              <g key={`sel-${el.id}`} transform={`translate(${el.x} ${el.y}) rotate(${el.rotation || 0} ${el.w / 2} ${el.h / 2})`}>
+                <rect
+                  width={el.w}
+                  height={el.h}
+                  fill="none"
+                  stroke="#1d4ed8"
+                  strokeWidth={unit * 1.4}
+                  strokeDasharray={el.locked ? `${unit * 5} ${unit * 4}` : undefined}
+                />
+              </g>
+            ))}
+          </g>
+
+          {single && !single.locked ? (
+            <g data-ui="overlay">
+              {(() => {
+                const rot = single.rotation || 0;
+                const cx = single.x + single.w / 2;
+                const cy = single.y + single.h / 2;
+                const corners = HANDLES.map(([id, fx, fy]) => ({
+                  id,
+                  point: rotatePoint(single.x + single.w * fx, single.y + single.h * fy, cx, cy, rot),
+                }));
+                const rotatePointPos = rotatePoint(cx, single.y - unit * 26, cx, cy, rot);
+                return (
+                  <g>
+                    <line
+                      x1={rotatePointPos.x}
+                      y1={rotatePointPos.y}
+                      x2={rotatePoint(cx, single.y, cx, cy, rot).x}
+                      y2={rotatePoint(cx, single.y, cx, cy, rot).y}
+                      stroke="#1d4ed8"
+                      strokeWidth={unit}
+                    />
+                    <circle
+                      cx={rotatePointPos.x}
+                      cy={rotatePointPos.y}
+                      r={handleSize * 0.62}
+                      fill="#ffffff"
+                      stroke="#1d4ed8"
+                      strokeWidth={unit * 1.4}
+                      style={{ cursor: "grab" }}
+                      onPointerDown={(event) => {
+                        event.stopPropagation();
+                        startDrag(event, { mode: "rotate", element: { ...single }, pushed: false });
+                      }}
+                    />
+                    {corners.map(({ id, point }) => (
+                      <rect
+                        key={id}
+                        x={point.x - handleSize / 2}
+                        y={point.y - handleSize / 2}
+                        width={handleSize}
+                        height={handleSize}
+                        rx={unit}
+                        fill="#ffffff"
+                        stroke="#1d4ed8"
+                        strokeWidth={unit * 1.4}
+                        style={{
+                          cursor:
+                            id === "n" || id === "s" ? "ns-resize" : id === "e" || id === "w" ? "ew-resize" : "nwse-resize",
+                        }}
+                        onPointerDown={(event) => {
+                          event.stopPropagation();
+                          startDrag(event, { mode: "resize", handle: id, element: { ...single }, pushed: false });
+                        }}
+                      />
+                    ))}
+                  </g>
+                );
+              })()}
+            </g>
+          ) : null}
+        </svg>
+      ) : null}
+
+      {editingEl && editingPos ? (
+        <textarea
+          autoFocus
+          value={editingEl.text || ""}
+          onChange={(event) => onUpdateElements([editingEl.id], { text: event.target.value }, { history: false })}
+          onBlur={() => setEditing(null)}
+          onKeyDown={(event) => {
+            if (event.key === "Escape") setEditing(null);
+          }}
+          className="absolute resize-none rounded border-2 border-primary bg-white/95 p-1 text-foreground shadow-lg outline-none"
+          style={{
+            left: editingPos.left,
+            top: editingPos.top,
+            width: Math.max(80, editingEl.w * editingPos.scale),
+            minHeight: Math.max(30, editingEl.h * editingPos.scale),
+            fontSize: (editingEl.style.fontSize || 20) * editingPos.scale,
+            fontFamily: editingEl.style.fontFamily,
+            fontWeight: editingEl.style.fontWeight,
+            textAlign: editingEl.style.align,
+            lineHeight: 1.25,
+          }}
+        />
+      ) : null}
+    </div>
+  );
+}

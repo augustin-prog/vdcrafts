@@ -1,0 +1,131 @@
+import { Copy, Lock, Trash2, Unlock, Eye, EyeOff, Group, Ungroup, ArrowUp, ArrowDown, Bookmark } from "lucide-react";
+import { toast } from "sonner";
+import { PanelSection, SmallButton, SelectField, TextField } from "./controls";
+import CommonProps from "./properties/CommonProps";
+import TypeProps from "./properties/TypeProps";
+import { elementLabel } from "@/lib/editor/model";
+
+const ALIGNMENTS = [
+  ["left", "Gauche"],
+  ["center", "Centrer H"],
+  ["right", "Droite"],
+  ["top", "Haut"],
+  ["middle", "Centrer V"],
+  ["bottom", "Bas"],
+  ["page-center", "Centre page"],
+  ["page-middle", "Milieu page"],
+];
+
+export default function PropertiesPanel({ editor }) {
+  const { selectedElements, page, updateElements, deleteElements, duplicateElements, reorder, align, groupSelection, ungroupSelection, toggleLock, saveStyle, moveElementToLayer } = editor;
+  const el = selectedElements.length === 1 ? selectedElements[0] : null;
+
+  if (!selectedElements.length) {
+    return (
+      <div className="px-4 py-6 text-center">
+        <p className="text-xs font-semibold text-foreground">Aucun élément sélectionné</p>
+        <p className="mt-1.5 text-[11px] leading-relaxed text-muted-foreground">
+          Cliquez sur un élément du support pour modifier ses couleurs, sa taille, ses interactions et ses animations.
+          Vous pouvez aussi dessiner avec les outils de gauche.
+        </p>
+      </div>
+    );
+  }
+
+  const ids = selectedElements.map((e) => e.id);
+  const patch = (p) => updateElements(ids, p);
+
+  return (
+    <div>
+      {el ? (
+        <>
+          <PanelSection title="Élément">
+            <TextField value={el.name} onChange={(v) => patch({ name: v })} />
+            <SelectField
+              label="Calque"
+              value={el.layerId}
+              options={page.layers.map((l) => ({ value: l.id, label: l.name }))}
+              onChange={(v) => moveElementToLayer(el.id, v)}
+            />
+            <div className="flex flex-wrap gap-1">
+              <SmallButton icon={Copy} variant="outline" onClick={() => duplicateElements([el.id])}>
+                Dupliquer
+              </SmallButton>
+              <SmallButton icon={el.locked ? Unlock : Lock} variant="outline" onClick={() => toggleLock([el.id])}>
+                {el.locked ? "Déverrouiller" : "Verrouiller"}
+              </SmallButton>
+              <SmallButton icon={el.visible === false ? Eye : EyeOff} variant="outline" onClick={() => patch({ visible: el.visible === false })}>
+                {el.visible === false ? "Afficher" : "Masquer"}
+              </SmallButton>
+              <SmallButton icon={Trash2} variant="outline" onClick={() => deleteElements([el.id])}>
+                Supprimer
+              </SmallButton>
+            </div>
+          </PanelSection>
+          <PanelSection title="Ordre de superposition">
+            <div className="grid grid-cols-2 gap-1">
+              <SmallButton icon={ArrowUp} variant="outline" onClick={() => reorder([el.id], "forward")}>
+                Avancer
+              </SmallButton>
+              <SmallButton icon={ArrowDown} variant="outline" onClick={() => reorder([el.id], "backward")}>
+                Reculer
+              </SmallButton>
+              <SmallButton variant="outline" onClick={() => reorder([el.id], "front")}>
+                Premier plan
+              </SmallButton>
+              <SmallButton variant="outline" onClick={() => reorder([el.id], "back")}>
+                Arrière-plan
+              </SmallButton>
+            </div>
+          </PanelSection>
+          <CommonProps el={el} onChange={patch} onStyle={(s) => patch({ style: { ...el.style, ...s } })} />
+          <TypeProps el={el} onChange={patch} onStyle={(s) => patch({ style: { ...el.style, ...s } })} />
+          <PanelSection title="Réutiliser">
+            <SmallButton
+              icon={Bookmark}
+              variant="outline"
+              className="w-full"
+              onClick={() => {
+                saveStyle(el);
+                toast.success("Style enregistré pour ce projet");
+              }}
+            >
+              Enregistrer ce style
+            </SmallButton>
+          </PanelSection>
+        </>
+      ) : (
+        <PanelSection title={`${selectedElements.length} éléments sélectionnés`}>
+          <p className="text-[11px] text-muted-foreground">Aligner la sélection :</p>
+          <div className="grid grid-cols-2 gap-1">
+            {ALIGNMENTS.map(([mode, label]) => (
+              <SmallButton key={mode} variant="outline" onClick={() => align(ids, mode)}>
+                {label}
+              </SmallButton>
+            ))}
+          </div>
+          <div className="grid grid-cols-2 gap-1 pt-1">
+            <SmallButton icon={Group} variant="outline" onClick={groupSelection}>
+              Grouper
+            </SmallButton>
+            <SmallButton icon={Ungroup} variant="outline" onClick={ungroupSelection}>
+              Dissocier
+            </SmallButton>
+            <SmallButton icon={Copy} variant="outline" onClick={() => duplicateElements(ids)}>
+              Dupliquer
+            </SmallButton>
+            <SmallButton icon={Lock} variant="outline" onClick={() => toggleLock(ids)}>
+              Verrouiller
+            </SmallButton>
+            <SmallButton icon={Trash2} variant="outline" className="col-span-2" onClick={() => deleteElements(ids)}>
+              Supprimer la sélection
+            </SmallButton>
+          </div>
+          <p className="pt-2 text-[10px] text-muted-foreground">
+            {selectedElements.map((e) => elementLabel(e)).join(" · ")}
+          </p>
+        </PanelSection>
+      )}
+    </div>
+  );
+}

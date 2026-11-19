@@ -1,0 +1,383 @@
+import { useCallback, useEffect, useRef, useState } from "react";
+import { toast } from "sonner";
+import { Link2, Copy, Check } from "lucide-react";
+import { base44 } from "@/api/base44Client";
+import { useEditor } from "@/lib/editor/useEditor";
+import { createDoc } from "@/lib/editor/model";
+import { downloadBlob, exportPDF, exportProject, exportRaster, exportSVG, slugify } from "@/lib/editor/exporters";
+import EditorHeader from "./EditorHeader";
+import LeftPanel from "./LeftPanel";
+import RightPanel from "./RightPanel";
+import BottomBar from "./BottomBar";
+import EditorCanvas from "./EditorCanvas";
+import Presentation from "./Presentation";
+
+export default function EditorApp({ project, localMode = false, onSave, onBack, onSignup }) {
+  const [title, setTitle] = useState(project?.title || "Sans titre");
+  const [saveState, setSaveState] = useState(localMode ? "local" : "saved");
+  const [presenting, setPresenting] = useState(false);
+  const [shareOpen, setShareOpen] = useState(false);
+  const [preview, setPreview] = useState(null);
+  const [leftOpen, setLeftOpen] = useState(true);
+  const [rightOpen, setRightOpen] = useState(true);
+  const [bottomOpen, setBottomOpen] = useState(true);
+  const [view, setView] = useState(null);
+  const [share, setShare] = useState({
+    mode: project?.share_mode || "none",
+    token: project?.share_token || "",
+    allowCopy: project?.allow_copy ?? true,
+  });
+
+  const svgRef = useRef(null);
+  const canvasApi = useRef(null);
+  const saveTimer = useRef(null);
+  const latestDoc = useRef(project?.content || null);
+  const firstRun = useRef(true);
+  const titleRef = useRef(title);
+  titleRef.current = title;
+
+  const saveNow = useCallback(
+    async (doc) => {
+      if (localMode || !onSave) return;
+      const payload = doc || latestDoc.current;
+      if (!payload) return;
+      setSaveState("saving");
+      try {
+        await onSave({ content: payload, page_count: payload.pages.length, title: titleRef.current });
+        setSaveState("saved");
+      } catch {
+        setSaveState("error");
+      }
+    },
+    [localMode, onSave],
+  );
+
+  const handleDocChange = useCallback(
+    (doc) => {
+      latestDoc.current = doc;
+      if (localMode) return;
+      if (firstRun.current) {
+        firstRun.current = false;
+        return;
+      }
+      setSaveState("dirty");
+      clearTimeout(saveTimer.current);
+      saveTimer.current = setTimeout(() => saveNow(doc), 1200);
+    },
+    [localMode, saveNow],
+  );
+
+  const editor = useEditor({
+    initialDoc: project?.content?.pages ? project.content : createDoc(),
+    onChange: handleDocChange,
+  });
+
+  const { doc, page, selection, setSelection, setTool, updateElements, deleteElements, duplicateElements, copySelection, paste, undo, redo, groupSelection, ungroupSelection, commit, pageIndex, setPageIndex, addPage, duplicatePage, deletePage, renamePage, captureStep, applyStep, deleteStep, stepIndex, saveStyle, deleteStyle } = editor;
+
+  /* ------------------------------ raccourcis ------------------------------- */
+
+  useEffect(() => {
+    const onKey = (event) => {
+      const tag = document.activeElement?.tagName;
+      if (tag === "INPUT" || tag === "TEXTAREA" || document.activeElement?.isContentEditable) return;
+      if (presenting) return;
+      const meta = event.ctrlKey || event.metaKey;
+      const key = event.key.toLowerCase();
+
+      if (meta && key === "z") {
+        event.preventDefault();
+        if (event.shiftKey) redo();
+        else undo();
+      } else if (meta && key === "y") {
+        event.preventDefault();
+        redo();
+      } else if (meta && key === "c") {
+        copySelection();
+      } else if (meta && key === "v") {
+        paste();
+      } else if (meta && key === "d") {
+        event.preventDefault();
+        if (selection.length) duplicateElements(selection);
+      } else if (meta && key === "a") {
+        event.preventDefault();
+        setSelection(page.elements.map((el) => el.id));
+      } else if (meta && key === "g") {
+        event.preventDefault();
+        if (event.shiftKey) ungroupSelection();
+        else groupSelection();
+      } else if (event.key === "Delete" || event.key === "Backspace") {
+        if (selection.length) {
+          event.preventDefault();
+          deleteElements(selection);
+        }
+      } else if (["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown"].includes(event.key)) {
+        if (!selection.length) return;
+        event.preventDefault();
+        const step = event.shiftKey ? 10 : 1;
+        const dx = event.key === "ArrowLeft" ? -step : event.key === "ArrowRight" ? step : 0;
+        const dy = event.key === "ArrowUp" ? -step : event.key === "ArrowDown" ? step : 0;
+        updateElements(selection, (el) => ({ x: el.x + dx, y: el.y + dy }));
+      } else if (key === "v") {
+        setTool("select");
+      } else if (key === "t") {
+        setTool("text");
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [presenting, redo, undo, copySelection, paste, selection, duplicateElements, setSelection, page.elements, groupSelection, ungroupSelection, deleteElements, updateElements, setTool]);
+
+  /* -------------------------------- exports -------------------------------- */
+
+  const handleExport = async (format) => {
+    const svg = svgRef.current;
+    if (!svg) return;
+    const { width, height } = doc.settings;
+    const name = slugify(title);
+    try {
+      if (format === "png" || format === "jpeg") {
+        const dataUrl = await exportRaster(svg, width, height, format, 2);
+        const blob = await (await fetch(dataUrl)).blob();
+        downloadBlob(blob, `${name}.${format === "jpeg" ? "jpg" : "png"}`);
+        toast.success("Image exportée");
+      } else if (format === "pdf") {
+        await exportPDF(svg, width, height, name);
+        toast.success("PDF exporté");
+      } else if (format === "svg") {
+        exportSVG(svg, width, height, name);
+        toast.success("SVG exporté");
+      } else if (format === "json") {
+        exportProject({ title }, doc);
+        toast.success("Projet exporté");
+      }
+    } catch {
+      toast.error("Export impossible : vérifiez les images importées");
+    }
+  };
+
+  const handleImportProject = async (file) => {
+    try {
+      const text = await file.text();
+      const parsed = JSON.parse(text);
+      const content = parsed.content || parsed;
+      if (!content.pages?.length) throw new Error();
+      commit(() => content);
+      if (parsed.title) setTitle(parsed.title);
+      setView(null);
+      toast.success("Projet importé");
+    } catch {
+      toast.error("Fichier projet invalide");
+    }
+  };
+
+  const handleTerritoryPaint = (elId, featureId, erase) => {
+    const el = page.elements.find((e) => e.id === elId);
+    if (!el) return;
+    const map = { ...el.map, fills: { ...(el.map?.fills || {}) } };
+    if (erase) delete map.fills[featureId];
+    else map.fills[featureId] = el.style.fill && el.style.fill !== "transparent" ? el.style.fill : "#1d4ed8";
+    updateElements([elId], { map });
+  };
+
+  const updateShare = async (patch) => {
+    const next = { ...share, ...patch };
+    if (next.mode !== "none" && !next.token) {
+      next.token = (globalThis.crypto?.randomUUID?.() || `${Date.now()}${Math.random()}`).replace(/-/g, "");
+    }
+    setShare(next);
+    if (!localMode && project?.id) {
+      try {
+        await base44.entities.Project.update(project.id, {
+          share_mode: next.mode,
+          share_token: next.token,
+          allow_copy: next.allowCopy,
+        });
+      } catch {
+        toast.error("Le partage n'a pas pu être enregistré");
+      }
+    }
+  };
+
+  const zoom = view ? (doc.settings.width / view.w) * 100 : 100;
+  const zoomBy = (factor) =>
+    setView((v) =>
+      v
+        ? {
+            x: v.x + v.w / 2 - v.w / factor / 2,
+            y: v.y + v.h / 2 - v.h / factor / 2,
+            w: v.w / factor,
+            h: v.h / factor,
+          }
+        : v,
+    );
+
+  const shareLink = share.token && typeof window !== "undefined" ? `${window.location.origin}/p/${share.token}` : "";
+
+  return (
+    <div className="flex h-screen flex-col overflow-hidden bg-background">
+      <EditorHeader
+        title={title}
+        onTitleChange={(v) => {
+          setTitle(v);
+          setSaveState("dirty");
+          clearTimeout(saveTimer.current);
+          saveTimer.current = setTimeout(() => saveNow(), 900);
+        }}
+        saveState={saveState}
+        onSave={() => saveNow()}
+        onBack={onBack}
+        onUndo={undo}
+        onRedo={redo}
+        canUndo={editor.canUndo}
+        canRedo={editor.canRedo}
+        zoom={zoom}
+        onZoomIn={() => zoomBy(1.2)}
+        onZoomOut={() => zoomBy(1 / 1.2)}
+        onFit={() => canvasApi.current?.fit()}
+        grid={doc.settings.grid}
+        snap={doc.settings.snap}
+        onToggleGrid={() => editor.updateSettings({ grid: !doc.settings.grid })}
+        onToggleSnap={() => editor.updateSettings({ snap: !doc.settings.snap })}
+        onPresent={() => setPresenting(true)}
+        onShare={() => setShareOpen(true)}
+        onExport={handleExport}
+        onImportProject={handleImportProject}
+        leftOpen={leftOpen}
+        rightOpen={rightOpen}
+        bottomOpen={bottomOpen}
+        onToggleLeft={() => setLeftOpen((v) => !v)}
+        onToggleRight={() => setRightOpen((v) => !v)}
+        onToggleBottom={() => setBottomOpen((v) => !v)}
+        localMode={localMode}
+        onSignup={onSignup}
+        backLabel={localMode ? "Accueil" : "Mes projets"}
+      />
+
+      <div className="relative flex min-h-0 flex-1">
+        {leftOpen ? (
+          <aside className="absolute inset-y-0 left-0 z-20 w-[260px] border-r border-border bg-card shadow-xl lg:static lg:shadow-none">
+            <LeftPanel editor={editor} onImportProject={(content, importedTitle) => {
+              commit(() => content);
+              if (importedTitle) setTitle(importedTitle);
+              setView(null);
+            }} />
+          </aside>
+        ) : null}
+
+        <main className="flex min-w-0 flex-1 flex-col">
+          <div className="min-h-0 flex-1">
+            <EditorCanvas
+              doc={doc}
+              page={page}
+              selection={selection}
+              setSelection={setSelection}
+              tool={editor.tool}
+              setTool={setTool}
+              view={view}
+              setView={setView}
+              onAddElement={editor.addElement}
+              onUpdateElements={updateElements}
+              onDeleteElements={deleteElements}
+              pushHistory={editor.pushHistory}
+              onTerritoryPaint={handleTerritoryPaint}
+              apiRef={canvasApi}
+              svgRef={svgRef}
+              animation={preview}
+            />
+          </div>
+          {bottomOpen ? <BottomBar editor={editor} onPreview={(anim) => setPreview({ id: selection[0], animation: anim, key: Date.now() })} /> : null}
+        </main>
+
+        {rightOpen ? (
+          <aside className="absolute inset-y-0 right-0 z-20 w-[300px] border-l border-border bg-card shadow-xl lg:static lg:shadow-none">
+            <RightPanel editor={editor} />
+          </aside>
+        ) : null}
+      </div>
+
+      {presenting ? (
+        <Presentation
+          doc={doc}
+          title={title}
+          onExit={() => setPresenting(false)}
+          onSaveChanges={(nextDoc) => {
+            commit(() => nextDoc);
+            saveNow(nextDoc);
+            setPresenting(false);
+            toast.success("Les modifications de la séance sont enregistrées");
+          }}
+        />
+      ) : null}
+
+      {shareOpen ? (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4" onClick={() => setShareOpen(false)}>
+          <div className="w-full max-w-md rounded-2xl border border-border bg-card p-5 shadow-2xl" onClick={(e) => e.stopPropagation()}>
+            <h2 className="text-base font-extrabold tracking-tight">Partager ce support</h2>
+            <p className="mt-1 text-[11px] text-muted-foreground">
+              Choisissez les droits accordés aux personnes qui ouvrent le lien.
+            </p>
+
+            <div className="mt-4 space-y-1.5">
+              {[
+                ["none", "Privé", "Seul vous pouvez ouvrir ce projet."],
+                ["view", "Consultation", "Le support s'ouvre en lecture seule, sans interactions."],
+                ["present", "Présentation interactive", "Les boutons, animations et étapes fonctionnent."],
+              ].map(([mode, label, hint]) => (
+                <button
+                  key={mode}
+                  type="button"
+                  onClick={() => updateShare({ mode })}
+                  className={`w-full rounded-lg border px-3 py-2 text-left transition-colors ${
+                    share.mode === mode ? "border-primary bg-primary/5" : "border-border hover:bg-muted"
+                  }`}
+                >
+                  <span className="block text-xs font-bold">{label}</span>
+                  <span className="block text-[10px] text-muted-foreground">{hint}</span>
+                </button>
+              ))}
+              <div className="rounded-lg border border-dashed border-border px-3 py-2 opacity-60">
+                <span className="block text-xs font-bold">Modification collaborative</span>
+                <span className="block text-[10px] text-muted-foreground">Disponible dans une prochaine version.</span>
+              </div>
+            </div>
+
+            <label className="mt-3 flex cursor-pointer items-center gap-2 text-[11px]">
+              <input
+                type="checkbox"
+                checked={share.allowCopy}
+                onChange={(e) => updateShare({ allowCopy: e.target.checked })}
+                className="accent-[hsl(var(--primary))]"
+              />
+              Autoriser la duplication du support par les visiteurs
+            </label>
+
+            {shareLink && share.mode !== "none" ? (
+              <div className="mt-3 flex items-center gap-1.5 rounded-lg border border-border bg-muted/50 p-1.5">
+                <Link2 className="ml-1 h-3.5 w-3.5 shrink-0 text-muted-foreground" />
+                <input readOnly value={shareLink} className="min-w-0 flex-1 bg-transparent text-[11px] outline-none" />
+                <button
+                  type="button"
+                  onClick={() => {
+                    navigator.clipboard?.writeText(shareLink);
+                    toast.success("Lien copié");
+                  }}
+                  className="flex items-center gap-1 rounded bg-primary px-2 py-1 text-[10px] font-bold text-primary-foreground"
+                >
+                  <Copy className="h-3 w-3" /> Copier
+                </button>
+              </div>
+            ) : null}
+
+            <button
+              type="button"
+              onClick={() => setShareOpen(false)}
+              className="mt-4 w-full rounded-lg border border-border py-2 text-xs font-semibold hover:bg-muted"
+            >
+              Fermer
+            </button>
+          </div>
+        </div>
+      ) : null}
+    </div>
+  );
+}

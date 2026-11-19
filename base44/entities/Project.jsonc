@@ -1,0 +1,95 @@
+{
+  "type": "object",
+  "name": "Project",
+  "properties": {
+    "title": {
+      "type": "string"
+    },
+    "description": {
+      "type": "string"
+    },
+    "subject": {
+      "type": "string"
+    },
+    "level": {
+      "type": "string"
+    },
+    "chapter": {
+      "type": "string"
+    },
+    "folder": {
+      "type": "string"
+    },
+    "content": {
+      "type": "object"
+    },
+    "page_count": {
+      "type": "number"
+    },
+    "cover_color": {
+      "type": "string"
+    },
+    "share_mode": {
+      "type": "string",
+      "enum": [
+        "none",
+        "view",
+        "present",
+        "edit"
+      ],
+      "enumColors": [
+        "gray",
+        "blue",
+        "green",
+        "purple"
+      ]
+    },
+    "share_token": {
+      "type": "string"
+    },
+    "allow_copy": {
+      "type": "boolean"
+    }
+  },
+  "rls": {
+    "read": {
+      "$or": [
+        {
+          "created_by_id": "{{user.id}}"
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      ]
+    },
+    "create": {
+      "created_by_id": "{{user.id}}"
+    },
+    "update": {
+      "$or": [
+        {
+          "created_by_id": "{{user.id}}"
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      ]
+    },
+    "delete": {
+      "$or": [
+        {
+          "created_by_id": "{{user.id}}"
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      ]
+    }
+  }
+}

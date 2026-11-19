@@ -1,0 +1,570 @@
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import {
+  ChevronLeft,
+  ChevronRight,
+  X,
+  MousePointer2,
+  Pencil,
+  Eraser,
+  ZoomIn,
+  ZoomOut,
+  RotateCcw,
+  Save,
+  Eye,
+  EyeOff,
+  Layers,
+  Maximize2,
+} from "lucide-react";
+import { createElement, rotatePoint } from "@/lib/editor/model";
+import { animationStyleFor, createRuntime, resolveRuntimeElements, runActions, runtimeFromStep } from "@/lib/editor/runtime";
+import ElementRenderer from "./ElementRenderer";
+import { cn } from "@/lib/utils";
+
+export default function Presentation({ doc, title, onExit, onSaveChanges }) {
+  const [pageIndex, setPageIndex] = useState(0);
+  const [stepIndex, setStepIndex] = useState(0);
+  const [runtime, setRuntime] = useState(() => createRuntime());
+  const [view, setView] = useState(null);
+  const [rect, setRect] = useState({ width: 1200, height: 700 });
+  const [popup, setPopup] = useState(null);
+  const [tool, setTool] = useState("select");
+  const [color, setColor] = useState("#c8433f");
+  const [showToolbar, setShowToolbar] = useState(true);
+  const [dirty, setDirty] = useState(false);
+  const [animationTick, setAnimationTick] = useState(0);
+  const [animating, setAnimating] = useState(null);
+  const [showLayers, setShowLayers] = useState(false);
+
+  const wrapRef = useRef(null);
+  const svgRef = useRef(null);
+  const dragRef = useRef(null);
+  const runtimeRef = useRef(runtime);
+  runtimeRef.current = runtime;
+
+  const page = doc.pages[Math.min(pageIndex, doc.pages.length - 1)];
+  const steps = page.steps || [];
+  const step = stepIndex > 0 ? steps[stepIndex - 1] : null;
+
+  const elements = useMemo(() => resolveRuntimeElements(page, runtime), [page, runtime]);
+  const visibleLayers = page.layers.filter((l) => l.visible !== false && !runtime.layerHidden[l.id]);
+
+  const fit = useCallback(() => {
+    const el = wrapRef.current;
+    if (!el) return;
+    const r = el.getBoundingClientRect();
+    const pw = doc.settings.width;
+    const ph = doc.settings.height;
+    const scale = Math.min(r.width / pw, r.height / ph);
+    const w = r.width / Math.max(scale, 0.01);
+    const h = r.height / Math.max(scale, 0.01);
+    setView({ x: pw / 2 - w / 2, y: ph / 2 - h / 2, w, h });
+  }, [doc.settings]);
+
+  useEffect(() => {
+    const el = wrapRef.current;
+    if (!el) return undefined;
+    const update = () => {
+      const r = el.getBoundingClientRect();
+      setRect({ width: r.width, height: r.height });
+    };
+    update();
+    const observer = new ResizeObserver(update);
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
+
+  useEffect(() => {
+    fit();
+  }, [fit, pageIndex]);
+
+  // apply the step state whenever the step or page changes
+  useEffect(() => {
+    setRuntime(runtimeFromStep(step));
+    setPopup(null);
+    setAnimationTick((t) => t + 1);
+    const timers = [];
+    const currentPage = doc.pages[Math.min(pageIndex, doc.pages.length - 1)];
+    const delayed = [];
+    currentPage.elements.forEach((el) => {
+      (el.interactions || []).forEach((interaction) => {
+        if (interaction.trigger === "delay") delayed.push(interaction);
+      });
+    });
+    delayed.forEach((interaction) => {
+      timers.push(
+        setTimeout(() => {
+          const result = runActions(runtimeRef.current, interaction.actions, currentPage);
+          setRuntime(result.runtime);
+        }, interaction.delay || 1000),
+      );
+    });
+    return () => timers.forEach(clearTimeout);
+  }, [pageIndex, stepIndex, doc.pages]);
+
+  const toWorld = useCallback(
+    (clientX, clientY) => {
+      const el = svgRef.current;
+      if (!el || !view) return { x: 0, y: 0 };
+      const r = el.getBoundingClientRect();
+      const scale = Math.min(r.width / view.w, r.height / view.h);
+      const offsetX = (r.width - view.w * scale) / 2;
+      const offsetY = (r.height - view.h * scale) / 2;
+      return { x: view.x + (clientX - r.left - offsetX) / scale, y: view.y + (clientY - r.top - offsetY) / scale };
+    },
+    [view],
+  );
+
+  const triggerAnimation = useCallback((elementId) => {
+    const el = page.elements.find((e) => e.id === elementId);
+    const anim = el?.animations?.[0];
+    if (!anim) return;
+    setAnimating({ id: elementId, animation: anim, key: Date.now() });
+    setAnimationTick((t) => t + 1);
+    setTimeout(() => setAnimating(null), (anim.delay || 0) + (anim.duration || 800) + 60);
+  }, [page.elements]);
+
+  const applyNav = useCallback(
+    (nav) => {
+      if (!nav) return;
+      if (nav.reset) {
+        setRuntime(createRuntime());
+        setStepIndex(0);
+        setPopup(null);
+        fit();
+      }
+      if (nav.pageIndex !== undefined) {
+        setPageIndex(Math.max(0, Math.min(nav.pageIndex, doc.pages.length - 1)));
+        setStepIndex(0);
+      }
+      if (nav.stepIndex !== undefined) setStepIndex(Math.max(0, Math.min(nav.stepIndex + 1, steps.length)));
+      if (nav.zoomTo) {
+        const el = page.elements.find((e) => e.id === nav.zoomTo);
+        if (el) {
+          const pad = 60;
+          setView({ x: el.x - pad, y: el.y - pad, w: el.w + pad * 2, h: el.h + pad * 2 });
+        }
+      }
+      if (nav.animate) triggerAnimation(nav.animate);
+    },
+    [doc.pages.length, steps.length, page.elements, fit, triggerAnimation],
+  );
+
+  const fire = useCallback(
+    (interactions, trigger) => {
+      const list = (interactions || []).filter((i) => i.trigger === trigger);
+      if (!list.length) return false;
+      let current = runtimeRef.current;
+      let nav = null;
+      list.forEach((interaction) => {
+        const result = runActions(current, interaction.actions, page);
+        current = result.runtime;
+        nav = { ...(nav || {}), ...(result.nav || {}) };
+      });
+      setRuntime(current);
+      setDirty(true);
+      if (current.popup) setPopup(current.popup);
+      applyNav(nav);
+      return true;
+    },
+    [page, applyNav],
+  );
+
+  useEffect(() => {
+    const onKey = (event) => {
+      if (event.key === "Escape") {
+        if (popup) setPopup(null);
+        else onExit();
+      }
+      if (event.key === "ArrowRight" || event.key === " ") {
+        event.preventDefault();
+        if (stepIndex < steps.length) setStepIndex(stepIndex + 1);
+        else if (pageIndex < doc.pages.length - 1) {
+          setPageIndex(pageIndex + 1);
+          setStepIndex(0);
+        }
+      }
+      if (event.key === "ArrowLeft") {
+        if (stepIndex > 0) setStepIndex(stepIndex - 1);
+        else if (pageIndex > 0) {
+          setPageIndex(pageIndex - 1);
+          setStepIndex(0);
+        }
+      }
+      page.elements.forEach((el) => {
+        (el.interactions || []).forEach((interaction) => {
+          if (interaction.trigger === "key" && interaction.key && event.key.toLowerCase() === interaction.key.toLowerCase()) {
+            fire([interaction], "key");
+          }
+        });
+      });
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [onExit, popup, stepIndex, steps.length, pageIndex, doc.pages.length, page.elements, fire]);
+
+  const handleWheel = (event) => {
+    if (!view) return;
+    event.preventDefault();
+    if (event.ctrlKey || event.metaKey) {
+      const factor = event.deltaY > 0 ? 0.92 : 1.08;
+      const p = toWorld(event.clientX, event.clientY);
+      const w = view.w / factor;
+      const h = view.h / factor;
+      setView({ x: p.x - ((p.x - view.x) * w) / view.w, y: p.y - ((p.y - view.y) * h) / view.h, w, h });
+    } else {
+      const el = svgRef.current.getBoundingClientRect();
+      const scale = Math.min(el.width / view.w, el.height / view.h);
+      setView({ ...view, x: view.x + event.deltaX / scale, y: view.y + event.deltaY / scale });
+    }
+  };
+
+  useEffect(() => {
+    const svg = svgRef.current;
+    if (!svg) return undefined;
+    svg.addEventListener("wheel", handleWheel, { passive: false });
+    return () => svg.removeEventListener("wheel", handleWheel);
+  });
+
+  const elementDown = (event, el) => {
+    if (tool !== "select") return;
+    event.stopPropagation();
+    const start = toWorld(event.clientX, event.clientY);
+    const origin = { x: el.x, y: el.y };
+    dragRef.current = { id: el.id, start, origin };
+    const move = (e) => {
+      const p = toWorld(e.clientX, e.clientY);
+      setRuntime((prev) => ({
+        ...prev,
+        overrides: {
+          ...prev.overrides,
+          [el.id]: {
+            ...(prev.overrides[el.id] || {}),
+            x: origin.x + (p.x - start.x),
+            y: origin.y + (p.y - start.y),
+          },
+        },
+      }));
+      setDirty(true);
+    };
+    const up = () => {
+      dragRef.current = null;
+      window.removeEventListener("pointermove", move);
+    };
+    window.addEventListener("pointermove", move);
+    window.addEventListener("pointerup", up, { once: true });
+  };
+
+  const backgroundDown = (event) => {
+    if (tool !== "draw") return;
+    const start = toWorld(event.clientX, event.clientY);
+    let points = [{ x: 0, y: 0 }];
+    const move = (e) => {
+      const p = toWorld(e.clientX, e.clientY);
+      points = [...points, { x: p.x - start.x, y: p.y - start.y }];
+    };
+    const up = () => {
+      window.removeEventListener("pointermove", move);
+      if (points.length < 2) return;
+      const xs = points.map((p) => p.x);
+      const ys = points.map((p) => p.y);
+      const minX = Math.min(...xs);
+      const minY = Math.min(...ys);
+      const annotation = createElement("draw", {
+        x: start.x + minX,
+        y: start.y + minY,
+        w: Math.max(1, Math.max(...xs) - minX),
+        h: Math.max(1, Math.max(...ys) - minY),
+        points: points.map((p) => ({ x: p.x - minX, y: p.y - minY })),
+        style: { fill: "none", stroke: color, strokeWidth: 3 },
+      });
+      setRuntime((prev) => ({ ...prev, extra: [...prev.extra, annotation] }));
+      setDirty(true);
+    };
+    window.addEventListener("pointermove", move);
+    window.addEventListener("pointerup", up, { once: true });
+  };
+
+  const saveChanges = () => {
+    const pages = doc.pages.map((p, i) => {
+      if (i !== pageIndex) return p;
+      return {
+        ...p,
+        elements: p.elements
+          .map((el) => {
+            const o = runtime.overrides[el.id];
+            if (!o) return el;
+            return {
+              ...el,
+              visible: o.visible === undefined ? el.visible : o.visible,
+              x: o.x === undefined ? el.x : o.x,
+              y: o.y === undefined ? el.y : o.y,
+              w: o.w === undefined ? el.w : o.w,
+              h: o.h === undefined ? el.h : o.h,
+              rotation: o.rotation === undefined ? el.rotation : o.rotation,
+              opacity: o.opacity === undefined ? el.opacity : o.opacity,
+              text: o.text === undefined ? el.text : o.text,
+              style: o.fill === undefined ? el.style : { ...el.style, fill: o.fill },
+            };
+          })
+          .concat(runtime.extra),
+      };
+    });
+    onSaveChanges?.({ ...doc, pages });
+    setDirty(false);
+  };
+
+  return (
+    <div ref={wrapRef} className="fixed inset-0 z-50 flex flex-col bg-[#0a1220]">
+      <div className="flex items-center gap-3 px-4 py-2 text-white/80">
+        <span className="text-[11px] font-bold uppercase tracking-[0.14em] text-white/40">Présentation</span>
+        <span className="text-xs font-semibold">{title}</span>
+        <span className="ml-auto text-[11px] text-white/50">
+          {page.name} · étape {stepIndex + 1}/{steps.length + 1}
+        </span>
+        {dirty ? (
+          <button
+            type="button"
+            onClick={saveChanges}
+            className="flex items-center gap-1.5 rounded-md bg-emerald-500/90 px-2.5 py-1 text-[10px] font-bold text-white"
+            title="Enregistrer les modifications de la séance dans le projet"
+          >
+            <Save className="h-3 w-3" /> Enregistrer les modifications
+          </button>
+        ) : (
+          <span className="text-[10px] text-white/40">Modifications temporaires</span>
+        )}
+        <button type="button" onClick={onExit} className="rounded-md p-1.5 hover:bg-white/10" title="Quitter (Échap)">
+          <X className="h-4 w-4" />
+        </button>
+      </div>
+
+      <div className="relative min-h-0 flex-1">
+        {view ? (
+          <svg
+            ref={svgRef}
+            className="h-full w-full touch-none"
+            viewBox={`${view.x} ${view.y} ${view.w} ${view.h}`}
+            preserveAspectRatio="xMidYMid meet"
+            onPointerDown={backgroundDown}
+            style={{ cursor: tool === "draw" ? "crosshair" : "default" }}
+          >
+            <rect x={-4000} y={-4000} width={12000} height={12000} fill="#0a1220" />
+            <rect
+              x={0}
+              y={0}
+              width={doc.settings.width}
+              height={doc.settings.height}
+              fill={page.background || "#ffffff"}
+              rx={4}
+            />
+            {visibleLayers.map((layer) => (
+              <g key={layer.id} opacity={layer.opacity ?? 1}>
+                {elements
+                  .filter((el) => el.layerId === layer.id && el.visible !== false)
+                  .map((el) => (
+                    <g
+                      key={`${el.id}-${animationTick}`}
+                      onClick={() => {
+                        const fired = fire(el.interactions, "click");
+                        if (!fired && el.popup) setPopup(el.popup);
+                      }}
+                      onDoubleClick={() => fire(el.interactions, "dblclick")}
+                      onPointerEnter={() => fire(el.interactions, "hover")}
+                      onPointerDown={(event) => elementDown(event, el)}
+                      style={{ cursor: tool === "select" ? "pointer" : "crosshair" }}
+                    >
+                      <ElementRenderer
+                        el={el}
+                        animationStyle={
+                          animating?.id === el.id
+                            ? animationStyleFor(animating.animation)
+                            : el.animations?.length
+                              ? animationStyleFor(el.animations[0], `${stepIndex}-${animationTick}`)
+                              : undefined
+                        }
+                      />
+                    </g>
+                  ))}
+              </g>
+            ))}
+            {elements
+              .filter((el) => !page.layers.some((l) => l.id === el.layerId) && el.visible !== false)
+              .map((el) => (
+                <g key={el.id} onClick={() => fire(el.interactions, "click")} onPointerDown={(e) => elementDown(e, el)}>
+                  <ElementRenderer el={el} />
+                </g>
+              ))}
+            {runtime.extra.map((el) => (
+              <ElementRenderer key={el.id} el={el} />
+            ))}
+          </svg>
+        ) : null}
+
+        {showLayers ? (
+          <div className="absolute right-3 top-3 w-52 rounded-lg border border-white/10 bg-[#101b2e] p-2 text-white shadow-2xl">
+            <p className="mb-1.5 text-[10px] font-bold uppercase tracking-wider text-white/50">Calques</p>
+            {page.layers.map((layer) => {
+              const hidden = layer.visible === false || runtime.layerHidden[layer.id];
+              return (
+                <button
+                  key={layer.id}
+                  type="button"
+                  onClick={() => {
+                    setRuntime((prev) => ({
+                      ...prev,
+                      layerHidden: { ...prev.layerHidden, [layer.id]: !hidden },
+                    }));
+                    setDirty(true);
+                  }}
+                  className="flex w-full items-center gap-2 rounded px-1.5 py-1 text-left text-[11px] hover:bg-white/10"
+                >
+                  {hidden ? <EyeOff className="h-3 w-3 text-white/40" /> : <Eye className="h-3 w-3 text-emerald-400" />}
+                  <span className="truncate">{layer.name}</span>
+                </button>
+              );
+            })}
+          </div>
+        ) : null}
+
+        {popup ? (
+          <div className="absolute inset-0 z-20 flex items-center justify-center bg-black/50 p-6" onClick={() => setPopup(null)}>
+            <div
+              className="max-h-[80vh] w-full max-w-lg overflow-y-auto rounded-2xl bg-card p-6 text-foreground shadow-2xl"
+              onClick={(e) => e.stopPropagation()}
+            >
+              <div className="flex items-start justify-between gap-4">
+                <h3 className="text-xl font-extrabold tracking-tight">{popup.title}</h3>
+                <button type="button" onClick={() => setPopup(null)} className="rounded-md p-1 hover:bg-muted">
+                  <X className="h-4 w-4" />
+                </button>
+              </div>
+              {popup.image ? <img src={popup.image} alt="" className="mt-3 max-h-64 w-full rounded-lg object-cover" /> : null}
+              {popup.text ? <p className="mt-3 whitespace-pre-wrap text-sm leading-relaxed text-muted-foreground">{popup.text}</p> : null}
+            </div>
+          </div>
+        ) : null}
+
+        {!showToolbar ? (
+          <button
+            type="button"
+            onClick={() => setShowToolbar(true)}
+            className="absolute bottom-3 left-1/2 -translate-x-1/2 rounded-full bg-white/10 px-3 py-1.5 text-[10px] font-semibold text-white/70 backdrop-blur hover:bg-white/20"
+          >
+            Afficher la barre d'outils
+          </button>
+        ) : (
+          <div className="absolute bottom-3 left-1/2 flex -translate-x-1/2 items-center gap-1 rounded-full border border-white/10 bg-[#101b2e]/95 px-2 py-1.5 shadow-2xl backdrop-blur">
+            <button
+              type="button"
+              onClick={() => setStepIndex(Math.max(0, stepIndex - 1))}
+              className="rounded-full p-1.5 text-white/70 hover:bg-white/10"
+              title="Étape précédente"
+            >
+              <ChevronLeft className="h-4 w-4" />
+            </button>
+            <span className="min-w-[74px] text-center text-[10px] font-semibold text-white/70">
+              Étape {stepIndex + 1}/{steps.length + 1}
+            </span>
+            <button
+              type="button"
+              onClick={() => {
+                if (stepIndex < steps.length) setStepIndex(stepIndex + 1);
+                else if (pageIndex < doc.pages.length - 1) {
+                  setPageIndex(pageIndex + 1);
+                  setStepIndex(0);
+                }
+              }}
+              className="rounded-full p-1.5 text-white/70 hover:bg-white/10"
+              title="Étape suivante"
+            >
+              <ChevronRight className="h-4 w-4" />
+            </button>
+
+            <span className="mx-1 h-4 w-px bg-white/15" />
+
+            <button
+              type="button"
+              onClick={() => setTool("select")}
+              className={cn("rounded-full p-1.5", tool === "select" ? "bg-white/20 text-white" : "text-white/60 hover:bg-white/10")}
+              title="Déplacer les éléments"
+            >
+              <MousePointer2 className="h-4 w-4" />
+            </button>
+            <button
+              type="button"
+              onClick={() => setTool("draw")}
+              className={cn("rounded-full p-1.5", tool === "draw" ? "bg-white/20 text-white" : "text-white/60 hover:bg-white/10")}
+              title="Annoter au crayon"
+            >
+              <Pencil className="h-4 w-4" />
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setRuntime((prev) => ({ ...prev, extra: [] }));
+                setDirty(true);
+              }}
+              className="rounded-full p-1.5 text-white/60 hover:bg-white/10"
+              title="Effacer les annotations"
+            >
+              <Eraser className="h-4 w-4" />
+            </button>
+
+            <span className="mx-1 h-4 w-px bg-white/15" />
+
+            {["#c8433f", "#1d4ed8", "#0e9f8a", "#0b1b33"].map((c) => (
+              <button
+                key={c}
+                type="button"
+                onClick={() => {
+                  setColor(c);
+                  setTool("draw");
+                }}
+                className={cn("h-4 w-4 rounded-full border border-white/30", color === c && "ring-2 ring-white/60")}
+                style={{ background: c }}
+                title="Couleur d'annotation"
+              />
+            ))}
+
+            <span className="mx-1 h-4 w-px bg-white/15" />
+
+            <button type="button" onClick={() => setView((v) => v && { ...v, w: v.w / 1.15, h: v.h / 1.15 })} className="rounded-full p-1.5 text-white/60 hover:bg-white/10" title="Zoomer">
+              <ZoomIn className="h-4 w-4" />
+            </button>
+            <button type="button" onClick={() => setView((v) => v && { ...v, w: v.w * 1.15, h: v.h * 1.15 })} className="rounded-full p-1.5 text-white/60 hover:bg-white/10" title="Dézoomer">
+              <ZoomOut className="h-4 w-4" />
+            </button>
+            <button type="button" onClick={fit} className="rounded-full p-1.5 text-white/60 hover:bg-white/10" title="Ajuster">
+              <Maximize2 className="h-4 w-4" />
+            </button>
+            <button type="button" onClick={() => setShowLayers((v) => !v)} className="rounded-full p-1.5 text-white/60 hover:bg-white/10" title="Calques">
+              <Layers className="h-4 w-4" />
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setRuntime(createRuntime());
+                setStepIndex(0);
+                setPopup(null);
+                fit();
+                setDirty(false);
+              }}
+              className="rounded-full p-1.5 text-white/60 hover:bg-white/10"
+              title="Revenir à l'état initial"
+            >
+              <RotateCcw className="h-4 w-4" />
+            </button>
+            <button
+              type="button"
+              onClick={() => setShowToolbar(false)}
+              className="rounded-full p-1.5 text-white/60 hover:bg-white/10"
+              title="Masquer la barre d'outils"
+            >
+              <X className="h-4 w-4" />
+            </button>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}

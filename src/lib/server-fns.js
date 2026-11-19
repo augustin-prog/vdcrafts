@@ -1,0 +1,29 @@
+import { createServerFn } from "@tanstack/react-start";
+import { z } from "zod";
+
+/**
+ * Public read of a project shared by link.
+ * The token is the only credential: we deliberately use the service role here
+ * so visitors without an account can open a shared presentation.
+ */
+export const getSharedProject = createServerFn({ method: "POST" })
+  .validator(z.object({ token: z.string().min(6).max(80) }))
+  .handler(async ({ data, context }) => {
+    const base44 = context.getBase44();
+    const page = await base44.asServiceRole.entities.Project.filter(
+      { share_token: data.token },
+      { limit: 1 },
+    );
+    const items = Array.isArray(page) ? page : page?.items || [];
+    const project = items[0];
+    if (!project) return null;
+    if (!project.share_mode || project.share_mode === "none") return null;
+
+    return {
+      title: project.title || "Support partagé",
+      content: project.content || null,
+      share_mode: project.share_mode,
+      allow_copy: Boolean(project.allow_copy),
+      cover_color: project.cover_color || "#1d4ed8",
+    };
+  });
