@@ -21,6 +21,7 @@ export default function EditorApp({ project, localMode = false, onSave, onBack, 
   const [leftOpen, setLeftOpen] = useState(true);
   const [rightOpen, setRightOpen] = useState(true);
   const [bottomOpen, setBottomOpen] = useState(true);
+  const [rightTab, setRightTab] = useState("props");
   const [view, setView] = useState(null);
   const [share, setShare] = useState({
     mode: project?.share_mode || "none",
@@ -255,16 +256,23 @@ export default function EditorApp({ project, localMode = false, onSave, onBack, 
 
       <div className="relative flex min-h-0 flex-1">
         {leftOpen ? (
-          <aside className="absolute inset-y-0 left-0 z-20 w-[260px] border-r border-border bg-card shadow-xl lg:static lg:shadow-none">
-            <LeftPanel editor={editor} onImportProject={(content, importedTitle) => {
-              commit(() => content);
-              if (importedTitle) setTitle(importedTitle);
-              setView(null);
-            }} />
+          <aside className="absolute inset-y-0 left-0 z-20 w-[296px] border-r border-border bg-card shadow-float lg:static lg:shadow-none">
+            <LeftPanel
+              editor={editor}
+              onOpenRightTab={(nextTab) => {
+                setRightTab(nextTab);
+                setRightOpen(true);
+              }}
+              onImportProject={(content, importedTitle) => {
+                commit(() => content);
+                if (importedTitle) setTitle(importedTitle);
+                setView(null);
+              }}
+            />
           </aside>
         ) : null}
 
-        <main className="flex min-w-0 flex-1 flex-col">
+        <main className="flex min-w-0 flex-1 flex-col bg-workspace">
           <div className="min-h-0 flex-1">
             <EditorCanvas
               doc={doc}
@@ -289,8 +297,13 @@ export default function EditorApp({ project, localMode = false, onSave, onBack, 
         </main>
 
         {rightOpen ? (
-          <aside className="absolute inset-y-0 right-0 z-20 w-[300px] border-l border-border bg-card shadow-xl lg:static lg:shadow-none">
-            <RightPanel editor={editor} />
+          <aside className="absolute inset-y-0 right-0 z-20 w-[318px] border-l border-border bg-card shadow-float lg:static lg:shadow-none">
+            <RightPanel
+              editor={editor}
+              tab={rightTab}
+              onTabChange={setRightTab}
+              onPreview={(anim) => setPreview({ id: selection[0], animation: anim, key: Date.now() })}
+            />
           </aside>
         ) : null}
       </div>
@@ -310,10 +323,16 @@ export default function EditorApp({ project, localMode = false, onSave, onBack, 
       ) : null}
 
       {shareOpen ? (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4" onClick={() => setShareOpen(false)}>
-          <div className="w-full max-w-md rounded-2xl border border-border bg-card p-5 shadow-2xl" onClick={(e) => e.stopPropagation()}>
-            <h2 className="text-base font-extrabold tracking-tight">Partager ce support</h2>
-            <p className="mt-1 text-[11px] text-muted-foreground">
+        <div
+          className="animate-ui-fade fixed inset-0 z-50 flex items-center justify-center bg-foreground/45 p-4 backdrop-blur-sm"
+          onClick={() => setShareOpen(false)}
+        >
+          <div
+            className="animate-ui-pop w-full max-w-md rounded-xl border border-border bg-card p-5 shadow-float"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <h2 className="text-[14px] font-bold tracking-tight text-foreground">Partager ce support</h2>
+            <p className="mt-1 text-[11.5px] text-muted-foreground">
               Choisissez les droits accordés aux personnes qui ouvrent le lien.
             </p>
 
@@ -327,17 +346,22 @@ export default function EditorApp({ project, localMode = false, onSave, onBack, 
                   key={mode}
                   type="button"
                   onClick={() => updateShare({ mode })}
-                  className={`w-full rounded-lg border px-3 py-2 text-left transition-colors ${
-                    share.mode === mode ? "border-primary bg-primary/5" : "border-border hover:bg-muted"
+                  className={`w-full rounded-md border px-3 py-2 text-left transition-colors ${
+                    share.mode === mode
+                      ? "border-primary bg-accent"
+                      : "border-border hover:border-primary/30 hover:bg-muted/60"
                   }`}
                 >
-                  <span className="block text-xs font-bold">{label}</span>
-                  <span className="block text-[10px] text-muted-foreground">{hint}</span>
+                  <span className="flex items-center gap-1.5 text-[12px] font-semibold text-foreground">
+                    {share.mode === mode ? <Check className="h-3 w-3 text-primary" strokeWidth={3} /> : null}
+                    {label}
+                  </span>
+                  <span className="block text-[10.5px] text-muted-foreground">{hint}</span>
                 </button>
               ))}
-              <div className="rounded-lg border border-dashed border-border px-3 py-2 opacity-60">
-                <span className="block text-xs font-bold">Modification collaborative</span>
-                <span className="block text-[10px] text-muted-foreground">Disponible dans une prochaine version.</span>
+              <div className="rounded-md border border-dashed border-border px-3 py-2 opacity-70">
+                <span className="block text-[12px] font-semibold text-foreground">Modification collaborative</span>
+                <span className="block text-[10.5px] text-muted-foreground">Disponible dans une prochaine version.</span>
               </div>
             </div>
 

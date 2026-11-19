@@ -3,16 +3,32 @@ import { ChevronDown, Check } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { PALETTE } from "@/lib/editor/constants";
 
-export function PanelSection({ title, action, children, className }) {
+export function PanelSection({ title, action, children, className, collapsible = true, defaultOpen = true }) {
+  const [open, setOpen] = useState(defaultOpen);
   return (
-    <section className={cn("border-b border-border px-3 py-3", className)}>
+    <section className={cn("border-b border-border px-3 py-2.5", className)}>
       {title ? (
-        <header className="mb-2 flex items-center justify-between">
-          <h3 className="text-[10px] font-bold uppercase tracking-[0.12em] text-muted-foreground">{title}</h3>
+        <header className="mb-2 flex items-center justify-between gap-2">
+          <button
+            type="button"
+            onClick={() => collapsible && setOpen((v) => !v)}
+            aria-expanded={open}
+            className="group flex min-w-0 flex-1 items-center gap-1 text-left"
+          >
+            <ChevronDown
+              className={cn(
+                "h-3 w-3 shrink-0 text-muted-foreground transition-transform duration-150",
+                !open && "-rotate-90",
+              )}
+            />
+            <h3 className="truncate text-[10px] font-bold uppercase tracking-[0.1em] text-muted-foreground transition-colors group-hover:text-foreground">
+              {title}
+            </h3>
+          </button>
           {action}
         </header>
       ) : null}
-      <div className="space-y-2.5">{children}</div>
+      {open ? <div className="space-y-2.5">{children}</div> : null}
     </section>
   );
 }
@@ -20,21 +36,21 @@ export function PanelSection({ title, action, children, className }) {
 export function Row({ label, children, hint }) {
   return (
     <div>
-      <label className="mb-1 block text-[11px] font-medium text-muted-foreground">{label}</label>
+      <label className="mb-1 block text-[10.5px] font-medium text-muted-foreground">{label}</label>
       {children}
-      {hint ? <p className="mt-1 text-[10px] leading-snug text-muted-foreground/80">{hint}</p> : null}
+      {hint ? <p className="mt-1 text-[9.5px] leading-snug text-muted-foreground/85">{hint}</p> : null}
     </div>
   );
 }
 
 const inputClass =
-  "w-full rounded-md border border-border bg-background px-2 py-1.5 text-xs text-foreground outline-none transition-colors focus:border-primary";
+  "h-7 w-full rounded-md border border-border bg-background px-2 text-[11.5px] text-foreground outline-none transition-colors placeholder:text-muted-foreground/70 focus:border-primary focus:ring-2 focus:ring-primary/15";
 
 export function TextField({ label, value, onChange, placeholder, rows, hint }) {
   const content =
     rows && rows > 1 ? (
       <textarea
-        className={cn(inputClass, "resize-y leading-relaxed")}
+        className={cn(inputClass, "h-auto resize-y py-1.5 leading-relaxed")}
         rows={rows}
         value={value ?? ""}
         placeholder={placeholder}
@@ -62,14 +78,14 @@ export function NumberField({ label, value, onChange, step = 1, min, max, suffix
       <div className="flex items-center gap-1">
         <input
           type="number"
-          className={inputClass}
+          className={cn(inputClass, "text-right tabular-nums")}
           value={Number.isFinite(value) ? Math.round(value * 10) / 10 : 0}
           step={step}
           min={min}
           max={max}
           onChange={(e) => onChange(Number(e.target.value))}
         />
-        {suffix ? <span className="text-[10px] text-muted-foreground">{suffix}</span> : null}
+        {suffix ? <span className="shrink-0 text-[9.5px] text-muted-foreground">{suffix}</span> : null}
       </div>
     </Row>
   );
@@ -80,7 +96,7 @@ export function SelectField({ label, value, onChange, options, hint }) {
     <Row label={label} hint={hint}>
       <div className="relative">
         <select
-          className={cn(inputClass, "appearance-none pr-7")}
+          className={cn(inputClass, "cursor-pointer appearance-none pr-7")}
           value={value ?? ""}
           onChange={(e) => onChange(e.target.value)}
         >
@@ -90,7 +106,7 @@ export function SelectField({ label, value, onChange, options, hint }) {
             </option>
           ))}
         </select>
-        <ChevronDown className="pointer-events-none absolute right-2 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground" />
+        <ChevronDown className="pointer-events-none absolute right-2 top-1/2 h-3 w-3 -translate-y-1/2 text-muted-foreground" />
       </div>
     </Row>
   );
@@ -99,9 +115,9 @@ export function SelectField({ label, value, onChange, options, hint }) {
 export function ToggleRow({ label, checked, onChange, description }) {
   return (
     <label className="flex cursor-pointer items-start justify-between gap-3 rounded-md py-0.5">
-      <span>
-        <span className="block text-xs font-medium text-foreground">{label}</span>
-        {description ? <span className="mt-0.5 block text-[10px] text-muted-foreground">{description}</span> : null}
+      <span className="min-w-0">
+        <span className="block text-[11.5px] font-medium text-foreground">{label}</span>
+        {description ? <span className="mt-0.5 block text-[9.5px] leading-snug text-muted-foreground">{description}</span> : null}
       </span>
       <button
         type="button"
@@ -128,19 +144,20 @@ export function ColorField({ label = "Couleur", value, onChange, allowNone = fal
   const [open, setOpen] = useState(false);
   return (
     <div>
-      {label ? <label className="mb-1 block text-[11px] font-medium text-muted-foreground">{label}</label> : null}
+      {label ? <label className="mb-1 block text-[10.5px] font-medium text-muted-foreground">{label}</label> : null}
       <div className="flex items-center gap-1.5">
         <button
           type="button"
           onClick={() => setOpen((v) => !v)}
-          className="flex h-7 w-9 items-center justify-center rounded-md border border-border"
+          aria-label="Choisir une couleur"
+          aria-expanded={open}
+          className="h-7 w-8 shrink-0 rounded-md border border-border shadow-sm ring-1 ring-inset ring-black/5 transition-transform hover:scale-[1.03]"
           style={{
             background:
               value === "transparent"
                 ? "repeating-conic-gradient(#d8dee9 0% 25%, #ffffff 0% 50%) 50% / 8px 8px"
                 : value,
           }}
-          aria-label="Choisir une couleur"
         >
           <span className="sr-only">{value}</span>
         </button>
@@ -148,13 +165,13 @@ export function ColorField({ label = "Couleur", value, onChange, allowNone = fal
           type="text"
           value={value === "transparent" ? "transparent" : value}
           onChange={(e) => onChange(e.target.value)}
-          className="min-w-0 flex-1 rounded-md border border-border bg-background px-2 py-1 font-mono text-[10px] uppercase outline-none focus:border-primary"
+          className="h-7 min-w-0 flex-1 rounded-md border border-border bg-background px-2 font-mono text-[10px] uppercase text-foreground outline-none transition-colors focus:border-primary focus:ring-2 focus:ring-primary/15"
         />
         {allowNone ? (
           <button
             type="button"
             onClick={() => onChange("transparent")}
-            className="rounded-md border border-border px-1.5 py-1 text-[10px] text-muted-foreground hover:bg-muted"
+            className="h-7 shrink-0 rounded-md border border-border px-1.5 text-[9.5px] font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
           >
             Aucun
           </button>
@@ -168,7 +185,10 @@ export function ColorField({ label = "Couleur", value, onChange, allowNone = fal
               type="button"
               title={c.name}
               onClick={() => onChange(c.value)}
-              className="flex h-4 w-full items-center justify-center rounded-[3px] border border-black/10"
+              className={cn(
+                "flex h-4 w-full items-center justify-center rounded-[3px] border border-black/10 transition-transform hover:scale-110",
+                value === c.value && "ring-2 ring-primary ring-offset-1 ring-offset-card",
+              )}
               style={{ background: c.value }}
             >
               {value === c.value ? <Check className="h-2.5 w-2.5 text-white mix-blend-difference" /> : null}
@@ -190,7 +210,7 @@ export function SliderField({ label, value, onChange, min = 0, max = 1, step = 0
         step={step}
         value={value}
         onChange={(e) => onChange(Number(e.target.value))}
-        className="w-full accent-[hsl(var(--primary))]"
+        className="h-1 w-full cursor-pointer appearance-none rounded-full bg-border accent-[hsl(var(--primary))]"
       />
     </Row>
   );
@@ -198,15 +218,18 @@ export function SliderField({ label, value, onChange, min = 0, max = 1, step = 0
 
 export function Segmented({ options, value, onChange, className }) {
   return (
-    <div className={cn("flex rounded-md border border-border bg-muted/50 p-0.5", className)}>
+    <div className={cn("flex gap-0.5 rounded-md border border-border bg-muted/60 p-0.5", className)}>
       {options.map((opt) => (
         <button
           key={opt.value}
           type="button"
           onClick={() => onChange(opt.value)}
+          aria-pressed={value === opt.value}
           className={cn(
-            "flex-1 rounded px-2 py-1 text-[11px] font-semibold transition-colors",
-            value === opt.value ? "bg-background text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground",
+            "flex-1 rounded-[4px] px-2 py-1 text-[10.5px] font-semibold transition-colors",
+            value === opt.value
+              ? "bg-card text-foreground shadow-sm"
+              : "text-muted-foreground hover:text-foreground",
           )}
         >
           {opt.label}
@@ -222,9 +245,9 @@ export function SmallButton({ children, onClick, icon: Icon, variant = "ghost", 
       type="button"
       onClick={onClick}
       className={cn(
-        "inline-flex items-center justify-center gap-1.5 rounded-md px-2 py-1.5 text-[11px] font-semibold transition-colors",
-        variant === "primary" && "bg-primary text-primary-foreground hover:opacity-90",
-        variant === "outline" && "border border-border hover:bg-muted",
+        "inline-flex items-center justify-center gap-1.5 rounded-md px-2 py-1.5 text-[10.5px] font-semibold transition-colors disabled:pointer-events-none disabled:opacity-45",
+        variant === "primary" && "bg-primary text-primary-foreground shadow-sm hover:bg-primary/90",
+        variant === "outline" && "border border-border bg-card hover:bg-muted",
         variant === "ghost" && "text-foreground/75 hover:bg-muted hover:text-foreground",
         className,
       )}

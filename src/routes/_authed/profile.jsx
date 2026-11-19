@@ -4,6 +4,7 @@ import { ArrowLeft, LogOut, Mail, User as UserIcon } from "lucide-react";
 import { toast } from "sonner";
 import { base44 } from "@/api/base44Client";
 import ThemeToggle from "@/components/ui/theme-toggle";
+import Logo from "@/components/brand/Logo";
 import { useAuth } from "@/lib/AuthContext";
 
 export const Route = createFileRoute("/_authed/profile")({
@@ -31,28 +32,32 @@ function ProfilePage() {
   };
 
   return (
-    <div className="min-h-screen bg-muted/30">
-      <header className="flex h-14 items-center gap-3 border-b border-border bg-background px-4">
+    <div className="min-h-screen bg-background">
+      <header className="flex h-14 items-center gap-3 border-b border-border bg-card px-3 sm:px-5">
         <button
           type="button"
           onClick={() => navigate({ to: "/dashboard" })}
-          className="flex items-center gap-1.5 rounded-md px-2 py-1.5 text-[11px] font-semibold text-muted-foreground hover:bg-muted hover:text-foreground"
+          className="flex h-8 items-center gap-1.5 rounded-md px-2 text-[12px] font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
         >
           <ArrowLeft className="h-4 w-4" /> Mes supports
         </button>
+        <span className="mx-1 hidden h-5 w-px bg-border sm:block" />
+        <span className="hidden sm:block">
+          <Logo size={24} />
+        </span>
         <span className="ml-auto" />
-        <ThemeToggle />
+        <ThemeToggle className="h-8 w-8" />
       </header>
 
       <main className="mx-auto w-full max-w-2xl px-4 py-8">
-        <h1 className="text-2xl font-extrabold tracking-tight">Mon profil</h1>
-        <p className="mt-1 text-xs text-muted-foreground">
+        <h1 className="text-[1.5rem] font-extrabold tracking-[-0.025em] text-foreground">Mon profil</h1>
+        <p className="mt-1 text-[12px] text-muted-foreground">
           Vos supports sont privés par défaut : seul votre compte peut les ouvrir.
         </p>
 
-        <section className="mt-6 rounded-xl border border-border bg-card p-5">
+        <section className="mt-6 rounded-xl border border-border bg-card p-5 shadow-card">
           <div className="flex items-center gap-3">
-            <span className="flex h-12 w-12 items-center justify-center rounded-full bg-primary text-sm font-bold text-primary-foreground">
+            <span className="flex h-12 w-12 items-center justify-center rounded-full bg-brand text-sm font-bold text-brand-foreground">
               {(user?.full_name || user?.email || "?").slice(0, 2).toUpperCase()}
             </span>
             <div className="min-w-0">
@@ -86,7 +91,7 @@ function ProfilePage() {
           </div>
         </section>
 
-        <section className="mt-4 flex items-center justify-between rounded-xl border border-border bg-card p-4">
+        <section className="mt-4 flex items-center justify-between rounded-xl border border-border bg-card p-4 shadow-card">
           <div>
             <p className="text-xs font-bold">Se déconnecter</p>
             <p className="text-[10px] text-muted-foreground">Vous devrez vous reconnecter pour retrouver vos supports.</p>

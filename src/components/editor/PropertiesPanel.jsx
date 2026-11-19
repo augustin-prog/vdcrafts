@@ -1,4 +1,4 @@
-import { Copy, Lock, Trash2, Unlock, Eye, EyeOff, Group, Ungroup, ArrowUp, ArrowDown, Bookmark } from "lucide-react";
+import { Copy, Lock, Trash2, Unlock, Eye, EyeOff, Group, Ungroup, ArrowUp, ArrowDown, Bookmark, MousePointer2 } from "lucide-react";
 import { toast } from "sonner";
 import { PanelSection, SmallButton, SelectField, TextField } from "./controls";
 import CommonProps from "./properties/CommonProps";
@@ -22,8 +22,11 @@ export default function PropertiesPanel({ editor }) {
 
   if (!selectedElements.length) {
     return (
-      <div className="px-4 py-6 text-center">
-        <p className="text-xs font-semibold text-foreground">Aucun élément sélectionné</p>
+      <div className="px-4 py-8 text-center">
+        <span className="mx-auto flex h-10 w-10 items-center justify-center rounded-lg bg-muted text-muted-foreground">
+          <MousePointer2 className="h-4 w-4" />
+        </span>
+        <p className="mt-3 text-[12px] font-semibold text-foreground">Aucun élément sélectionné</p>
         <p className="mt-1.5 text-[11px] leading-relaxed text-muted-foreground">
           Cliquez sur un élément du support pour modifier ses couleurs, sa taille, ses interactions et ses animations.
           Vous pouvez aussi dessiner avec les outils de gauche.

@@ -14,6 +14,11 @@ import {
   Circle,
   Triangle,
   Star,
+  Diamond,
+  X,
+  Anchor,
+  Plane,
+  CircleDashed,
   Map as MapIcon,
   Image as ImageIcon,
   Upload,
@@ -26,35 +31,100 @@ import {
   Shapes,
   FileJson,
   FileText,
+  Zap,
+  Sparkles,
+  Layers,
+  ChevronRight,
 } from "lucide-react";
 import { toast } from "sonner";
 import { base44 } from "@/api/base44Client";
 import { MAPS, POINT_FIGURES, LINE_FIGURES, SURFACE_FIGURES, ICON_SHAPES, SHAPE_TOOLS } from "@/lib/editor/constants";
 import { createElement } from "@/lib/editor/model";
 import { parseCSV, readFileAsDataUrl, readFileAsText } from "@/lib/editor/exporters";
-import { Segmented } from "./controls";
 import { cn } from "@/lib/utils";
 
 const TOOLS = [
-  { tool: "select", label: "Sélection", icon: MousePointer2, hint: "Sélectionner et déplacer (V)" },
-  { tool: "pan", label: "Vue", icon: Hand, hint: "Déplacer la vue (barre espace)" },
-  { tool: "text", label: "Texte", icon: Type, hint: "Ajouter une zone de texte (T)" },
-  { tool: "draw", label: "Crayon", icon: Pencil, hint: "Dessin libre" },
-  { tool: "highlight", label: "Surligneur", icon: Highlighter, hint: "Surligner" },
-  { tool: "eraser", label: "Gomme", icon: Eraser, hint: "Cliquer pour supprimer un élément" },
-  { tool: "line", label: "Ligne", icon: Minus, hint: "Tracer une ligne" },
-  { tool: "arrow", label: "Flèche", icon: ArrowRight, hint: "Tracer une flèche" },
-  { tool: "curve", label: "Flèche courbe", icon: Spline, hint: "Tracer une flèche courbe" },
-  { tool: "polygon", label: "Zone libre", icon: Hexagon, hint: "Cliquer plusieurs points, Entrée pour terminer" },
+  { tool: "select", label: "Sélection", icon: MousePointer2, hint: "Sélectionner et déplacer (V)", group: "selection" },
+  { tool: "pan", label: "Vue", icon: Hand, hint: "Déplacer la vue (barre espace)", group: "selection" },
+  { tool: "pencil", label: "Crayon", icon: Pencil, hint: "Dessin libre", group: "draw", toolValue: "draw" },
+  { tool: "highlight", label: "Surligneur", icon: Highlighter, hint: "Surligner", group: "draw" },
+  { tool: "eraser", label: "Gomme", icon: Eraser, hint: "Cliquer pour supprimer un élément", group: "draw" },
+  { tool: "line", label: "Ligne", icon: Minus, hint: "Tracer une ligne", group: "draw" },
+  { tool: "arrow", label: "Flèche", icon: ArrowRight, hint: "Tracer une flèche", group: "draw" },
+  { tool: "curve", label: "Flèche courbe", icon: Spline, hint: "Tracer une flèche courbe", group: "draw" },
+  { tool: "polygon", label: "Zone libre", icon: Hexagon, hint: "Cliquer plusieurs points, Entrée pour terminer", group: "draw" },
+  { tool: "text", label: "Texte", icon: Type, hint: "Ajouter une zone de texte (T)", group: "text" },
   ...SHAPE_TOOLS.map((s) => ({
     tool: s.tool,
     label: s.label,
     icon: s.tool === "rect" ? Square : s.tool === "ellipse" ? Circle : s.tool === "star" ? Star : Triangle,
     hint: `Tracer un ${s.label.toLowerCase()}`,
+    group: "shapes",
   })),
 ];
 
-export default function LeftPanel({ editor, onImportProject }) {
+const TOOL_GROUPS = [
+  { id: "selection", label: "Sélection et vue" },
+  { id: "draw", label: "Dessin" },
+  { id: "shapes", label: "Formes" },
+  { id: "text", label: "Texte" },
+];
+
+const RAIL = [
+  { id: "tools", label: "Outils", icon: MousePointer2 },
+  { id: "library", label: "Éléments", icon: Shapes },
+  { id: "maps", label: "Cartes", icon: MapIcon },
+];
+
+const GLYPHS = {
+  circle: Circle,
+  point: Circle,
+  city: Circle,
+  ring: CircleDashed,
+  square: Square,
+  rect: Square,
+  triangle: Triangle,
+  diamond: Diamond,
+  star: Star,
+  military: Star,
+  cross: X,
+  hexagon: Hexagon,
+  ellipse: Circle,
+  parallelogram: Square,
+  port: Anchor,
+  airport: Plane,
+};
+
+function RailButton({ active, icon: Icon, label, onClick }) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      aria-label={label}
+      aria-pressed={active}
+      className={cn(
+        "group relative flex h-9 w-9 items-center justify-center rounded-md transition-colors",
+        active ? "bg-card text-primary shadow-sm" : "text-muted-foreground hover:bg-card/70 hover:text-foreground",
+      )}
+    >
+      {active ? <span className="absolute -left-2 top-1/2 h-4 w-[2px] -translate-y-1/2 rounded-r bg-teal" /> : null}
+      <Icon className="h-4 w-4" strokeWidth={1.9} />
+      <span className="pointer-events-none absolute left-full z-40 ml-2 whitespace-nowrap rounded-md bg-foreground px-2 py-1 text-[10.5px] font-semibold text-background opacity-0 shadow-pop transition-opacity duration-150 group-hover:opacity-100">
+        {label}
+      </span>
+    </button>
+  );
+}
+
+function SectionTitle({ children }) {
+  return (
+    <p className="px-1 pb-1.5 pt-3 text-[10px] font-bold uppercase tracking-[0.12em] text-muted-foreground first:pt-0">
+      {children}
+    </p>
+  );
+}
+
+export default function LeftPanel({ editor, onImportProject, onOpenRightTab }) {
   const [tab, setTab] = useState("tools");
   const { page, doc, tool, setTool, addElement } = editor;
   const fileRef = useRef(null);
@@ -208,121 +278,125 @@ export default function LeftPanel({ editor, onImportProject }) {
   };
 
   return (
-    <div className="flex h-full min-h-0 flex-col">
-      <div className="border-b border-border p-2">
-        <Segmented
-          value={tab}
-          onChange={setTab}
-          options={[
-            { value: "tools", label: "Outils" },
-            { value: "library", label: "Éléments" },
-            { value: "maps", label: "Cartes" },
-          ]}
-        />
+    <div className="flex h-full min-h-0">
+      {/* rail de catégories */}
+      <div className="flex w-11 shrink-0 flex-col items-center gap-0.5 border-r border-border bg-muted/50 py-2">
+        {RAIL.map((item) => (
+          <RailButton key={item.id} active={tab === item.id} icon={item.icon} label={item.label} onClick={() => setTab(item.id)} />
+        ))}
+        <span className="my-1 h-px w-5 bg-border" />
+        <RailButton icon={Zap} label="Interactions" onClick={() => onOpenRightTab?.("inter")} />
+        <RailButton icon={Sparkles} label="Animations" onClick={() => onOpenRightTab?.("anim")} />
+        <RailButton icon={Layers} label="Calques" onClick={() => onOpenRightTab?.("layers")} />
       </div>
 
-      <div className="thin-scrollbar min-h-0 flex-1 overflow-y-auto">
-        {tab === "tools" ? (
-          <div className="p-2">
-            <p className="px-1 pb-2 text-[10px] font-bold uppercase tracking-[0.12em] text-muted-foreground">
-              Outils de création
-            </p>
-            <div className="grid grid-cols-3 gap-1">
-              {TOOLS.map((t) => (
-                <button
-                  key={t.tool}
-                  type="button"
-                  onClick={() => setTool(t.tool)}
-                  title={t.hint}
-                  className={cn(
-                    "flex flex-col items-center gap-1 rounded-lg border px-1 py-2 text-[9px] font-semibold transition-colors",
-                    tool === t.tool
-                      ? "border-primary bg-primary/10 text-primary"
-                      : "border-transparent text-muted-foreground hover:border-border hover:bg-muted hover:text-foreground",
-                  )}
-                >
-                  <t.icon className="h-4 w-4" />
-                  <span className="text-center leading-tight">{t.label}</span>
-                </button>
+      <div className="flex min-w-0 flex-1 flex-col">
+        <div className="flex h-9 shrink-0 items-center border-b border-border px-3">
+          <span className="text-[11px] font-bold uppercase tracking-[0.1em] text-foreground">
+            {tab === "tools" ? "Outils" : tab === "library" ? "Éléments" : "Cartes"}
+          </span>
+        </div>
+
+        <div className="thin-scrollbar min-h-0 flex-1 overflow-y-auto px-2 pb-2">
+          {tab === "tools" ? (
+            <div>
+              {TOOL_GROUPS.map((group) => (
+                <div key={group.id}>
+                  <SectionTitle>{group.label}</SectionTitle>
+                  <div className="space-y-0.5">
+                    {TOOLS.filter((t) => t.group === group.id).map((t) => {
+                      const value = t.toolValue || t.tool;
+                      const active = tool === value;
+                      return (
+                        <button
+                          key={t.tool}
+                          type="button"
+                          onClick={() => setTool(value)}
+                          title={t.hint}
+                          aria-pressed={active}
+                          className={cn(
+                            "flex w-full items-center gap-2 rounded-md px-1.5 py-1.5 text-left text-[11.5px] transition-colors",
+                            active
+                              ? "bg-teal/10 font-semibold text-teal ring-1 ring-inset ring-teal/25"
+                              : "font-medium text-foreground/75 hover:bg-muted hover:text-foreground",
+                          )}
+                        >
+                          <t.icon className="h-3.5 w-3.5 shrink-0" strokeWidth={1.9} />
+                          <span className="truncate">{t.label}</span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
               ))}
-            </div>
-            <div className="mt-3 rounded-lg border border-border bg-muted/40 p-2.5">
-              <p className="text-[10px] font-semibold text-foreground">Raccourcis</p>
-              <ul className="mt-1 space-y-0.5 text-[10px] text-muted-foreground">
-                <li>V — sélection · T — texte</li>
-                <li>Ctrl+Z / Ctrl+Y — annuler / rétablir</li>
-                <li>Ctrl+C / Ctrl+V — copier / coller</li>
-                <li>Suppr — supprimer · Ctrl+D — dupliquer</li>
-                <li>Ctrl+molette — zoom · Espace — déplacer</li>
-              </ul>
-            </div>
-          </div>
-        ) : null}
 
-        {tab === "library" ? (
-          <div className="space-y-3 p-2">
-            <section>
-              <p className="px-1 pb-1.5 text-[10px] font-bold uppercase tracking-[0.12em] text-muted-foreground">
-                Figurés ponctuels
-              </p>
-              <div className="grid grid-cols-3 gap-1">
-                {POINT_FIGURES.map((f) => (
-                  <button
-                    key={f.kind}
-                    type="button"
-                    onClick={() => addPoint(f)}
-                    className="flex flex-col items-center gap-1 rounded-md border border-border px-1 py-1.5 text-[9px] text-muted-foreground transition-colors hover:border-primary/40 hover:bg-primary/5 hover:text-foreground"
-                  >
-                    <span className="text-base leading-none text-primary">
-                      {f.kind === "circle" || f.kind === "point" || f.kind === "city" ? "●" : f.kind === "ring" ? "○" : f.kind === "square" || f.kind === "rect" ? "■" : f.kind === "triangle" ? "▲" : f.kind === "diamond" ? "◆" : f.kind === "star" || f.kind === "military" ? "★" : f.kind === "cross" ? "✕" : f.kind === "hexagon" ? "⬢" : f.kind === "ellipse" ? "⬭" : f.kind === "parallelogram" ? "▰" : f.kind === "port" ? "⚓" : f.kind === "airport" ? "✈" : "▣"}
-                    </span>
-                    <span className="text-center leading-tight">{f.label}</span>
-                  </button>
-                ))}
+              <SectionTitle>Raccourcis</SectionTitle>
+              <div className="rounded-md border border-border bg-muted/40 p-2">
+                <ul className="space-y-0.5 text-[10px] leading-relaxed text-muted-foreground">
+                  <li>V — sélection · T — texte</li>
+                  <li>Ctrl+Z / Ctrl+Y — annuler / rétablir</li>
+                  <li>Ctrl+C / Ctrl+V — copier / coller</li>
+                  <li>Suppr — supprimer · Ctrl+D — dupliquer</li>
+                  <li>Ctrl+molette — zoom · Espace — déplacer</li>
+                </ul>
               </div>
-            </section>
+            </div>
+          ) : null}
 
-            <section>
-              <p className="px-1 pb-1.5 text-[10px] font-bold uppercase tracking-[0.12em] text-muted-foreground">
-                Figurés linéaires
-              </p>
+          {tab === "library" ? (
+            <div>
+              <SectionTitle>Figurés ponctuels</SectionTitle>
+              <div className="grid grid-cols-3 gap-1">
+                {POINT_FIGURES.map((f) => {
+                  const Glyph = GLYPHS[f.kind] || Shapes;
+                  return (
+                    <button
+                      key={f.kind}
+                      type="button"
+                      onClick={() => addPoint(f)}
+                      title={f.label}
+                      className="flex flex-col items-center gap-1 rounded-md border border-border bg-card px-1 py-1.5 text-[9px] font-medium text-muted-foreground transition-colors hover:border-primary/35 hover:bg-accent hover:text-foreground"
+                    >
+                      <Glyph className="h-3.5 w-3.5 text-primary" strokeWidth={1.9} />
+                      <span className="text-center leading-tight">{f.label}</span>
+                    </button>
+                  );
+                })}
+              </div>
+
+              <SectionTitle>Figurés linéaires</SectionTitle>
               <div className="space-y-0.5">
                 {LINE_FIGURES.map((f) => (
                   <button
                     key={f.label}
                     type="button"
                     onClick={() => addLine(f)}
-                    className="flex w-full items-center gap-2 rounded-md px-1.5 py-1 text-left text-[10px] text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+                    className="flex w-full items-center gap-2 rounded-md px-1.5 py-1 text-left text-[10.5px] font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
                   >
-                    <span className="w-8 shrink-0 border-t-2 border-primary" style={{ borderStyle: f.props.dash === "dot" ? "dotted" : f.props.dash ? "dashed" : "solid" }} />
+                    <span
+                      className="w-7 shrink-0 border-t-2 border-primary"
+                      style={{ borderStyle: f.props.dash === "dot" ? "dotted" : f.props.dash ? "dashed" : "solid" }}
+                    />
                     {f.label}
                   </button>
                 ))}
               </div>
-            </section>
 
-            <section>
-              <p className="px-1 pb-1.5 text-[10px] font-bold uppercase tracking-[0.12em] text-muted-foreground">
-                Figurés de surface
-              </p>
+              <SectionTitle>Figurés de surface</SectionTitle>
               <div className="grid grid-cols-2 gap-1">
                 {SURFACE_FIGURES.map((f) => (
                   <button
                     key={f.label}
                     type="button"
                     onClick={() => addSurface(f)}
-                    className="rounded-md border border-border px-1.5 py-1 text-left text-[9px] leading-tight text-muted-foreground transition-colors hover:border-primary/40 hover:bg-primary/5 hover:text-foreground"
+                    className="rounded-md border border-border bg-card px-1.5 py-1 text-left text-[9.5px] font-medium leading-tight text-muted-foreground transition-colors hover:border-primary/35 hover:bg-accent hover:text-foreground"
                   >
                     {f.label}
                   </button>
                 ))}
               </div>
-            </section>
 
-            <section>
-              <p className="px-1 pb-1.5 text-[10px] font-bold uppercase tracking-[0.12em] text-muted-foreground">
-                Schémas et blocs
-              </p>
+              <SectionTitle>Schémas et blocs</SectionTitle>
               <div className="grid grid-cols-2 gap-1">
                 {[
                   { icon: Type, label: "Zone de texte", onClick: () => addBlock("text", { text: "Titre" }) },
@@ -338,19 +412,15 @@ export default function LeftPanel({ editor, onImportProject }) {
                     key={b.label}
                     type="button"
                     onClick={b.onClick}
-                    className="flex items-center gap-1.5 rounded-md border border-border px-1.5 py-1.5 text-[10px] font-medium text-foreground/80 transition-colors hover:border-primary/40 hover:bg-primary/5"
+                    className="flex items-center gap-1.5 rounded-md border border-border bg-card px-1.5 py-1.5 text-[10px] font-medium text-foreground/80 transition-colors hover:border-primary/35 hover:bg-accent"
                   >
-                    <b.icon className="h-3.5 w-3.5 text-primary" />
-                    {b.label}
+                    <b.icon className="h-3.5 w-3.5 shrink-0 text-primary" strokeWidth={1.9} />
+                    <span className="truncate">{b.label}</span>
                   </button>
                 ))}
               </div>
-            </section>
 
-            <section>
-              <p className="px-1 pb-1.5 text-[10px] font-bold uppercase tracking-[0.12em] text-muted-foreground">
-                Icônes
-              </p>
+              <SectionTitle>Icônes</SectionTitle>
               <div className="grid grid-cols-4 gap-1">
                 {ICON_SHAPES.map((icon) => (
                   <button
@@ -360,22 +430,18 @@ export default function LeftPanel({ editor, onImportProject }) {
                       const pos = center(88, 88);
                       addElement(createElement("icon", { layerId, icon: icon.value, x: pos.x, y: pos.y, w: 88, h: 88 }));
                     }}
-                    className="rounded-md border border-border py-1.5 text-[9px] text-muted-foreground hover:border-primary/40 hover:bg-primary/5 hover:text-foreground"
+                    className="rounded-md border border-border bg-card py-1.5 text-[9px] font-medium text-muted-foreground transition-colors hover:border-primary/35 hover:bg-accent hover:text-foreground"
                   >
                     {icon.label}
                   </button>
                 ))}
               </div>
-            </section>
 
-            <section>
-              <p className="px-1 pb-1.5 text-[10px] font-bold uppercase tracking-[0.12em] text-muted-foreground">
-                Importer
-              </p>
+              <SectionTitle>Importer</SectionTitle>
               <select
                 value={importKind}
                 onChange={(e) => setImportKind(e.target.value)}
-                className="mb-1 w-full rounded-md border border-border bg-background px-2 py-1.5 text-[11px]"
+                className="mb-1 h-7 w-full rounded-md border border-border bg-background px-1.5 text-[10.5px] text-foreground outline-none focus:border-primary"
               >
                 <option value="image">Image PNG / JPEG</option>
                 <option value="svg">Fichier SVG</option>
@@ -386,7 +452,7 @@ export default function LeftPanel({ editor, onImportProject }) {
               <button
                 type="button"
                 onClick={() => fileRef.current?.click()}
-                className="flex w-full items-center justify-center gap-2 rounded-md border border-dashed border-border py-2 text-[11px] font-semibold text-muted-foreground hover:bg-muted"
+                className="flex w-full items-center justify-center gap-1.5 rounded-md border border-dashed border-border py-2 text-[10.5px] font-semibold text-muted-foreground transition-colors hover:border-primary/40 hover:bg-accent hover:text-foreground"
               >
                 <Upload className="h-3.5 w-3.5" />
                 Choisir un fichier
@@ -411,77 +477,72 @@ export default function LeftPanel({ editor, onImportProject }) {
                   e.target.value = "";
                 }}
               />
-            </section>
-          </div>
-        ) : null}
+            </div>
+          ) : null}
 
-        {tab === "maps" ? (
-          <div className="p-2">
-            <p className="px-1 pb-2 text-[10px] font-bold uppercase tracking-[0.12em] text-muted-foreground">
-              Fonds de cartes vectoriels
-            </p>
-            <div className="space-y-1.5">
-              {MAPS.map((map) => (
+          {tab === "maps" ? (
+            <div>
+              <SectionTitle>Fonds de cartes vectoriels</SectionTitle>
+              <div className="space-y-1">
+                {MAPS.map((map) => (
+                  <button
+                    key={map.id}
+                    type="button"
+                    onClick={() => addMap(map)}
+                    className="group flex w-full items-center gap-2 rounded-md border border-border bg-card p-1.5 text-left transition-colors hover:border-primary/35 hover:bg-accent"
+                  >
+                    <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded bg-muted text-primary">
+                      <MapIcon className="h-3.5 w-3.5" strokeWidth={1.9} />
+                    </span>
+                    <span className="min-w-0 flex-1">
+                      <span className="block truncate text-[11px] font-semibold text-foreground">{map.label}</span>
+                      <span className="block truncate text-[9.5px] text-muted-foreground">{map.detail}</span>
+                    </span>
+                    <ChevronRight className="h-3 w-3 shrink-0 text-muted-foreground opacity-0 transition-opacity group-hover:opacity-100" />
+                  </button>
+                ))}
                 <button
-                  key={map.id}
                   type="button"
-                  onClick={() => addMap(map)}
-                  className="flex w-full items-center gap-2.5 rounded-lg border border-border p-2 text-left transition-colors hover:border-primary/40 hover:bg-primary/5"
+                  onClick={() =>
+                    addMap({ id: "world", label: "Monde vierge" }, { showBorders: false, showNames: false, baseColor: "#f4f7fb" })
+                  }
+                  className="flex w-full items-center gap-2 rounded-md border border-dashed border-border p-1.5 text-left transition-colors hover:bg-muted"
                 >
-                  <span className="flex h-9 w-9 items-center justify-center rounded-md bg-primary/10 text-primary">
-                    <MapIcon className="h-4 w-4" />
+                  <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded bg-muted text-muted-foreground">
+                    <FileJson className="h-3.5 w-3.5" />
                   </span>
-                  <span className="min-w-0">
-                    <span className="block text-[11px] font-bold text-foreground">{map.label}</span>
-                    <span className="block text-[10px] text-muted-foreground">{map.detail}</span>
+                  <span>
+                    <span className="block text-[11px] font-semibold text-foreground">Fond vierge</span>
+                    <span className="block text-[9.5px] text-muted-foreground">Sans frontières ni noms</span>
                   </span>
                 </button>
-              ))}
+              </div>
+
+              <div className="mt-3 rounded-md border border-border bg-muted/40 p-2">
+                <p className="text-[10px] font-semibold text-foreground">Données ouvertes</p>
+                <p className="mt-1 text-[9.5px] leading-relaxed text-muted-foreground">
+                  Monde : Natural Earth (domaine public). France : fonds régionaux et départementaux IGN
+                  (licence ouverte). Vous pouvez importer vos propres fichiers GeoJSON.
+                </p>
+              </div>
               <button
                 type="button"
-                onClick={() =>
-                  addMap(
-                    { id: "world", label: "Monde vierge" },
-                    { showBorders: false, showNames: false, baseColor: "#f4f7fb" },
-                  )
-                }
-                className="flex w-full items-center gap-2.5 rounded-lg border border-dashed border-border p-2 text-left hover:bg-muted"
+                onClick={() => {
+                  setImportKind("geojson");
+                  setTab("library");
+                }}
+                className="mt-2 flex w-full items-center justify-center gap-1.5 rounded-md border border-border py-1.5 text-[10.5px] font-semibold text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
               >
-                <span className="flex h-9 w-9 items-center justify-center rounded-md bg-muted text-muted-foreground">
-                  <FileJson className="h-4 w-4" />
-                </span>
-                <span>
-                  <span className="block text-[11px] font-bold text-foreground">Fond vierge</span>
-                  <span className="block text-[10px] text-muted-foreground">Sans frontières ni noms</span>
-                </span>
+                <FileText className="h-3.5 w-3.5" />
+                Importer un GeoJSON
               </button>
             </div>
-            <div className="mt-3 rounded-lg border border-border bg-muted/40 p-2.5">
-              <p className="text-[10px] font-semibold text-foreground">Données ouvertes</p>
-              <p className="mt-1 text-[10px] leading-relaxed text-muted-foreground">
-                Monde : Natural Earth (domaine public). France : fonds régionaux et départementaux IGN
-                (licence ouverte). Vous pouvez importer vos propres fichiers GeoJSON.
-              </p>
-            </div>
-            <button
-              type="button"
-              onClick={() => {
-                setImportKind("geojson");
-                setTab("library");
-              }}
-              className="mt-2 flex w-full items-center justify-center gap-2 rounded-md border border-border py-2 text-[11px] font-semibold text-muted-foreground hover:bg-muted"
-            >
-              <FileText className="h-3.5 w-3.5" />
-              Importer un GeoJSON
-            </button>
-          </div>
-        ) : null}
-      </div>
+          ) : null}
+        </div>
 
-      <div className="border-t border-border px-2 py-1.5 text-[9px] text-muted-foreground">
-        <span className="inline-flex items-center gap-1">
+        <div className="flex h-7 shrink-0 items-center gap-1.5 border-t border-border px-3 text-[9.5px] text-muted-foreground">
           <ImageIcon className="h-2.5 w-2.5" /> {page.elements.length} éléments · {page.layers.length} calques
-        </span>
+        </div>
       </div>
     </div>
   );

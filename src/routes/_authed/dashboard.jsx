@@ -1,17 +1,35 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
-import { Plus, Folder, Layers, Clock, Loader2, LayoutGrid, Trash2, Copy, Search, Sparkles } from "lucide-react";
+import {
+  Plus,
+  Folder,
+  Layers,
+  Clock,
+  LayoutGrid,
+  List,
+  Trash2,
+  Search,
+  Sparkles,
+  X,
+  Command,
+} from "lucide-react";
 import { toast } from "sonner";
 import { base44 } from "@/api/base44Client";
 import DashboardHeader from "@/components/dashboard/DashboardHeader";
 import ProjectCard from "@/components/dashboard/ProjectCard";
 import NewProjectDialog from "@/components/dashboard/NewProjectDialog";
-import ThemeToggle from "@/components/ui/theme-toggle";
 
 export const Route = createFileRoute("/_authed/dashboard")({
   head: () => ({ meta: [{ title: "Mes supports — EduCroquis" }] }),
   component: Dashboard,
 });
+
+const navItem = (active) =>
+  `flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-[12px] transition-colors ${
+    active
+      ? "bg-accent font-semibold text-accent-foreground"
+      : "font-medium text-muted-foreground hover:bg-muted hover:text-foreground"
+  }`;
 
 function Dashboard() {
   const { user } = Route.useRouteContext();
@@ -20,6 +38,7 @@ function Dashboard() {
   const [loading, setLoading] = useState(true);
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState({ type: "all", value: "" });
+  const [view, setView] = useState("grid");
   const [newOpen, setNewOpen] = useState(false);
   const [renameTarget, setRenameTarget] = useState(null);
   const [renameValue, setRenameValue] = useState("");
@@ -46,14 +65,8 @@ function Dashboard() {
     return () => clearTimeout(timer);
   }, [load, query]);
 
-  const folders = useMemo(
-    () => [...new Set(projects.map((p) => p.folder).filter(Boolean))],
-    [projects],
-  );
-  const subjects = useMemo(
-    () => [...new Set(projects.map((p) => p.subject).filter(Boolean))],
-    [projects],
-  );
+  const folders = useMemo(() => [...new Set(projects.map((p) => p.folder).filter(Boolean))], [projects]);
+  const subjects = useMemo(() => [...new Set(projects.map((p) => p.subject).filter(Boolean))], [projects]);
   const totalPages = useMemo(
     () => projects.reduce((sum, p) => sum + (p.content?.pages?.length || p.page_count || 1), 0),
     [projects],
@@ -106,7 +119,8 @@ function Dashboard() {
 
   const openShare = async (project) => {
     try {
-      const token = project.share_token || (globalThis.crypto?.randomUUID?.() || `${Date.now()}`).replace(/-/g, "");
+      const token =
+        project.share_token || (globalThis.crypto?.randomUUID?.() || `${Date.now()}`).replace(/-/g, "");
       await base44.entities.Project.update(project.id, {
         share_mode: project.share_mode && project.share_mode !== "none" ? project.share_mode : "present",
         share_token: token,
@@ -121,105 +135,99 @@ function Dashboard() {
   };
 
   const firstName = (user?.full_name || "").split(" ")[0] || "enseignant";
+  const activeFilterLabel =
+    filter.type === "folder" ? filter.value : filter.type === "subject" ? filter.value : "modifiés récemment";
 
   return (
-    <div className="min-h-screen bg-muted/30">
+    <div className="min-h-screen bg-background">
       <DashboardHeader query={query} onQueryChange={setQuery} />
 
-      <div className="mx-auto flex w-full max-w-[1400px] gap-6 px-4 py-6 sm:px-6">
-        <aside className="hidden w-52 shrink-0 lg:block">
-          <nav className="space-y-0.5">
-            <button
-              type="button"
-              onClick={() => setFilter({ type: "all", value: "" })}
-              className={`flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-left text-[11px] font-semibold transition-colors ${
-                filter.type === "all" ? "bg-card text-foreground shadow-sm" : "text-muted-foreground hover:bg-card/60"
-              }`}
-            >
-              <LayoutGrid className="h-3.5 w-3.5" /> Tous les supports
-              <span className="ml-auto text-[10px] text-muted-foreground">{projects.length}</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => setFilter({ type: "recent", value: "" })}
-              className={`flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-left text-[11px] font-semibold transition-colors ${
-                filter.type === "recent" ? "bg-card text-foreground shadow-sm" : "text-muted-foreground hover:bg-card/60"
-              }`}
-            >
-              <Clock className="h-3.5 w-3.5" /> Modifiés récemment
-            </button>
-          </nav>
+      <div className="mx-auto flex w-full max-w-[1440px] gap-6 px-3 py-5 sm:px-5">
+        <aside className="hidden w-56 shrink-0 lg:block">
+          <div className="sticky top-[4.5rem]">
+            <nav className="space-y-0.5">
+              <button type="button" onClick={() => setFilter({ type: "all", value: "" })} className={navItem(filter.type === "all")}>
+                <LayoutGrid className="h-3.5 w-3.5" /> Tous les supports
+                <span className="ml-auto rounded bg-card px-1.5 text-[10px] font-semibold text-muted-foreground">
+                  {projects.length}
+                </span>
+              </button>
+              <button type="button" onClick={() => setFilter({ type: "recent", value: "" })} className={navItem(filter.type === "recent")}>
+                <Clock className="h-3.5 w-3.5" /> Modifiés récemment
+              </button>
+            </nav>
 
-          {folders.length ? (
-            <div className="mt-5">
-              <p className="px-2 pb-1.5 text-[9px] font-bold uppercase tracking-[0.14em] text-muted-foreground">Dossiers</p>
-              {folders.map((folder) => (
-                <button
-                  key={folder}
-                  type="button"
-                  onClick={() => setFilter({ type: "folder", value: folder })}
-                  className={`flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-left text-[11px] transition-colors ${
-                    filter.type === "folder" && filter.value === folder
-                      ? "bg-card font-semibold text-foreground shadow-sm"
-                      : "text-muted-foreground hover:bg-card/60"
-                  }`}
-                >
-                  <Folder className="h-3.5 w-3.5" />
-                  <span className="truncate">{folder}</span>
-                </button>
-              ))}
+            {folders.length ? (
+              <div className="mt-5">
+                <p className="px-2 pb-1.5 text-[10px] font-bold uppercase tracking-[0.12em] text-muted-foreground">Dossiers</p>
+                <div className="space-y-0.5">
+                  {folders.map((folder) => (
+                    <button
+                      key={folder}
+                      type="button"
+                      onClick={() => setFilter({ type: "folder", value: folder })}
+                      className={navItem(filter.type === "folder" && filter.value === folder)}
+                    >
+                      <Folder className="h-3.5 w-3.5" />
+                      <span className="truncate">{folder}</span>
+                    </button>
+                  ))}
+                </div>
+              </div>
+            ) : null}
+
+            {subjects.length ? (
+              <div className="mt-5">
+                <p className="px-2 pb-1.5 text-[10px] font-bold uppercase tracking-[0.12em] text-muted-foreground">Matières</p>
+                <div className="space-y-0.5">
+                  {subjects.map((subject) => (
+                    <button
+                      key={subject}
+                      type="button"
+                      onClick={() => setFilter({ type: "subject", value: subject })}
+                      className={navItem(filter.type === "subject" && filter.value === subject)}
+                    >
+                      <span className="h-1.5 w-1.5 rounded-full bg-teal" />
+                      <span className="truncate">{subject}</span>
+                    </button>
+                  ))}
+                </div>
+              </div>
+            ) : null}
+
+            <div className="mt-6 rounded-lg border border-border bg-card p-3 shadow-card">
+              <p className="flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
+                <Command className="h-3 w-3" /> Raccourcis
+              </p>
+              <ul className="mt-2 space-y-1 text-[11px] text-muted-foreground">
+                <li className="flex justify-between"><span>Annuler</span><span className="font-mono text-[10px]">Ctrl Z</span></li>
+                <li className="flex justify-between"><span>Dupliquer</span><span className="font-mono text-[10px]">Ctrl D</span></li>
+                <li className="flex justify-between"><span>Déplacer la vue</span><span className="font-mono text-[10px]">Espace</span></li>
+              </ul>
             </div>
-          ) : null}
-
-          {subjects.length ? (
-            <div className="mt-5">
-              <p className="px-2 pb-1.5 text-[9px] font-bold uppercase tracking-[0.14em] text-muted-foreground">Matières</p>
-              {subjects.map((subject) => (
-                <button
-                  key={subject}
-                  type="button"
-                  onClick={() => setFilter({ type: "subject", value: subject })}
-                  className={`flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-left text-[11px] transition-colors ${
-                    filter.type === "subject" && filter.value === subject
-                      ? "bg-card font-semibold text-foreground shadow-sm"
-                      : "text-muted-foreground hover:bg-card/60"
-                  }`}
-                >
-                  <span className="h-1.5 w-1.5 rounded-full bg-primary" />
-                  <span className="truncate">{subject}</span>
-                </button>
-              ))}
-            </div>
-          ) : null}
-
-          <div className="mt-6 rounded-xl border border-border bg-card p-3">
-            <p className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">Aide-mémoire</p>
-            <ul className="mt-1.5 space-y-1 text-[10px] leading-relaxed text-muted-foreground">
-              <li>Ctrl+Z / Ctrl+Y : annuler</li>
-              <li>Ctrl+D : dupliquer</li>
-              <li>Espace : déplacer la vue</li>
-            </ul>
           </div>
         </aside>
 
         <main className="min-w-0 flex-1">
           <div className="flex flex-wrap items-end justify-between gap-3">
             <div>
-              <h1 className="text-2xl font-extrabold tracking-tight sm:text-3xl">Bonjour {firstName}</h1>
-              <p className="mt-1 text-xs text-muted-foreground">
+              <h1 className="text-[1.35rem] font-extrabold tracking-[-0.025em] text-foreground sm:text-[1.6rem]">
+                Bonjour {firstName}
+              </h1>
+              <p className="mt-0.5 text-[12px] text-muted-foreground">
                 Vos cartes, croquis et schémas interactifs, enregistrés automatiquement.
               </p>
             </div>
             <button
               type="button"
               onClick={() => setNewOpen(true)}
-              className="flex items-center gap-1.5 rounded-lg bg-primary px-4 py-2.5 text-xs font-bold text-primary-foreground shadow-sm hover:opacity-90"
+              className="flex h-9 items-center gap-1.5 rounded-md bg-primary px-3.5 text-[12.5px] font-semibold text-primary-foreground shadow-sm transition-colors hover:bg-primary/90"
             >
-              <Plus className="h-4 w-4" /> Nouveau support
+              <Plus className="h-4 w-4" /> Créer un support
             </button>
           </div>
 
-          <div className="mt-5 grid gap-3 sm:grid-cols-3">
+          <div className="mt-4 grid gap-2.5 sm:grid-cols-3">
             {[
               { icon: LayoutGrid, label: "Supports", value: projects.length },
               { icon: Layers, label: "Pages créées", value: totalPages },
@@ -231,41 +239,78 @@ function Dashboard() {
                   : "—",
               },
             ].map((stat) => (
-              <div key={stat.label} className="flex items-center gap-3 rounded-xl border border-border bg-card px-3 py-2.5">
-                <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary/10 text-primary">
-                  <stat.icon className="h-4 w-4" />
+              <div key={stat.label} className="flex items-center gap-2.5 rounded-lg border border-border bg-card px-3 py-2.5 shadow-card">
+                <span className="flex h-7 w-7 items-center justify-center rounded-md bg-accent text-accent-foreground">
+                  <stat.icon className="h-3.5 w-3.5" />
                 </span>
-                <div>
-                  <p className="text-base font-extrabold leading-none">{stat.value}</p>
-                  <p className="mt-0.5 text-[10px] text-muted-foreground">{stat.label}</p>
+                <div className="min-w-0">
+                  <p className="text-[14px] font-extrabold leading-none text-foreground">{stat.value}</p>
+                  <p className="mt-1 truncate text-[10.5px] text-muted-foreground">{stat.label}</p>
                 </div>
               </div>
             ))}
           </div>
 
-          {filter.type !== "all" ? (
-            <div className="mt-4 flex items-center gap-2">
-              <span className="rounded-full bg-primary/10 px-2.5 py-1 text-[10px] font-semibold text-primary">
-                Filtre : {filter.value || "modifiés récemment"}
+          <div className="mt-5 flex flex-wrap items-center gap-2">
+            {filter.type !== "all" ? (
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-border bg-card px-2.5 py-1 text-[10.5px] font-semibold text-foreground">
+                Filtre : {activeFilterLabel}
+                <button type="button" onClick={() => setFilter({ type: "all", value: "" })} aria-label="Retirer le filtre">
+                  <X className="h-3 w-3 text-muted-foreground hover:text-foreground" />
+                </button>
               </span>
-              <button type="button" onClick={() => setFilter({ type: "all", value: "" })} className="text-[10px] text-muted-foreground underline">
-                Retirer
+            ) : (
+              <span className="text-[11px] text-muted-foreground">
+                {loading ? "Chargement…" : `${projects.length} support${projects.length > 1 ? "s" : ""}`}
+              </span>
+            )}
+
+            <div className="ml-auto flex items-center gap-0.5 rounded-md border border-border bg-card p-0.5">
+              <button
+                type="button"
+                onClick={() => setView("grid")}
+                aria-label="Vue en grille"
+                className={`rounded p-1.5 transition-colors ${
+                  view === "grid" ? "bg-muted text-foreground" : "text-muted-foreground hover:text-foreground"
+                }`}
+              >
+                <LayoutGrid className="h-3.5 w-3.5" />
+              </button>
+              <button
+                type="button"
+                onClick={() => setView("list")}
+                aria-label="Vue en liste"
+                className={`rounded p-1.5 transition-colors ${
+                  view === "list" ? "bg-muted text-foreground" : "text-muted-foreground hover:text-foreground"
+                }`}
+              >
+                <List className="h-3.5 w-3.5" />
               </button>
             </div>
-          ) : null}
+          </div>
 
           {loading ? (
-            <div className="mt-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+            <div className={view === "grid" ? "mt-4 grid gap-3 sm:grid-cols-2 xl:grid-cols-3" : "mt-4 space-y-2"}>
               {[0, 1, 2, 3, 4, 5].map((i) => (
-                <div key={i} className="h-56 animate-pulse rounded-xl border border-border bg-card" />
+                <div
+                  key={i}
+                  className={`animate-pulse rounded-lg border border-border bg-card ${
+                    view === "grid" ? "h-52" : "h-16"
+                  }`}
+                />
               ))}
             </div>
           ) : projects.length ? (
-            <div className="mt-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+            <div
+              className={
+                view === "grid" ? "mt-4 grid gap-3 sm:grid-cols-2 xl:grid-cols-3" : "mt-4 space-y-1.5"
+              }
+            >
               {projects.map((project) => (
                 <ProjectCard
                   key={project.id}
                   project={project}
+                  layout={view}
                   onRename={(p) => {
                     setRenameTarget(p);
                     setRenameValue(p.title || "");
@@ -277,14 +322,14 @@ function Dashboard() {
               ))}
             </div>
           ) : (
-            <div className="mt-10 flex flex-col items-center justify-center rounded-2xl border border-dashed border-border bg-card px-6 py-14 text-center">
-              <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-primary/10 text-primary">
+            <div className="mt-8 flex flex-col items-center justify-center rounded-xl border border-dashed border-border bg-card px-6 py-12 text-center">
+              <span className="flex h-11 w-11 items-center justify-center rounded-lg bg-accent text-accent-foreground">
                 {query ? <Search className="h-5 w-5" /> : <Sparkles className="h-5 w-5" />}
               </span>
-              <h2 className="mt-4 text-base font-bold">
+              <h2 className="mt-3 text-[14px] font-bold text-foreground">
                 {query ? "Aucun support ne correspond" : "Votre premier support vous attend"}
               </h2>
-              <p className="mt-1.5 max-w-sm text-xs leading-relaxed text-muted-foreground">
+              <p className="mt-1 max-w-sm text-[12px] leading-relaxed text-muted-foreground">
                 {query
                   ? "Essayez un autre mot-clé ou retirez les filtres."
                   : "Commencez par une page blanche ou par une carte du monde vectorielle, puis coloriez, annotez et présentez."}
@@ -292,7 +337,7 @@ function Dashboard() {
               <button
                 type="button"
                 onClick={() => setNewOpen(true)}
-                className="mt-5 flex items-center gap-1.5 rounded-lg bg-primary px-4 py-2.5 text-xs font-bold text-primary-foreground"
+                className="mt-4 flex h-9 items-center gap-1.5 rounded-md bg-primary px-3.5 text-[12px] font-semibold text-primary-foreground"
               >
                 <Plus className="h-4 w-4" /> Créer un support
               </button>
@@ -308,21 +353,35 @@ function Dashboard() {
       />
 
       {renameTarget ? (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4" onClick={() => setRenameTarget(null)}>
-          <div className="w-full max-w-sm rounded-xl border border-border bg-card p-4" onClick={(e) => e.stopPropagation()}>
-            <h2 className="text-sm font-extrabold">Renommer le support</h2>
+        <div
+          className="animate-ui-fade fixed inset-0 z-50 flex items-center justify-center bg-foreground/40 p-4 backdrop-blur-sm"
+          onClick={() => setRenameTarget(null)}
+        >
+          <div
+            className="animate-ui-pop w-full max-w-sm rounded-xl border border-border bg-card p-4 shadow-pop"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <h2 className="text-[13px] font-bold text-foreground">Renommer le support</h2>
             <input
               autoFocus
               value={renameValue}
               onChange={(e) => setRenameValue(e.target.value)}
               onKeyDown={(e) => e.key === "Enter" && confirmRename()}
-              className="mt-3 w-full rounded-md border border-border bg-background px-2.5 py-2 text-xs outline-none focus:border-primary"
+              className="mt-3 h-9 w-full rounded-md border border-border bg-background px-2.5 text-[12px] outline-none focus:border-primary focus:ring-2 focus:ring-primary/15"
             />
             <div className="mt-3 flex justify-end gap-2">
-              <button type="button" onClick={() => setRenameTarget(null)} className="rounded-md border border-border px-3 py-1.5 text-[11px] font-semibold">
+              <button
+                type="button"
+                onClick={() => setRenameTarget(null)}
+                className="h-8 rounded-md border border-border px-3 text-[11.5px] font-semibold transition-colors hover:bg-muted"
+              >
                 Annuler
               </button>
-              <button type="button" onClick={confirmRename} className="rounded-md bg-primary px-3 py-1.5 text-[11px] font-bold text-primary-foreground">
+              <button
+                type="button"
+                onClick={confirmRename}
+                className="h-8 rounded-md bg-primary px-3 text-[11.5px] font-semibold text-primary-foreground"
+              >
                 Enregistrer
               </button>
             </div>
@@ -331,15 +390,31 @@ function Dashboard() {
       ) : null}
 
       {deleteTarget ? (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4" onClick={() => setDeleteTarget(null)}>
-          <div className="w-full max-w-sm rounded-xl border border-border bg-card p-4" onClick={(e) => e.stopPropagation()}>
-            <h2 className="text-sm font-extrabold">Supprimer « {deleteTarget.title} » ?</h2>
-            <p className="mt-1 text-[11px] text-muted-foreground">Cette action est définitive. Le support et toutes ses pages seront supprimés.</p>
+        <div
+          className="animate-ui-fade fixed inset-0 z-50 flex items-center justify-center bg-foreground/40 p-4 backdrop-blur-sm"
+          onClick={() => setDeleteTarget(null)}
+        >
+          <div
+            className="animate-ui-pop w-full max-w-sm rounded-xl border border-border bg-card p-4 shadow-pop"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <h2 className="text-[13px] font-bold text-foreground">Supprimer « {deleteTarget.title} » ?</h2>
+            <p className="mt-1 text-[11.5px] leading-relaxed text-muted-foreground">
+              Cette action est définitive. Le support et toutes ses pages seront supprimés.
+            </p>
             <div className="mt-4 flex justify-end gap-2">
-              <button type="button" onClick={() => setDeleteTarget(null)} className="rounded-md border border-border px-3 py-1.5 text-[11px] font-semibold">
+              <button
+                type="button"
+                onClick={() => setDeleteTarget(null)}
+                className="h-8 rounded-md border border-border px-3 text-[11.5px] font-semibold transition-colors hover:bg-muted"
+              >
                 Annuler
               </button>
-              <button type="button" onClick={confirmDelete} className="flex items-center gap-1.5 rounded-md bg-destructive px-3 py-1.5 text-[11px] font-bold text-destructive-foreground">
+              <button
+                type="button"
+                onClick={confirmDelete}
+                className="flex h-8 items-center gap-1.5 rounded-md bg-destructive px-3 text-[11.5px] font-semibold text-destructive-foreground"
+              >
                 <Trash2 className="h-3 w-3" /> Supprimer
               </button>
             </div>

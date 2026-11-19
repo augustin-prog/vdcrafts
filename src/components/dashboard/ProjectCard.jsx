@@ -16,94 +16,134 @@ function timeAgo(date) {
   return new Date(date).toLocaleDateString("fr-FR");
 }
 
-export default function ProjectCard({ project, onRename, onDuplicate, onDelete, onShare }) {
-  const [menu, setMenu] = useState(false);
+function ActionsMenu({ project, onRename, onDuplicate, onDelete, onShare, align = "right" }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <div className="relative">
+      <button
+        type="button"
+        onClick={() => setOpen((v) => !v)}
+        className="rounded-md p-1 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+        aria-label="Actions du support"
+      >
+        <MoreHorizontal className="h-4 w-4" />
+      </button>
+      {open ? (
+        <>
+          <div className="fixed inset-0 z-10" onClick={() => setOpen(false)} />
+          <div
+            className={`animate-ui-pop absolute top-full z-20 mt-1 w-44 rounded-lg border border-border bg-popover p-1 shadow-pop ${
+              align === "right" ? "right-0" : "left-0"
+            }`}
+          >
+            <Link
+              to="/editor/$projectId"
+              params={{ projectId: project.id }}
+              className="flex items-center gap-2 rounded px-2 py-1.5 text-[11.5px] font-medium hover:bg-muted"
+            >
+              <ExternalLink className="h-3.5 w-3.5" /> Ouvrir
+            </Link>
+            {[
+              { icon: Pencil, label: "Renommer", onClick: () => onRename(project) },
+              { icon: Copy, label: "Dupliquer", onClick: () => onDuplicate(project) },
+              { icon: Share2, label: "Partager", onClick: () => onShare(project) },
+            ].map((item) => (
+              <button
+                key={item.label}
+                type="button"
+                onClick={() => {
+                  setOpen(false);
+                  item.onClick();
+                }}
+                className="flex w-full items-center gap-2 rounded px-2 py-1.5 text-left text-[11.5px] font-medium hover:bg-muted"
+              >
+                <item.icon className="h-3.5 w-3.5" /> {item.label}
+              </button>
+            ))}
+            <button
+              type="button"
+              onClick={() => {
+                setOpen(false);
+                onDelete(project);
+              }}
+              className="mt-0.5 flex w-full items-center gap-2 rounded border-t border-border px-2 py-1.5 pt-2 text-left text-[11.5px] font-medium text-destructive hover:bg-destructive/10"
+            >
+              <Trash2 className="h-3.5 w-3.5" /> Supprimer
+            </button>
+          </div>
+        </>
+      ) : null}
+    </div>
+  );
+}
+
+export default function ProjectCard({ project, layout = "grid", onRename, onDuplicate, onDelete, onShare }) {
   const pages = project.content?.pages?.length || project.page_count || 1;
+  const meta = [project.level, project.chapter].filter(Boolean).join(" · ");
+  const date = timeAgo(project.updated_date);
+
+  if (layout === "list") {
+    return (
+      <article className="group flex items-center gap-3 rounded-lg border border-border bg-card px-3 py-2 transition-colors hover:border-primary/30 hover:bg-accent/40">
+        <Link to="/editor/$projectId" params={{ projectId: project.id }} className="shrink-0">
+          <div className="relative h-11 w-[68px] overflow-hidden rounded border border-border bg-muted/40">
+            <ProjectPreview doc={project.content} className="h-full w-full" />
+          </div>
+        </Link>
+        <div className="min-w-0 flex-1">
+          <Link
+            to="/editor/$projectId"
+            params={{ projectId: project.id }}
+            className="block truncate text-[13px] font-semibold text-foreground hover:text-primary"
+          >
+            {project.title || "Sans titre"}
+          </Link>
+          <p className="mt-0.5 truncate text-[11px] text-muted-foreground">
+            {[project.subject || "Support", meta].filter(Boolean).join(" · ")}
+          </p>
+        </div>
+        <span className="hidden shrink-0 items-center gap-1 text-[11px] text-muted-foreground sm:flex">
+          <Layers className="h-3 w-3" /> {pages}
+        </span>
+        <span className="hidden w-24 shrink-0 text-right text-[11px] text-muted-foreground md:block">{date}</span>
+        <ActionsMenu project={project} onRename={onRename} onDuplicate={onDuplicate} onDelete={onDelete} onShare={onShare} />
+      </article>
+    );
+  }
 
   return (
-    <article className="group relative flex flex-col overflow-hidden rounded-xl border border-border bg-card transition-all hover:-translate-y-0.5 hover:border-primary/30 hover:shadow-[0_18px_40px_-28px_rgba(15,35,70,0.5)]">
+    <article className="group relative flex flex-col overflow-hidden rounded-xl border border-border bg-card shadow-card transition-all hover:-translate-y-0.5 hover:border-primary/30 hover:shadow-pop">
       <Link to="/editor/$projectId" params={{ projectId: project.id }} className="block">
-        <div className="relative aspect-[16/10] overflow-hidden border-b border-border bg-muted/40">
+        <div className="relative aspect-[16/10] overflow-hidden border-b border-border bg-muted/30">
           <ProjectPreview doc={project.content} className="h-full w-full" />
-          <span
-            className="absolute left-2 top-2 rounded-md px-1.5 py-0.5 text-[9px] font-bold text-white"
-            style={{ background: project.cover_color || "#1d4ed8" }}
-          >
+          <span className="absolute left-2 top-2 rounded bg-card/95 px-1.5 py-0.5 text-[9px] font-bold text-foreground shadow-sm">
             {project.subject || "Support"}
           </span>
-          <span className="absolute bottom-2 right-2 flex items-center gap-1 rounded-md bg-black/55 px-1.5 py-0.5 text-[9px] font-semibold text-white">
+          <span className="absolute bottom-2 right-2 flex items-center gap-1 rounded bg-foreground/70 px-1.5 py-0.5 text-[9px] font-semibold text-background backdrop-blur">
             <Layers className="h-2.5 w-2.5" /> {pages}
           </span>
-          <div className="absolute inset-0 flex items-center justify-center bg-primary/0 opacity-0 transition-all group-hover:bg-primary/5 group-hover:opacity-100">
-            <span className="rounded-full bg-primary px-3 py-1.5 text-[10px] font-bold text-primary-foreground shadow">
+          <div className="absolute inset-0 flex items-center justify-center opacity-0 transition-opacity group-hover:opacity-100">
+            <span className="rounded-md bg-primary px-2.5 py-1.5 text-[10px] font-bold text-primary-foreground shadow-pop">
               Ouvrir le support
             </span>
           </div>
         </div>
       </Link>
 
-      <div className="flex items-start gap-1 p-3">
+      <div className="flex items-start gap-1 px-3 py-2.5">
         <div className="min-w-0 flex-1">
           <Link
             to="/editor/$projectId"
             params={{ projectId: project.id }}
-            className="block truncate text-sm font-bold tracking-tight hover:text-primary"
+            className="block truncate text-[13px] font-semibold tracking-tight text-foreground hover:text-primary"
           >
             {project.title || "Sans titre"}
           </Link>
-          <p className="mt-0.5 truncate text-[10px] text-muted-foreground">
-            {[project.level, project.chapter, timeAgo(project.updated_date)].filter(Boolean).join(" · ")}
+          <p className="mt-0.5 truncate text-[10.5px] text-muted-foreground">
+            {[meta, date].filter(Boolean).join(" · ")}
           </p>
         </div>
-        <div className="relative">
-          <button
-            type="button"
-            onClick={() => setMenu((v) => !v)}
-            className="rounded-md p-1 text-muted-foreground hover:bg-muted hover:text-foreground"
-            aria-label="Actions du projet"
-          >
-            <MoreHorizontal className="h-4 w-4" />
-          </button>
-          {menu ? (
-            <>
-              <div className="fixed inset-0 z-10" onClick={() => setMenu(false)} />
-              <div className="absolute right-0 top-full z-20 mt-1 w-48 rounded-lg border border-border bg-popover p-1 shadow-xl">
-                {[
-                  { icon: ExternalLink, label: "Ouvrir", to: true },
-                  { icon: Pencil, label: "Renommer", onClick: () => onRename(project) },
-                  { icon: Copy, label: "Dupliquer", onClick: () => onDuplicate(project) },
-                  { icon: Share2, label: "Partager", onClick: () => onShare(project) },
-                  { icon: Trash2, label: "Supprimer", onClick: () => onDelete(project), danger: true },
-                ].map((item) =>
-                  item.to ? (
-                    <Link
-                      key={item.label}
-                      to="/editor/$projectId"
-                      params={{ projectId: project.id }}
-                      className="flex items-center gap-2 rounded px-2 py-1.5 text-[11px] font-medium hover:bg-muted"
-                    >
-                      <item.icon className="h-3.5 w-3.5" /> {item.label}
-                    </Link>
-                  ) : (
-                    <button
-                      key={item.label}
-                      type="button"
-                      onClick={() => {
-                        setMenu(false);
-                        item.onClick();
-                      }}
-                      className={`flex w-full items-center gap-2 rounded px-2 py-1.5 text-left text-[11px] font-medium hover:bg-muted ${
-                        item.danger ? "text-destructive" : ""
-                      }`}
-                    >
-                      <item.icon className="h-3.5 w-3.5" /> {item.label}
-                    </button>
-                  ),
-                )}
-              </div>
-            </>
-          ) : null}
-        </div>
+        <ActionsMenu project={project} onRename={onRename} onDuplicate={onDuplicate} onDelete={onDelete} onShare={onShare} />
       </div>
     </article>
   );

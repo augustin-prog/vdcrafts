@@ -1,74 +1,98 @@
 import { Link } from "@tanstack/react-router";
-import { Compass } from "lucide-react";
+import { ArrowRight, Menu, X } from "lucide-react";
+import { useState } from "react";
 import ThemeToggle from "@/components/ui/theme-toggle";
+import Logo from "@/components/brand/Logo";
 import { useAuth } from "@/lib/AuthContext";
+
+const links = [
+  { href: "#creation", label: "Créer" },
+  { href: "#fonctionnalites", label: "Fonctionnalités" },
+  { href: "#cartes", label: "Fonds de cartes" },
+  { href: "#interactions", label: "Interactions" },
+  { href: "#classe", label: "En classe" },
+];
 
 export default function SiteHeader() {
   const { isAuthenticated, isLoadingAuth, navigateToLogin } = useAuth();
+  const [open, setOpen] = useState(false);
 
   return (
-    <header className="sticky top-0 z-40 border-b border-border/70 bg-background/80 backdrop-blur-xl">
-      <div className="mx-auto flex h-16 w-full max-w-[1240px] items-center gap-6 px-5 sm:px-8">
-        <Link to="/" className="flex items-center gap-2.5">
-          <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-primary text-primary-foreground shadow-sm">
-            <Compass className="h-5 w-5" />
-          </span>
-          <span className="text-[17px] font-extrabold tracking-tight">
-            Edu<span className="text-primary">Croquis</span>
-          </span>
+    <header className="sticky top-0 z-40 border-b border-border bg-background/85 backdrop-blur-xl">
+      <div className="mx-auto flex h-14 w-full max-w-[1200px] items-center gap-6 px-4 sm:px-6">
+        <Link to="/" aria-label="EduCroquis, accueil">
+          <Logo size={28} />
         </Link>
 
-        <nav className="hidden items-center gap-7 text-sm font-medium text-muted-foreground md:flex">
-          <a href="#fonctionnalites" className="transition-colors hover:text-foreground">
-            Fonctionnalités
-          </a>
-          <a href="#cartes" className="transition-colors hover:text-foreground">
-            Fonds de cartes
-          </a>
-          <a href="#classe" className="transition-colors hover:text-foreground">
-            En classe
-          </a>
-          <a href="#etat" className="transition-colors hover:text-foreground">
-            État du projet
-          </a>
+        <nav className="hidden items-center gap-1 md:flex">
+          {links.map((l) => (
+            <a
+              key={l.href}
+              href={l.href}
+              className="rounded-md px-2.5 py-1.5 text-[13px] font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+            >
+              {l.label}
+            </a>
+          ))}
         </nav>
 
-        <div className="ml-auto flex items-center gap-2">
-          <ThemeToggle />
-          <Link
-            to="/demo"
-            className="hidden rounded-full px-3.5 py-2 text-sm font-semibold text-foreground/80 transition-colors hover:bg-muted hover:text-foreground sm:block"
-          >
-            Essayer sans compte
-          </Link>
+        <div className="ml-auto flex items-center gap-1.5">
+          <ThemeToggle className="h-8 w-8" />
           {isLoadingAuth ? (
-            <span className="h-9 w-24 animate-pulse rounded-full bg-muted" />
+            <span className="h-8 w-24 animate-pulse rounded-md bg-muted" />
           ) : isAuthenticated ? (
             <Link
               to="/dashboard"
-              className="rounded-full bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground shadow-sm transition-opacity hover:opacity-90"
+              className="inline-flex h-8 items-center gap-1.5 rounded-md bg-primary px-3 text-[13px] font-semibold text-primary-foreground shadow-sm transition-colors hover:bg-primary/90"
             >
               Mon espace
+              <ArrowRight className="h-3.5 w-3.5" />
             </Link>
           ) : (
             <>
               <button
                 type="button"
                 onClick={() => navigateToLogin()}
-                className="rounded-full px-3.5 py-2 text-sm font-semibold text-foreground/80 transition-colors hover:bg-muted hover:text-foreground"
+                className="hidden h-8 items-center rounded-md px-3 text-[13px] font-medium text-foreground/75 transition-colors hover:bg-muted hover:text-foreground sm:inline-flex"
               >
                 Connexion
               </button>
               <Link
                 to="/register"
-                className="rounded-full bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground shadow-sm transition-opacity hover:opacity-90"
+                className="inline-flex h-8 items-center gap-1.5 rounded-md bg-primary px-3 text-[13px] font-semibold text-primary-foreground shadow-sm transition-colors hover:bg-primary/90"
               >
                 Créer un compte
               </Link>
             </>
           )}
+          <button
+            type="button"
+            onClick={() => setOpen((v) => !v)}
+            aria-label="Menu"
+            className="inline-flex h-8 w-8 items-center justify-center rounded-md text-muted-foreground hover:bg-muted md:hidden"
+          >
+            {open ? <X className="h-4 w-4" /> : <Menu className="h-4 w-4" />}
+          </button>
         </div>
       </div>
+
+      {open ? (
+        <div className="animate-ui-fade border-t border-border bg-background px-4 py-2 md:hidden">
+          {links.map((l) => (
+            <a
+              key={l.href}
+              href={l.href}
+              onClick={() => setOpen(false)}
+              className="block rounded-md px-2 py-2 text-sm font-medium text-muted-foreground hover:bg-muted hover:text-foreground"
+            >
+              {l.label}
+            </a>
+          ))}
+          <Link to="/demo" className="block rounded-md px-2 py-2 text-sm font-semibold text-primary">
+            Essayer sans compte
+          </Link>
+        </div>
+      ) : null}
     </header>
   );
 }

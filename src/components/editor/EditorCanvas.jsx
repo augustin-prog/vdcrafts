@@ -596,7 +596,14 @@ export default function EditorCanvas({
   const editingPos = editingEl ? toScreen(editingEl.x, editingEl.y) : null;
 
   return (
-    <div ref={wrapRef} className="relative h-full w-full overflow-hidden bg-muted/40">
+    <div ref={wrapRef} className="relative h-full w-full overflow-hidden bg-workspace">
+      <div
+        className="pointer-events-none absolute inset-0 opacity-70"
+        style={{
+          backgroundImage: "radial-gradient(hsl(var(--muted-foreground) / 0.25) 1px, transparent 1px)",
+          backgroundSize: "18px 18px",
+        }}
+      />
       {view ? (
         <svg
           ref={svgRef}
@@ -611,7 +618,7 @@ export default function EditorCanvas({
               <path d="M40 0H0V40" fill="none" stroke="#8a97a8" strokeOpacity="0.22" strokeWidth="1" />
             </pattern>
             <filter id="pageShadow" x="-10%" y="-10%" width="120%" height="120%">
-              <feDropShadow dx="0" dy="6" stdDeviation="12" floodColor="#0b1b33" floodOpacity="0.16" />
+              <feDropShadow dx="0" dy="4" stdDeviation="10" floodColor="#0F172A" floodOpacity="0.13" />
             </filter>
           </defs>
 
@@ -667,13 +674,13 @@ export default function EditorCanvas({
             <g data-ui="overlay" pointerEvents="none">
               <polyline
                 points={polyPoints.map((p) => `${p.x},${p.y}`).join(" ")}
-                fill="rgba(29,78,216,0.12)"
-                stroke="#1d4ed8"
+                fill="rgba(37,99,235,0.10)"
+                stroke="#2563EB"
                 strokeWidth={unit * 2}
                 strokeDasharray={`${unit * 6} ${unit * 4}`}
               />
               {polyPoints.map((p, i) => (
-                <circle key={i} cx={p.x} cy={p.y} r={unit * 4} fill="#ffffff" stroke="#1d4ed8" strokeWidth={unit * 2} />
+                <circle key={i} cx={p.x} cy={p.y} r={unit * 4} fill="#ffffff" stroke="#2563EB" strokeWidth={unit * 2} />
               ))}
             </g>
           ) : null}
@@ -686,18 +693,18 @@ export default function EditorCanvas({
                 y={visual.marquee.y}
                 width={visual.marquee.w}
                 height={visual.marquee.h}
-                fill="rgba(29,78,216,0.08)"
-                stroke="#1d4ed8"
+                fill="rgba(37,99,235,0.07)"
+                stroke="#2563EB"
                 strokeWidth={unit}
                 strokeDasharray={`${unit * 5} ${unit * 4}`}
               />
             ) : null}
 
             {visual.guides?.x?.map((x, i) => (
-              <line key={`gx${i}`} x1={x} y1={view.y} x2={x} y2={view.y + view.h} stroke="#0e9f8a" strokeWidth={unit} strokeDasharray={`${unit * 4} ${unit * 4}`} />
+              <line key={`gx${i}`} x1={x} y1={view.y} x2={x} y2={view.y + view.h} stroke="#14B8A6" strokeWidth={unit} strokeDasharray={`${unit * 4} ${unit * 4}`} />
             ))}
             {visual.guides?.y?.map((y, i) => (
-              <line key={`gy${i}`} x1={view.x} y1={y} x2={view.x + view.w} y2={y} stroke="#0e9f8a" strokeWidth={unit} strokeDasharray={`${unit * 4} ${unit * 4}`} />
+              <line key={`gy${i}`} x1={view.x} y1={y} x2={view.x + view.w} y2={y} stroke="#14B8A6" strokeWidth={unit} strokeDasharray={`${unit * 4} ${unit * 4}`} />
             ))}
 
             {selectedEls.map((el) => (
@@ -706,8 +713,8 @@ export default function EditorCanvas({
                   width={el.w}
                   height={el.h}
                   fill="none"
-                  stroke="#1d4ed8"
-                  strokeWidth={unit * 1.4}
+                  stroke="#2563EB"
+                  strokeWidth={unit * 1.2}
                   strokeDasharray={el.locked ? `${unit * 5} ${unit * 4}` : undefined}
                 />
               </g>
@@ -732,7 +739,7 @@ export default function EditorCanvas({
                       y1={rotatePointPos.y}
                       x2={rotatePoint(cx, single.y, cx, cy, rot).x}
                       y2={rotatePoint(cx, single.y, cx, cy, rot).y}
-                      stroke="#1d4ed8"
+                      stroke="#2563EB"
                       strokeWidth={unit}
                     />
                     <circle
@@ -740,8 +747,8 @@ export default function EditorCanvas({
                       cy={rotatePointPos.y}
                       r={handleSize * 0.62}
                       fill="#ffffff"
-                      stroke="#1d4ed8"
-                      strokeWidth={unit * 1.4}
+                      stroke="#2563EB"
+                      strokeWidth={unit * 1.3}
                       style={{ cursor: "grab" }}
                       onPointerDown={(event) => {
                         event.stopPropagation();
@@ -757,8 +764,8 @@ export default function EditorCanvas({
                         height={handleSize}
                         rx={unit}
                         fill="#ffffff"
-                        stroke="#1d4ed8"
-                        strokeWidth={unit * 1.4}
+                        stroke="#2563EB"
+                        strokeWidth={unit * 1.3}
                         style={{
                           cursor:
                             id === "n" || id === "s" ? "ns-resize" : id === "e" || id === "w" ? "ew-resize" : "nwse-resize",
@@ -786,7 +793,7 @@ export default function EditorCanvas({
           onKeyDown={(event) => {
             if (event.key === "Escape") setEditing(null);
           }}
-          className="absolute resize-none rounded border-2 border-primary bg-white/95 p-1 text-foreground shadow-lg outline-none"
+          className="absolute resize-none rounded border border-primary bg-card p-1 text-foreground shadow-pop outline-none"
           style={{
             left: editingPos.left,
             top: editingPos.top,

@@ -1,57 +1,61 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import {
   ArrowRight,
+  Check,
   Layers,
+  Map as MapIcon,
   MousePointerClick,
+  PencilRuler,
   Play,
   Presentation,
   Shapes,
   Sparkles,
-  Map as MapIcon,
-  PencilRuler,
-  Move3d,
-  Check,
   Clock,
   Tablet,
+  Move3d,
+  Table2,
+  FileDown,
 } from "lucide-react";
 import SiteHeader from "@/components/site/SiteHeader";
+import SiteFooter from "@/components/site/SiteFooter";
 import HeroPreview from "@/components/site/HeroPreview";
+import InteractiveDemo from "@/components/site/InteractiveDemo";
 
 const features = [
   {
     icon: MapIcon,
-    title: "Fonds de cartes vectoriels réels",
-    text: "Monde, Europe, France par régions et départements. Données ouvertes Natural Earth et IGN : chaque pays, région ou département est un objet sélectionnable.",
+    title: "Fonds de cartes vectoriels",
+    text: "Monde, Europe, France par régions et départements. Chaque territoire est un objet sélectionnable, coloriable et masquable.",
   },
   {
     icon: Shapes,
-    title: "Figurés scolaires complets",
-    text: "Ponctuels, linéaires et de surface : cercles proportionnels, hachures, flèches courbes, flux, ports, aéroports. Tous personnalisables au pixel.",
+    title: "Figurés scolaires",
+    text: "Ponctuels, linéaires et de surface : cercles proportionnels, hachures, flèches courbes, flux, ports, aéroports.",
   },
   {
     icon: Layers,
-    title: "Calques professionnels",
-    text: "Fond de carte, frontières, métropoles, flux, légende : un calque par couche d'information, avec visibilité, verrouillage et transparence.",
+    title: "Calques",
+    text: "Un calque par couche d'information, avec visibilité, verrouillage, transparence et réorganisation.",
   },
   {
     icon: MousePointerClick,
     title: "Interactions sans code",
-    text: "Cliquez sur une ville pour ouvrir sa fiche, sur un bouton pour révéler un flux. Déclencheur, action, cible : trois choix, aucune ligne de code.",
+    text: "Déclencheur, action, cible. Cliquez sur une ville pour ouvrir sa fiche, sur un bouton pour révéler un flux.",
   },
   {
     icon: Play,
-    title: "Animations et étapes",
-    text: "Une même carte qui évolue : frontières initiales, déplacements, nouveaux territoires. Chaque étape mémorise la scène.",
+    title: "Étapes et animations",
+    text: "Une même carte qui évolue : frontières initiales, déplacements, territoires révélés. Chaque étape mémorise la scène.",
   },
   {
     icon: Presentation,
     title: "Présentation en classe",
-    text: "Plein écran, barre d'outils discrète, annotations en direct, zoom sur une zone. Vos modifications restent temporaires ou sont enregistrées.",
+    text: "Plein écran, commandes discrètes, annotations en direct, zoom sur une zone, modifications enregistrables.",
   },
 ];
 
 const maps = [
-  { name: "Monde", detail: "180 pays · frontières et noms activables" },
+  { name: "Monde", detail: "Pays vectoriels, frontières et noms activables" },
   { name: "Europe", detail: "Cadrage régional, pays sélectionnables" },
   { name: "France — régions", detail: "13 régions métropolitaines, contours IGN" },
   { name: "France — départements", detail: "96 départements vectoriels" },
@@ -59,21 +63,46 @@ const maps = [
   { name: "Vos propres fonds", detail: "Import SVG, PNG, JPEG, GeoJSON" },
 ];
 
-const roadmapReady = [
-  "Tableau de bord, dossiers, recherche et duplication",
-  "Éditeur vectoriel : déplacer, redimensionner, pivoter, aligner",
+const creations = [
+  {
+    title: "Carte thématique",
+    text: "Coloriez les territoires, ajoutez une légende, des flux et des figurés proportionnels.",
+    bullets: ["Coloriage territoire par territoire", "Légende éditable", "Frontières et noms au choix"],
+  },
+  {
+    title: "Croquis de géographie",
+    text: "Partez d'un fond vierge, tracez les limites et les axes, hiérarchisez les informations.",
+    bullets: ["Fond vierge", "Tracés libres et flèches", "Organisation par calques"],
+  },
+  {
+    title: "Schéma interactif",
+    text: "Reliez des blocs, des tableaux et des frises, puis rendez chaque élément cliquable.",
+    bullets: ["Blocs et tableaux", "Fenêtres explicatives", "Étapes de révélation"],
+  },
+];
+
+const usages = [
+  { subject: "Géographie", text: "Étudier un littoral, un flux migratoire, une métropole et son aire d'influence." },
+  { subject: "Histoire", text: "Reconstituer des frontières, situer des événements, comparer deux périodes." },
+  { subject: "Sciences", text: "Schématiser un cycle, un réseau ou une organisation spatiale." },
+  { subject: "EMC", text: "Cartographier des acteurs, des territoires et des débats de société." },
+];
+
+const ready = [
+  "Tableau de bord, dossiers, recherche, duplication",
+  "Éditeur vectoriel complet et annuler/rétablir",
   "Fonds de cartes réels et coloriage des territoires",
   "Figurés ponctuels, linéaires et de surface",
-  "Calques, pages, annuler/rétablir, enregistrement automatique",
-  "Interactions, fenêtres explicatives, étapes et mode présentation",
+  "Calques, pages, étapes et enregistrement automatique",
+  "Interactions, fenêtres explicatives, mode présentation",
   "Export PNG, JPEG, PDF, SVG et fichier projet",
 ];
 
-const roadmapNext = [
-  "Partage par lien en modification collaborative",
-  "Bibliothèque de modèles enrichie et styles réutilisables",
-  "Frises chronologiques et graphiques avancés",
-  "Optimisation tactile avancée pour tablettes",
+const next = [
+  "Modification collaborative par lien",
+  "Bibliothèque de modèles enrichie",
+  "Styles réutilisables d'un projet à l'autre",
+  "Optimisation tactile avancée",
 ];
 
 export const Route = createFileRoute("/")({
@@ -95,231 +124,310 @@ function Home() {
     <div className="min-h-screen bg-background">
       <SiteHeader />
 
-      {/* HERO */}
-      <section className="relative overflow-hidden">
+      {/* ------------------------------- HERO ------------------------------- */}
+      <section className="relative overflow-hidden border-b border-border">
         <div
-          className="pointer-events-none absolute inset-0 -z-10 opacity-[0.55]"
+          className="pointer-events-none absolute inset-0 -z-10 opacity-70"
           style={{
             backgroundImage: "radial-gradient(hsl(var(--border)) 1px, transparent 1px)",
-            backgroundSize: "28px 28px",
-            maskImage: "radial-gradient(ellipse at 50% 0%, black 30%, transparent 72%)",
-            WebkitMaskImage: "radial-gradient(ellipse at 50% 0%, black 30%, transparent 72%)",
+            backgroundSize: "26px 26px",
+            maskImage: "radial-gradient(ellipse at 60% 0%, black 20%, transparent 70%)",
+            WebkitMaskImage: "radial-gradient(ellipse at 60% 0%, black 20%, transparent 70%)",
           }}
         />
-        <div className="mx-auto grid w-full max-w-[1240px] items-center gap-14 px-5 pb-20 pt-16 sm:px-8 lg:grid-cols-[1.02fr_1.1fr] lg:pb-28 lg:pt-24">
+        <div className="mx-auto grid w-full max-w-[1200px] items-center gap-12 px-4 pb-14 pt-12 sm:px-6 lg:grid-cols-[0.95fr_1.05fr] lg:pb-20 lg:pt-16">
           <div className="reveal">
-            <span className="inline-flex items-center gap-2 rounded-full border border-border bg-card px-3 py-1.5 text-[11px] font-bold uppercase tracking-[0.14em] text-muted-foreground">
-              <Sparkles className="h-3.5 w-3.5 text-primary" />
-              Éditeur pédagogique interactif
+            <span className="inline-flex items-center gap-2 rounded-full border border-border bg-card px-2.5 py-1 text-[11px] font-semibold text-muted-foreground">
+              <span className="h-1.5 w-1.5 rounded-full bg-teal" />
+              Éditeur pédagogique · sans code
             </span>
-            <h1 className="mt-6 text-[2.6rem] font-extrabold leading-[1.03] tracking-[-0.03em] sm:text-6xl">
-              Créez des cartes et des schémas
-              <span className="font-display italic font-normal text-primary"> qui prennent vie</span>.
+            <h1 className="mt-5 text-[2.1rem] font-extrabold leading-[1.08] tracking-[-0.035em] text-foreground sm:text-[3rem]">
+              Des cartes et des schémas
+              <br className="hidden sm:block" /> qui s'animent en classe.
             </h1>
-            <p className="mt-6 max-w-xl text-[17px] leading-relaxed text-muted-foreground">
-              EduCroquis réunit la cartographie vectorielle, l'éditeur graphique et la présentation
-              interactive. Coloriez un territoire, tracez un flux, projetez en classe et modifiez tout
-              en direct, sans une ligne de code.
+            <p className="mt-5 max-w-lg text-[15px] leading-relaxed text-muted-foreground">
+              EduCroquis réunit la cartographie vectorielle, l'édition graphique et la présentation
+              interactive. Coloriez un territoire, tracez un flux, projetez, puis modifiez en direct
+              devant vos élèves.
             </p>
-            <div className="mt-8 flex flex-wrap items-center gap-3">
+            <div className="mt-7 flex flex-wrap items-center gap-2.5">
               <Link
                 to="/register"
-                className="group inline-flex items-center gap-2 rounded-full bg-primary px-6 py-3.5 text-sm font-bold text-primary-foreground shadow-[0_18px_40px_-18px_rgba(29,78,216,0.7)] transition-transform hover:-translate-y-0.5"
+                className="inline-flex h-10 items-center gap-2 rounded-md bg-primary px-4 text-[13px] font-semibold text-primary-foreground shadow-sm transition-colors hover:bg-primary/90"
               >
                 Créer mon premier support
-                <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" />
+                <ArrowRight className="h-4 w-4" />
               </Link>
               <Link
                 to="/demo"
-                className="inline-flex items-center gap-2 rounded-full border border-border bg-card px-6 py-3.5 text-sm font-bold text-foreground transition-colors hover:bg-muted"
+                className="inline-flex h-10 items-center gap-2 rounded-md border border-border bg-card px-4 text-[13px] font-semibold text-foreground transition-colors hover:bg-muted"
               >
                 Essayer sans compte
               </Link>
             </div>
-            <p className="mt-4 text-xs text-muted-foreground">
-              Sans installation · Fonds de cartes issus de données ouvertes (Natural Earth, IGN)
+            <p className="mt-3 text-[11px] text-muted-foreground">
+              Aucune installation · Fonds Natural Earth et IGN · Thème clair et sombre
             </p>
 
-            <dl className="mt-10 grid max-w-lg grid-cols-3 gap-4 border-t border-border pt-6">
+            <div className="mt-8 flex flex-wrap gap-x-6 gap-y-2 border-t border-border pt-5">
               {[
-                ["4", "fonds de cartes"],
-                ["40+", "figurés scolaires"],
-                ["∞", "calques et pages"],
-              ].map(([value, label]) => (
-                <div key={label}>
-                  <dt className="text-2xl font-extrabold tracking-tight">{value}</dt>
-                  <dd className="text-xs text-muted-foreground">{label}</dd>
-                </div>
+                { icon: MapIcon, label: "4 familles de fonds de cartes" },
+                { icon: Layers, label: "Calques et pages illimités" },
+                { icon: FileDown, label: "Export PNG, PDF, SVG" },
+              ].map((item) => (
+                <span key={item.label} className="inline-flex items-center gap-1.5 text-[11px] font-medium text-muted-foreground">
+                  <item.icon className="h-3.5 w-3.5 text-teal" />
+                  {item.label}
+                </span>
               ))}
-            </dl>
+            </div>
           </div>
 
-          <div className="reveal lg:pl-4">
+          <div className="reveal lg:pl-2">
             <HeroPreview />
           </div>
         </div>
       </section>
 
-      {/* FEATURES */}
-      <section id="fonctionnalites" className="border-t border-border bg-muted/40 py-20 sm:py-24">
-        <div className="mx-auto w-full max-w-[1240px] px-5 sm:px-8">
+      {/* ---------------------------- CRÉATION ------------------------------ */}
+      <section id="creation" className="py-14 sm:py-16">
+        <div className="mx-auto w-full max-w-[1200px] px-4 sm:px-6">
           <div className="max-w-2xl">
-            <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-primary">Fonctionnalités</p>
-            <h2 className="mt-3 text-3xl font-extrabold tracking-[-0.02em] sm:text-4xl">
-              Tout ce qu'il faut pour construire un support, sans détour.
+            <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-teal">Ce que vous pouvez créer</p>
+            <h2 className="mt-2 text-[1.6rem] font-extrabold tracking-[-0.025em] sm:text-[2rem]">
+              Trois manières de construire un support.
             </h2>
-            <p className="mt-4 text-muted-foreground">
-              Un seul espace de travail pour la carte, le croquis, le schéma et la présentation.
-              Chaque élément reste indépendant et modifiable.
-            </p>
           </div>
-
-          <div className="mt-12 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-            {features.map((f) => (
+          <div className="mt-8 grid gap-4 md:grid-cols-3">
+            {creations.map((c, i) => (
               <article
-                key={f.title}
-                className="group rounded-2xl border border-border bg-card p-6 transition-all hover:-translate-y-0.5 hover:border-primary/30 hover:shadow-[0_20px_50px_-30px_rgba(15,35,70,0.5)]"
+                key={c.title}
+                className="group rounded-xl border border-border bg-card p-5 shadow-card transition-all hover:border-primary/30 hover:shadow-pop"
               >
-                <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-primary/10 text-primary">
-                  <f.icon className="h-5 w-5" />
-                </span>
-                <h3 className="mt-5 text-base font-bold tracking-tight">{f.title}</h3>
-                <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{f.text}</p>
+                <div className="flex items-center gap-2">
+                  <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-brand/8 text-brand dark:bg-brand/15">
+                    {i === 0 ? <MapIcon className="h-4 w-4" /> : i === 1 ? <PencilRuler className="h-4 w-4" /> : <Shapes className="h-4 w-4" />}
+                  </span>
+                  <h3 className="text-[14px] font-bold tracking-tight text-foreground">{c.title}</h3>
+                </div>
+                <p className="mt-3 text-[12.5px] leading-relaxed text-muted-foreground">{c.text}</p>
+                <ul className="mt-3 space-y-1.5">
+                  {c.bullets.map((b) => (
+                    <li key={b} className="flex items-start gap-1.5 text-[11.5px] text-foreground/75">
+                      <Check className="mt-0.5 h-3 w-3 shrink-0 text-success" strokeWidth={3} />
+                      {b}
+                    </li>
+                  ))}
+                </ul>
               </article>
             ))}
           </div>
         </div>
       </section>
 
-      {/* MAPS */}
-      <section id="cartes" className="py-20 sm:py-24">
-        <div className="mx-auto grid w-full max-w-[1240px] items-start gap-12 px-5 sm:px-8 lg:grid-cols-2">
+      {/* --------------------------- FONCTIONNALITÉS ------------------------ */}
+      <section id="fonctionnalites" className="border-y border-border bg-card py-14 sm:py-16">
+        <div className="mx-auto w-full max-w-[1200px] px-4 sm:px-6">
+          <div className="flex flex-wrap items-end justify-between gap-4">
+            <div className="max-w-xl">
+              <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-teal">Fonctionnalités</p>
+              <h2 className="mt-2 text-[1.6rem] font-extrabold tracking-[-0.025em] sm:text-[2rem]">
+                Un seul espace de travail, sans détour.
+              </h2>
+              <p className="mt-3 text-[13px] leading-relaxed text-muted-foreground">
+                La carte, le croquis, le schéma et la présentation partagent le même éditeur. Chaque
+                élément reste indépendant et modifiable.
+              </p>
+            </div>
+            <Link
+              to="/demo"
+              className="inline-flex h-9 items-center gap-1.5 rounded-md border border-border px-3 text-[12px] font-semibold transition-colors hover:bg-muted"
+            >
+              Voir l'éditeur <ArrowRight className="h-3.5 w-3.5" />
+            </Link>
+          </div>
+
+          <div className="mt-8 grid gap-x-8 gap-y-7 sm:grid-cols-2 lg:grid-cols-3">
+            {features.map((f) => (
+              <article key={f.title} className="flex gap-3">
+                <span className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-border bg-background text-primary">
+                  <f.icon className="h-4 w-4" />
+                </span>
+                <div>
+                  <h3 className="text-[13px] font-bold tracking-tight text-foreground">{f.title}</h3>
+                  <p className="mt-1 text-[12px] leading-relaxed text-muted-foreground">{f.text}</p>
+                </div>
+              </article>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* ------------------------------ CARTES ------------------------------ */}
+      <section id="cartes" className="py-14 sm:py-16">
+        <div className="mx-auto grid w-full max-w-[1200px] items-start gap-10 px-4 sm:px-6 lg:grid-cols-[1fr_1fr]">
           <div>
-            <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-primary">Fonds de cartes</p>
-            <h2 className="mt-3 text-3xl font-extrabold tracking-[-0.02em] sm:text-4xl">
-              De vraies données géographiques, pas des approximations.
+            <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-teal">Fonds de cartes</p>
+            <h2 className="mt-2 text-[1.6rem] font-extrabold tracking-[-0.025em] sm:text-[2rem]">
+              De vraies données géographiques.
             </h2>
-            <p className="mt-4 max-w-lg text-muted-foreground">
-              Les fonds de cartes sont construits à partir de données vectorielles ouvertes et
-              fiables. Chaque territoire est un objet distinct : vous le sélectionnez, vous le
-              coloriez, vous le masquez, vous modifiez son contour.
+            <p className="mt-3 max-w-lg text-[13px] leading-relaxed text-muted-foreground">
+              Les fonds sont construits à partir de données vectorielles ouvertes. Chaque territoire
+              est un objet distinct : vous le sélectionnez, le coloriez, le masquez, modifiez son
+              contour.
             </p>
-            <div className="mt-7 space-y-3">
+            <div className="mt-6 space-y-2.5">
               {[
                 "Colorier un pays, une région ou un département individuellement",
                 "Afficher ou masquer les frontières et les noms",
                 "Importer un fonds SVG, PNG, JPEG ou GeoJSON",
-                "Construire une carte historique en dessinant ses propres frontières",
+                "Dessiner ses propres frontières sur un fond vierge",
               ].map((line) => (
-                <div key={line} className="flex items-start gap-3">
-                  <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary">
-                    <Check className="h-3 w-3" strokeWidth={3} />
+                <div key={line} className="flex items-start gap-2.5">
+                  <span className="mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-success/12 text-success">
+                    <Check className="h-2.5 w-2.5" strokeWidth={3.5} />
                   </span>
-                  <span className="text-sm text-foreground/85">{line}</span>
+                  <span className="text-[12.5px] text-foreground/80">{line}</span>
                 </div>
               ))}
             </div>
-            <p className="mt-7 rounded-xl border border-border bg-muted/50 p-4 text-xs leading-relaxed text-muted-foreground">
-              Sources : Natural Earth (domaine public) pour le monde, fonds régionaux et
-              départementaux issus des données ouvertes IGN. Les licences sont respectées et les
-              fichiers restent modifiables.
+            <p className="mt-6 rounded-lg border border-border bg-muted/60 p-3 text-[11px] leading-relaxed text-muted-foreground">
+              Sources : Natural Earth (domaine public) pour le monde, données ouvertes IGN pour les
+              fonds français. Les fichiers restent modifiables.
             </p>
           </div>
 
-          <div className="grid gap-3 sm:grid-cols-2">
+          <div className="grid gap-2 sm:grid-cols-2">
             {maps.map((m) => (
               <div
                 key={m.name}
-                className="rounded-xl border border-border bg-card p-4 transition-colors hover:border-primary/30"
+                className="rounded-lg border border-border bg-card p-3 shadow-card transition-colors hover:border-primary/30"
               >
-                <div className="flex items-center gap-2 text-primary">
-                  <MapIcon className="h-4 w-4" />
-                  <span className="text-sm font-bold text-foreground">{m.name}</span>
+                <div className="flex items-center gap-1.5">
+                  <MapIcon className="h-3.5 w-3.5 text-primary" />
+                  <span className="text-[12px] font-bold text-foreground">{m.name}</span>
                 </div>
-                <p className="mt-1.5 text-xs text-muted-foreground">{m.detail}</p>
+                <p className="mt-1 text-[11px] leading-snug text-muted-foreground">{m.detail}</p>
               </div>
             ))}
           </div>
         </div>
       </section>
 
-      {/* CLASSROOM */}
-      <section
-        id="classe"
-        className="border-y border-border bg-[hsl(var(--navy))] py-20 text-[hsl(var(--navy-foreground))] sm:py-24"
-      >
-        <div className="mx-auto grid w-full max-w-[1240px] gap-12 px-5 sm:px-8 lg:grid-cols-[0.9fr_1.1fr]">
+      {/* --------------------------- INTERACTIONS --------------------------- */}
+      <section id="interactions" className="border-y border-border bg-card py-14 sm:py-16">
+        <div className="mx-auto grid w-full max-w-[1200px] items-center gap-10 px-4 sm:px-6 lg:grid-cols-[1fr_1.1fr]">
           <div>
-            <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-white/50">En classe</p>
-            <h2 className="mt-3 text-3xl font-extrabold tracking-[-0.02em] sm:text-4xl">
-              Un support vivant, projeté et manipulé en direct.
+            <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-teal">Interactions et animations</p>
+            <h2 className="mt-2 text-[1.6rem] font-extrabold tracking-[-0.025em] sm:text-[2rem]">
+              Le support répond au clic.
             </h2>
-            <p className="mt-4 max-w-md text-sm leading-relaxed text-white/65">
-              Le mode présentation n'affiche pas une image fixe. Vous déclenchez les animations,
-              révélez la légende, zoomez sur une zone, ajoutez un figuré et annotez pendant le cours.
+            <p className="mt-3 max-w-md text-[13px] leading-relaxed text-muted-foreground">
+              Sans écrire de code, vous associez un déclencheur à une action : afficher une fiche,
+              révéler un calque, changer d'étape, zoomer sur une zone, lancer une animation.
             </p>
-            <Link
-              to="/demo"
-              className="mt-8 inline-flex items-center gap-2 rounded-full bg-white px-5 py-3 text-sm font-bold text-[hsl(var(--navy))] transition-opacity hover:opacity-90"
-            >
-              Tester le mode présentation
-              <ArrowRight className="h-4 w-4" />
-            </Link>
+            <div className="mt-6 space-y-2.5">
+              {[
+                { icon: MousePointerClick, label: "Clic, survol, touche du clavier ou délai" },
+                { icon: Play, label: "Animations d'apparition, de déplacement et de dessin" },
+                { icon: Layers, label: "Révélation progressive par calque ou par étape" },
+                { icon: Table2, label: "Fiches explicatives avec texte et image" },
+              ].map((item) => (
+                <div key={item.label} className="flex items-center gap-2.5">
+                  <span className="flex h-7 w-7 items-center justify-center rounded-md border border-border bg-background text-teal">
+                    <item.icon className="h-3.5 w-3.5" />
+                  </span>
+                  <span className="text-[12.5px] text-foreground/80">{item.label}</span>
+                </div>
+              ))}
+            </div>
+          </div>
+          <InteractiveDemo />
+        </div>
+      </section>
+
+      {/* ------------------------------ EN CLASSE --------------------------- */}
+      <section id="classe" className="bg-navy py-14 text-navy-foreground sm:py-16">
+        <div className="mx-auto w-full max-w-[1200px] px-4 sm:px-6">
+          <div className="grid gap-10 lg:grid-cols-[0.85fr_1.15fr]">
+            <div>
+              <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-teal">En classe</p>
+              <h2 className="mt-2 text-[1.6rem] font-extrabold tracking-[-0.025em] sm:text-[2rem]">
+                Un support vivant, projeté et manipulé en direct.
+              </h2>
+              <p className="mt-3 max-w-md text-[13px] leading-relaxed text-white/65">
+                Le mode présentation n'affiche pas une image fixe. Vous déclenchez les animations,
+                révélez la légende, zoomez, annotez et revenez à l'état initial en un clic.
+              </p>
+              <Link
+                to="/demo"
+                className="mt-6 inline-flex h-9 items-center gap-1.5 rounded-md bg-white px-3.5 text-[12px] font-bold text-navy transition-opacity hover:opacity-90"
+              >
+                Tester le mode présentation <ArrowRight className="h-3.5 w-3.5" />
+              </Link>
+            </div>
+
+            <div className="grid gap-3 sm:grid-cols-2">
+              {[
+                { icon: Presentation, title: "Plein écran", text: "Commandes masquables, navigation par étapes et par pages." },
+                { icon: PencilRuler, title: "Annotations", text: "Crayon, couleurs et figurés ajoutés à la volée." },
+                { icon: Move3d, title: "Manipulation", text: "Déplacez, colorez et redimensionnez les éléments projetés." },
+                { icon: Tablet, title: "Tactile", text: "Pensé pour les tablettes et les tableaux numériques." },
+              ].map((c) => (
+                <div key={c.title} className="rounded-lg border border-white/10 bg-white/[0.04] p-4">
+                  <c.icon className="h-4 w-4 text-teal" />
+                  <h3 className="mt-3 text-[12.5px] font-bold">{c.title}</h3>
+                  <p className="mt-1 text-[11.5px] leading-relaxed text-white/55">{c.text}</p>
+                </div>
+              ))}
+            </div>
           </div>
 
-          <div className="grid gap-4 sm:grid-cols-2">
-            {[
-              { icon: Presentation, title: "Plein écran", text: "Barre d'outils masquable, navigation par étapes et par pages." },
-              { icon: PencilRuler, title: "Annotations", text: "Crayon, surligneur et figurés ajoutés à la volée." },
-              { icon: Move3d, title: "Manipulation", text: "Déplacez, colorez et redimensionnez les éléments projetés." },
-              { icon: Tablet, title: "Tactile", text: "Pensé pour les tablettes et les tableaux numériques interactifs." },
-            ].map((c) => (
-              <div key={c.title} className="rounded-xl border border-white/10 bg-white/[0.04] p-5">
-                <c.icon className="h-5 w-5 text-white/80" />
-                <h3 className="mt-4 text-sm font-bold">{c.title}</h3>
-                <p className="mt-1.5 text-xs leading-relaxed text-white/55">{c.text}</p>
-              </div>
-            ))}
+          <div className="mt-10 border-t border-white/10 pt-8">
+            <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-white/40">Usages pédagogiques</p>
+            <div className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+              {usages.map((u) => (
+                <div key={u.subject}>
+                  <p className="text-[12.5px] font-bold text-white/90">{u.subject}</p>
+                  <p className="mt-1 text-[11.5px] leading-relaxed text-white/55">{u.text}</p>
+                </div>
+              ))}
+            </div>
           </div>
         </div>
       </section>
 
-      {/* ROADMAP */}
-      <section id="etat" className="py-20 sm:py-24">
-        <div className="mx-auto w-full max-w-[1240px] px-5 sm:px-8">
+      {/* ------------------------------- ÉTAT ------------------------------- */}
+      <section id="etat" className="py-14 sm:py-16">
+        <div className="mx-auto w-full max-w-[1200px] px-4 sm:px-6">
           <div className="max-w-2xl">
-            <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-primary">État du projet</p>
-            <h2 className="mt-3 text-3xl font-extrabold tracking-[-0.02em] sm:text-4xl">
-              Ce qui fonctionne aujourd'hui, ce qui arrive ensuite.
+            <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-teal">État du projet</p>
+            <h2 className="mt-2 text-[1.6rem] font-extrabold tracking-[-0.025em] sm:text-[2rem]">
+              Ce qui fonctionne, ce qui arrive ensuite.
             </h2>
-            <p className="mt-4 text-muted-foreground">
-              Nous préférons un éditeur réellement utilisable à une liste de promesses. Voici l'état
-              exact de cette version.
-            </p>
           </div>
-
-          <div className="mt-10 grid gap-5 md:grid-cols-2">
-            <div className="rounded-2xl border border-primary/25 bg-primary/[0.04] p-6">
-              <h3 className="flex items-center gap-2 text-sm font-bold uppercase tracking-wider text-primary">
-                <Check className="h-4 w-4" strokeWidth={3} /> Opérationnel
+          <div className="mt-7 grid gap-4 md:grid-cols-2">
+            <div className="rounded-xl border border-border bg-card p-5 shadow-card">
+              <h3 className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-success">
+                <Check className="h-3.5 w-3.5" strokeWidth={3} /> Opérationnel
               </h3>
-              <ul className="mt-4 space-y-2.5">
-                {roadmapReady.map((r) => (
-                  <li key={r} className="flex gap-2.5 text-sm text-foreground/85">
-                    <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-primary" />
+              <ul className="mt-3 grid gap-1.5">
+                {ready.map((r) => (
+                  <li key={r} className="flex gap-2 text-[12.5px] text-foreground/80">
+                    <span className="mt-1.5 h-1 w-1 shrink-0 rounded-full bg-success" />
                     {r}
                   </li>
                 ))}
               </ul>
             </div>
-            <div className="rounded-2xl border border-border bg-card p-6">
-              <h3 className="flex items-center gap-2 text-sm font-bold uppercase tracking-wider text-muted-foreground">
-                <Clock className="h-4 w-4" /> En préparation
+            <div className="rounded-xl border border-border bg-card p-5 shadow-card">
+              <h3 className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-muted-foreground">
+                <Clock className="h-3.5 w-3.5" /> En préparation
               </h3>
-              <ul className="mt-4 space-y-2.5">
-                {roadmapNext.map((r) => (
-                  <li key={r} className="flex gap-2.5 text-sm text-muted-foreground">
-                    <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-muted-foreground/50" />
+              <ul className="mt-3 grid gap-1.5">
+                {next.map((r) => (
+                  <li key={r} className="flex gap-2 text-[12.5px] text-muted-foreground">
+                    <span className="mt-1.5 h-1 w-1 shrink-0 rounded-full bg-muted-foreground/50" />
                     {r}
                   </li>
                 ))}
@@ -329,27 +437,28 @@ function Home() {
         </div>
       </section>
 
-      {/* CTA */}
-      <section className="pb-24">
-        <div className="mx-auto w-full max-w-[1240px] px-5 sm:px-8">
-          <div className="overflow-hidden rounded-3xl border border-border bg-card px-6 py-14 text-center sm:px-12">
-            <h2 className="mx-auto max-w-2xl text-3xl font-extrabold tracking-[-0.02em] sm:text-4xl">
-              Votre prochaine séance commence par un croquis.
-            </h2>
-            <p className="mx-auto mt-4 max-w-xl text-muted-foreground">
-              Créez un compte pour enregistrer vos supports, ou ouvrez l'éditeur de démonstration
-              immédiatement.
-            </p>
-            <div className="mt-8 flex flex-wrap justify-center gap-3">
+      {/* -------------------------------- CTA ------------------------------- */}
+      <section className="pb-16">
+        <div className="mx-auto w-full max-w-[1200px] px-4 sm:px-6">
+          <div className="flex flex-col items-start justify-between gap-5 rounded-xl border border-border bg-card p-6 shadow-card sm:flex-row sm:items-center sm:p-8">
+            <div>
+              <h2 className="text-[1.35rem] font-extrabold tracking-[-0.02em] text-foreground">
+                Votre prochaine séance commence par un croquis.
+              </h2>
+              <p className="mt-1.5 text-[12.5px] text-muted-foreground">
+                Créez un compte pour enregistrer vos supports, ou ouvrez l'éditeur de démonstration.
+              </p>
+            </div>
+            <div className="flex shrink-0 flex-wrap gap-2">
               <Link
                 to="/register"
-                className="rounded-full bg-primary px-6 py-3.5 text-sm font-bold text-primary-foreground shadow-sm transition-opacity hover:opacity-90"
+                className="inline-flex h-9 items-center gap-1.5 rounded-md bg-primary px-3.5 text-[12px] font-semibold text-primary-foreground shadow-sm transition-colors hover:bg-primary/90"
               >
-                Créer un compte gratuit
+                <Sparkles className="h-3.5 w-3.5" /> Créer un compte
               </Link>
               <Link
                 to="/demo"
-                className="rounded-full border border-border px-6 py-3.5 text-sm font-bold transition-colors hover:bg-muted"
+                className="inline-flex h-9 items-center rounded-md border border-border px-3.5 text-[12px] font-semibold transition-colors hover:bg-muted"
               >
                 Ouvrir la démo
               </Link>
@@ -358,13 +467,7 @@ function Home() {
         </div>
       </section>
 
-      <footer className="border-t border-border py-10">
-        <div className="mx-auto flex w-full max-w-[1240px] flex-col gap-4 px-5 text-xs text-muted-foreground sm:flex-row sm:items-center sm:justify-between sm:px-8">
-          <span className="font-semibold text-foreground">EduCroquis</span>
-          <span>Fonds de cartes : Natural Earth (domaine public), IGN (licence ouverte).</span>
-          <span>Éditeur pédagogique — version 1</span>
-        </div>
-      </footer>
+      <SiteFooter />
     </div>
   );
 }

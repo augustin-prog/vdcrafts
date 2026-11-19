@@ -1,7 +1,8 @@
 import { useState } from "react";
-import { Plus, Copy, Trash2, Play, BookmarkPlus, ChevronDown, ChevronUp } from "lucide-react";
-import { Segmented, SmallButton, PanelSection } from "./controls";
+import { Plus, Copy, Trash2, BookmarkPlus, ChevronDown, ChevronUp, Layers } from "lucide-react";
+import { Segmented, SmallButton } from "./controls";
 import AnimationsPanel from "./AnimationsPanel";
+import ProjectPreview from "@/components/dashboard/ProjectPreview";
 import { cn } from "@/lib/utils";
 
 export default function BottomBar({ editor, onPreview }) {
@@ -15,7 +16,11 @@ export default function BottomBar({ editor, onPreview }) {
         <span className="text-[10px] text-muted-foreground">
           {page.name} · {doc.pages.length} page(s) · {(page.steps || []).length} étape(s)
         </span>
-        <button type="button" onClick={() => setOpen(true)} className="flex items-center gap-1 text-[10px] font-semibold text-primary">
+        <button
+          type="button"
+          onClick={() => setOpen(true)}
+          className="flex items-center gap-1 text-[10px] font-semibold text-primary hover:underline"
+        >
           <ChevronUp className="h-3 w-3" /> Ouvrir le panneau
         </button>
       </div>
@@ -23,10 +28,10 @@ export default function BottomBar({ editor, onPreview }) {
   }
 
   return (
-    <div className="flex h-[196px] flex-col border-t border-border bg-card">
-      <div className="flex items-center gap-2 border-b border-border px-2 py-1.5">
+    <div className="flex h-[186px] flex-col border-t border-border bg-card">
+      <div className="flex h-9 items-center gap-2 border-b border-border px-2">
         <Segmented
-          className="w-[260px]"
+          className="w-[300px]"
           value={tab}
           onChange={setTab}
           options={[
@@ -35,13 +40,17 @@ export default function BottomBar({ editor, onPreview }) {
             { value: "animations", label: "Animations" },
           ]}
         />
-        <span className="hidden text-[10px] text-muted-foreground sm:block">
-          {tab === "pages" ? "Chaque page est un support indépendant." : tab === "steps" ? "Une étape mémorise l'état de la page." : "Sélectionnez un élément pour animer ses apparitions."}
+        <span className="hidden truncate text-[10px] text-muted-foreground lg:block">
+          {tab === "pages"
+            ? "Chaque page est un support indépendant."
+            : tab === "steps"
+              ? "Une étape mémorise l'état de la page."
+              : "Sélectionnez un élément pour animer son apparition."}
         </span>
         <button
           type="button"
           onClick={() => setOpen(false)}
-          className="ml-auto flex items-center gap-1 rounded px-1.5 py-0.5 text-[10px] font-semibold text-muted-foreground hover:bg-muted"
+          className="ml-auto flex items-center gap-1 rounded px-1.5 py-0.5 text-[10px] font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
         >
           <ChevronDown className="h-3 w-3" /> Réduire
         </button>
@@ -49,32 +58,41 @@ export default function BottomBar({ editor, onPreview }) {
 
       <div className="min-h-0 flex-1 overflow-hidden">
         {tab === "pages" ? (
-          <div className="flex h-full items-center gap-2 overflow-x-auto px-3 py-2">
+          <div className="thin-scrollbar flex h-full items-center gap-2 overflow-x-auto px-2 py-2">
             {doc.pages.map((p, i) => (
               <div
                 key={p.id}
                 className={cn(
-                  "group relative flex h-full w-[168px] shrink-0 flex-col overflow-hidden rounded-lg border transition-colors",
-                  i === pageIndex ? "border-primary bg-primary/5" : "border-border bg-background hover:border-primary/30",
+                  "group relative flex h-full w-[168px] shrink-0 flex-col overflow-hidden rounded-lg border bg-background transition-colors",
+                  i === pageIndex
+                    ? "border-primary ring-1 ring-primary/25"
+                    : "border-border hover:border-primary/35",
                 )}
               >
-                <button type="button" onClick={() => setPageIndex(i)} className="flex-1 p-2 text-left">
-                  <span className="mb-1 block text-[9px] font-bold uppercase tracking-wider text-muted-foreground">
-                    Page {i + 1}
-                  </span>
-                  <div className="relative flex h-[86px] items-center justify-center overflow-hidden rounded border border-border bg-white">
-                    <span className="text-[9px] text-muted-foreground">
-                      {p.elements.length} élément{p.elements.length > 1 ? "s" : ""}
-                    </span>
+                <button type="button" onClick={() => setPageIndex(i)} className="flex-1 p-1.5 text-left">
+                  <div className="relative flex h-[88px] items-center justify-center overflow-hidden rounded border border-border bg-white">
+                    <ProjectPreview
+                      doc={{ pages: [p], settings: doc.settings }}
+                      className="h-full w-full"
+                    />
                   </div>
                 </button>
                 <div className="flex items-center gap-0.5 border-t border-border px-1 py-0.5">
+                  <span className="ml-0.5 flex h-3.5 w-3.5 shrink-0 items-center justify-center rounded bg-muted text-[8px] font-bold text-muted-foreground">
+                    {i + 1}
+                  </span>
                   <input
                     value={p.name}
                     onChange={(e) => renamePage(i, e.target.value)}
-                    className="min-w-0 flex-1 bg-transparent px-1 text-[10px] font-semibold outline-none"
+                    aria-label={`Nom de la page ${i + 1}`}
+                    className="min-w-0 flex-1 bg-transparent px-1 text-[10px] font-semibold text-foreground outline-none"
                   />
-                  <button type="button" onClick={() => duplicatePage(i)} title="Dupliquer la page" className="rounded p-1 text-muted-foreground hover:bg-muted hover:text-foreground">
+                  <button
+                    type="button"
+                    onClick={() => duplicatePage(i)}
+                    title="Dupliquer la page"
+                    className="rounded p-1 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+                  >
                     <Copy className="h-2.5 w-2.5" />
                   </button>
                   <button
@@ -82,7 +100,7 @@ export default function BottomBar({ editor, onPreview }) {
                     onClick={() => deletePage(i)}
                     title="Supprimer la page"
                     disabled={doc.pages.length <= 1}
-                    className="rounded p-1 text-muted-foreground hover:bg-destructive/10 hover:text-destructive disabled:opacity-30"
+                    className="rounded p-1 text-muted-foreground transition-colors hover:bg-destructive/10 hover:text-destructive disabled:opacity-30"
                   >
                     <Trash2 className="h-2.5 w-2.5" />
                   </button>
@@ -92,7 +110,7 @@ export default function BottomBar({ editor, onPreview }) {
             <button
               type="button"
               onClick={addPage}
-              className="flex h-full w-[120px] shrink-0 flex-col items-center justify-center gap-1 rounded-lg border border-dashed border-border text-[10px] font-semibold text-muted-foreground hover:border-primary/40 hover:bg-primary/5 hover:text-primary"
+              className="flex h-full w-[116px] shrink-0 flex-col items-center justify-center gap-1 rounded-lg border border-dashed border-border text-[10px] font-semibold text-muted-foreground transition-colors hover:border-primary/40 hover:bg-accent hover:text-primary"
             >
               <Plus className="h-4 w-4" />
               Nouvelle page
@@ -101,13 +119,9 @@ export default function BottomBar({ editor, onPreview }) {
         ) : null}
 
         {tab === "steps" ? (
-          <div className="flex h-full flex-col gap-2 overflow-y-auto p-3">
+          <div className="thin-scrollbar flex h-full flex-col gap-2 overflow-y-auto p-2.5">
             <div className="flex flex-wrap items-center gap-1.5">
-              <SmallButton
-                icon={BookmarkPlus}
-                variant="primary"
-                onClick={() => captureStep()}
-              >
+              <SmallButton icon={BookmarkPlus} variant="primary" onClick={() => captureStep()}>
                 Capturer l'état actuel
               </SmallButton>
               <SmallButton
@@ -127,12 +141,17 @@ export default function BottomBar({ editor, onPreview }) {
                 <div
                   key={step.id}
                   className={cn(
-                    "flex items-center gap-1 rounded-lg border px-2 py-1",
-                    stepIndex === i ? "border-primary bg-primary/5" : "border-border bg-background",
+                    "flex items-center gap-1 rounded-md border px-2 py-1",
+                    stepIndex === i ? "border-primary bg-accent" : "border-border bg-background",
                   )}
                 >
-                  <button type="button" onClick={() => applyStep(i)} className="flex items-center gap-1.5 text-[11px] font-semibold">
-                    <span className={cn("flex h-4 w-4 items-center justify-center rounded text-[9px]", stepIndex === i ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground")}>
+                  <button type="button" onClick={() => applyStep(i)} className="flex items-center gap-1.5 text-[10.5px] font-semibold">
+                    <span
+                      className={cn(
+                        "flex h-4 w-4 items-center justify-center rounded text-[8.5px]",
+                        stepIndex === i ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground",
+                      )}
+                    >
                       {i + 1}
                     </span>
                     {step.name}
@@ -140,7 +159,7 @@ export default function BottomBar({ editor, onPreview }) {
                   <button
                     type="button"
                     onClick={() => deleteStep(i)}
-                    className="rounded p-0.5 text-muted-foreground hover:text-destructive"
+                    className="rounded p-0.5 text-muted-foreground transition-colors hover:text-destructive"
                     title="Supprimer l'étape"
                   >
                     <Trash2 className="h-2.5 w-2.5" />
@@ -148,7 +167,8 @@ export default function BottomBar({ editor, onPreview }) {
                 </div>
               ))}
               {!(page.steps || []).length ? (
-                <p className="text-[10px] text-muted-foreground">
+                <p className="flex items-center gap-1.5 text-[10px] text-muted-foreground">
+                  <Layers className="h-3 w-3" />
                   Aucune étape : masquez des éléments puis cliquez sur « Capturer l'état actuel ».
                 </p>
               ) : null}

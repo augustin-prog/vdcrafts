@@ -18,25 +18,59 @@ import {
   Check,
   Loader2,
   Upload,
+  ChevronDown,
+  CircleAlert,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { LogoMark } from "@/components/brand/Logo";
 
-function IconButton({ icon: Icon, label, onClick, active, disabled, className }) {
+function IconButton({ icon: Icon, label, onClick, active, disabled, className, accent }) {
   return (
     <button
       type="button"
       title={label}
       aria-label={label}
+      aria-pressed={active || undefined}
       onClick={onClick}
       disabled={disabled}
       className={cn(
-        "flex h-8 w-8 items-center justify-center rounded-md text-foreground/70 transition-colors hover:bg-muted hover:text-foreground disabled:opacity-30",
-        active && "bg-primary/10 text-primary",
+        "flex h-8 w-8 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground disabled:pointer-events-none disabled:opacity-35",
+        active && !accent && "bg-muted text-foreground",
+        active && accent && "bg-teal/12 text-teal",
         className,
       )}
     >
-      <Icon className="h-4 w-4" />
+      <Icon className="h-4 w-4" strokeWidth={1.9} />
     </button>
+  );
+}
+
+function SaveState({ state }) {
+  if (state === "saving") {
+    return (
+      <span className="flex items-center gap-1.5 rounded-full bg-muted px-2 py-0.5 text-[10.5px] font-medium text-muted-foreground">
+        <Loader2 className="h-3 w-3 animate-spin" /> Enregistrement…
+      </span>
+    );
+  }
+  if (state === "saved") {
+    return (
+      <span className="flex items-center gap-1.5 rounded-full bg-success/10 px-2 py-0.5 text-[10.5px] font-semibold text-success">
+        <Check className="h-3 w-3" strokeWidth={3} /> Enregistré
+      </span>
+    );
+  }
+  if (state === "error") {
+    return (
+      <span className="flex items-center gap-1.5 rounded-full bg-destructive/10 px-2 py-0.5 text-[10.5px] font-semibold text-destructive">
+        <CircleAlert className="h-3 w-3" /> Non enregistré
+      </span>
+    );
+  }
+  return (
+    <span className="hidden items-center gap-1.5 rounded-full bg-muted px-2 py-0.5 text-[10.5px] font-medium text-muted-foreground sm:flex">
+      <span className="h-1.5 w-1.5 rounded-full bg-warning" /> Modifications locales
+    </span>
   );
 }
 
@@ -76,50 +110,41 @@ export default function EditorHeader({
   const fileRef = useRef(null);
 
   return (
-    <header className="relative z-30 flex h-12 shrink-0 items-center gap-1.5 border-b border-border bg-card px-2">
+    <header className="relative z-30 flex h-12 shrink-0 items-center gap-1 border-b border-border bg-card px-2">
       <button
         type="button"
         onClick={onBack}
-        className="flex items-center gap-1 rounded-md px-2 py-1.5 text-[11px] font-semibold text-muted-foreground hover:bg-muted hover:text-foreground"
+        className="flex h-8 items-center gap-1.5 rounded-md px-1.5 text-[12px] font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
         title={backLabel}
       >
         <ArrowLeft className="h-4 w-4" />
-        <span className="hidden sm:inline">{backLabel}</span>
+        <span className="hidden lg:inline">{backLabel}</span>
       </button>
+
+      <span className="mx-0.5 hidden h-5 w-px bg-border sm:block" />
+      <span className="hidden sm:block">
+        <LogoMark size={24} />
+      </span>
 
       <input
         value={title}
         onChange={(e) => onTitleChange(e.target.value)}
-        className="min-w-0 max-w-[220px] flex-shrink rounded-md border border-transparent bg-transparent px-2 py-1 text-sm font-bold tracking-tight outline-none transition-colors hover:border-border focus:border-primary focus:bg-background"
+        className="ml-1 min-w-0 max-w-[220px] flex-shrink rounded-md border border-transparent bg-transparent px-2 py-1 text-[13px] font-semibold tracking-tight text-foreground outline-none transition-colors hover:border-border hover:bg-background focus:border-primary focus:bg-background"
         aria-label="Nom du projet"
       />
 
-      <span className="hidden items-center gap-1 text-[10px] text-muted-foreground sm:flex">
-        {saveState === "saving" ? (
-          <>
-            <Loader2 className="h-3 w-3 animate-spin" /> Enregistrement…
-          </>
-        ) : saveState === "saved" ? (
-          <>
-            <Check className="h-3 w-3 text-emerald-600" /> Enregistré
-          </>
-        ) : saveState === "error" ? (
-          <span className="text-destructive">Non enregistré</span>
-        ) : (
-          <>Modifications locales</>
-        )}
-      </span>
+      <SaveState state={saveState} />
 
       {localMode ? (
         <>
-          <span className="hidden rounded-full bg-amber-500/15 px-2 py-0.5 text-[10px] font-semibold text-amber-700 dark:text-amber-400 sm:inline">
-            Mode démo
+          <span className="hidden rounded-full bg-warning/15 px-2 py-0.5 text-[10.5px] font-semibold text-warning sm:inline">
+            Démo
           </span>
           {onSignup ? (
             <button
               type="button"
               onClick={onSignup}
-              className="rounded-full border border-primary/40 px-2.5 py-1 text-[10px] font-bold text-primary hover:bg-primary/10"
+              className="hidden rounded-md border border-primary/35 px-2 py-1 text-[10.5px] font-semibold text-primary transition-colors hover:bg-primary/10 sm:block"
             >
               Créer un compte
             </button>
@@ -127,39 +152,49 @@ export default function EditorHeader({
         </>
       ) : null}
 
-      <div className="mx-1 h-5 w-px bg-border" />
+      <span className="mx-1 hidden h-5 w-px bg-border sm:block" />
 
-      <IconButton icon={Undo2} label="Annuler (Ctrl+Z)" onClick={onUndo} disabled={!canUndo} />
-      <IconButton icon={Redo2} label="Rétablir (Ctrl+Y)" onClick={onRedo} disabled={!canRedo} />
+      <div className="hidden items-center gap-0.5 sm:flex">
+        <IconButton icon={Undo2} label="Annuler (Ctrl+Z)" onClick={onUndo} disabled={!canUndo} />
+        <IconButton icon={Redo2} label="Rétablir (Ctrl+Y)" onClick={onRedo} disabled={!canRedo} />
+      </div>
 
-      <div className="mx-1 h-5 w-px bg-border" />
+      <span className="mx-1 hidden h-5 w-px bg-border lg:block" />
 
-      <IconButton icon={ZoomOut} label="Dézoomer" onClick={onZoomOut} />
-      <span className="w-10 text-center text-[10px] font-semibold text-muted-foreground">{Math.round(zoom)} %</span>
-      <IconButton icon={ZoomIn} label="Zoomer" onClick={onZoomIn} />
-      <IconButton icon={Maximize2} label="Ajuster à l'écran" onClick={onFit} />
-      <IconButton icon={Grid3x3} label="Afficher la grille" onClick={onToggleGrid} active={grid} />
-      <IconButton icon={Magnet} label="Repères d'alignement" onClick={onToggleSnap} active={snap} />
+      <div className="hidden items-center gap-0.5 md:flex">
+        <IconButton icon={ZoomOut} label="Dézoomer" onClick={onZoomOut} />
+        <span className="w-9 select-none text-center text-[10.5px] font-semibold tabular-nums text-muted-foreground">
+          {Math.round(zoom)}%
+        </span>
+        <IconButton icon={ZoomIn} label="Zoomer" onClick={onZoomIn} />
+        <IconButton icon={Maximize2} label="Ajuster à l'écran" onClick={onFit} />
+        <span className="mx-1 h-5 w-px bg-border" />
+        <IconButton icon={Grid3x3} label="Afficher la grille" onClick={onToggleGrid} active={grid} accent />
+        <IconButton icon={Magnet} label="Repères d'alignement" onClick={onToggleSnap} active={snap} accent />
+      </div>
 
-      <div className="ml-auto flex items-center gap-1">
-        <IconButton icon={PanelLeft} label="Afficher/masquer les outils" onClick={onToggleLeft} active={leftOpen} />
-        <IconButton icon={PanelRight} label="Afficher/masquer les propriétés" onClick={onToggleRight} active={rightOpen} />
-        <IconButton icon={PanelBottom} label="Afficher/masquer les pages" onClick={onToggleBottom} active={bottomOpen} />
+      <div className="ml-auto flex items-center gap-0.5">
+        <div className="hidden items-center gap-0.5 rounded-md border border-border p-0.5 md:flex">
+          <IconButton icon={PanelLeft} label="Outils" onClick={onToggleLeft} active={leftOpen} className="h-6 w-6" />
+          <IconButton icon={PanelRight} label="Propriétés" onClick={onToggleRight} active={rightOpen} className="h-6 w-6" />
+          <IconButton icon={PanelBottom} label="Pages et étapes" onClick={onToggleBottom} active={bottomOpen} className="h-6 w-6" />
+        </div>
 
         <div className="relative">
           <button
             type="button"
             onClick={() => setExportOpen((v) => !v)}
-            className="flex items-center gap-1 rounded-md px-2 py-1.5 text-[11px] font-semibold text-foreground/75 hover:bg-muted hover:text-foreground"
+            className="flex h-8 items-center gap-1.5 rounded-md px-2 text-[12px] font-medium text-foreground/80 transition-colors hover:bg-muted hover:text-foreground"
             title="Exporter"
           >
             <Download className="h-4 w-4" />
             <span className="hidden md:inline">Exporter</span>
+            <ChevronDown className="hidden h-3 w-3 opacity-60 md:inline" />
           </button>
           {exportOpen ? (
             <>
               <div className="fixed inset-0 z-10" onClick={() => setExportOpen(false)} />
-              <div className="absolute right-0 top-full z-20 mt-1 w-64 rounded-lg border border-border bg-popover p-1.5 shadow-xl">
+              <div className="animate-ui-pop absolute right-0 top-full z-20 mt-1 w-64 rounded-lg border border-border bg-popover p-1 shadow-pop">
                 {[
                   ["png", "Image PNG", "Idéal pour un ENT ou un diaporama"],
                   ["jpeg", "Image JPEG", "Fichier plus léger"],
@@ -174,13 +209,13 @@ export default function EditorHeader({
                       onExport(value);
                       setExportOpen(false);
                     }}
-                    className="block w-full rounded px-2 py-1.5 text-left hover:bg-muted"
+                    className="block w-full rounded px-2 py-1.5 text-left transition-colors hover:bg-muted"
                   >
-                    <span className="block text-[11px] font-semibold text-foreground">{label}</span>
-                    <span className="block text-[10px] text-muted-foreground">{hint}</span>
+                    <span className="block text-[11.5px] font-semibold text-foreground">{label}</span>
+                    <span className="block text-[10.5px] text-muted-foreground">{hint}</span>
                   </button>
                 ))}
-                <p className="mt-1 border-t border-border px-2 py-1.5 text-[9px] leading-snug text-muted-foreground">
+                <p className="mt-1 border-t border-border px-2 py-1.5 text-[9.5px] leading-snug text-muted-foreground">
                   Les images et PDF sont statiques : les boutons et animations ne sont pas conservés. Le fichier
                   projet et le partage interactif les conservent.
                 </p>
@@ -190,7 +225,7 @@ export default function EditorHeader({
                     fileRef.current?.click();
                     setExportOpen(false);
                   }}
-                  className="mt-0.5 flex w-full items-center gap-1.5 rounded px-2 py-1.5 text-left text-[11px] font-semibold text-foreground hover:bg-muted"
+                  className="mt-0.5 flex w-full items-center gap-1.5 rounded px-2 py-1.5 text-left text-[11.5px] font-semibold text-foreground transition-colors hover:bg-muted"
                 >
                   <Upload className="h-3.5 w-3.5" /> Importer un projet
                 </button>
@@ -216,10 +251,9 @@ export default function EditorHeader({
         <button
           type="button"
           onClick={onPresent}
-          className="ml-1 flex items-center gap-1.5 rounded-md bg-primary px-3 py-1.5 text-[11px] font-bold text-primary-foreground shadow-sm transition-opacity hover:opacity-90"
+          className="ml-1 flex h-8 items-center gap-1.5 rounded-md bg-primary px-3 text-[12px] font-semibold text-primary-foreground shadow-sm transition-colors hover:bg-primary/90"
         >
-          <Play className="h-3.5 w-3.5" />
-          Présenter
+          <Play className="h-3.5 w-3.5" /> Présenter
         </button>
       </div>
     </header>

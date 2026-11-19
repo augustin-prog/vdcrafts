@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { X, ArrowRight, Loader2 } from "lucide-react";
+import { X, ArrowRight, Loader2, Check } from "lucide-react";
 import { toast } from "sonner";
 import { base44 } from "@/api/base44Client";
 import { TEMPLATES, templateById } from "@/lib/editor/templates";
@@ -7,6 +7,9 @@ import { PAGE_PRESETS } from "@/lib/editor/constants";
 import { Segmented } from "@/components/editor/controls";
 
 const CATEGORIES = ["Tous", "Essentiel", "Cartes", "Croquis", "Schémas", "Interactif"];
+
+const inputClass =
+  "h-9 w-full rounded-md border border-border bg-background px-2.5 text-[12px] text-foreground outline-none transition-colors focus:border-primary focus:ring-2 focus:ring-primary/15";
 
 export default function NewProjectDialog({ open, onClose, onCreated }) {
   const [category, setCategory] = useState("Tous");
@@ -60,22 +63,29 @@ export default function NewProjectDialog({ open, onClose, onCreated }) {
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/45 p-4" onClick={onClose}>
+    <div className="animate-ui-fade fixed inset-0 z-50 flex items-center justify-center bg-foreground/45 p-3 backdrop-blur-sm sm:p-4" onClick={onClose}>
       <div
-        className="flex max-h-[92vh] w-full max-w-4xl flex-col overflow-hidden rounded-2xl border border-border bg-card shadow-2xl"
+        className="animate-ui-pop flex max-h-[92vh] w-full max-w-4xl flex-col overflow-hidden rounded-xl border border-border bg-card shadow-float"
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="flex items-center justify-between border-b border-border px-5 py-3">
+        <div className="flex items-center justify-between gap-4 border-b border-border px-4 py-3">
           <div>
-            <h2 className="text-base font-extrabold tracking-tight">Créer un support</h2>
-            <p className="text-[11px] text-muted-foreground">Partez d'une page blanche ou d'un modèle entièrement modifiable.</p>
+            <h2 className="text-[14px] font-bold tracking-tight text-foreground">Créer un support</h2>
+            <p className="text-[11.5px] text-muted-foreground">
+              Partez d'une page blanche ou d'un modèle entièrement modifiable.
+            </p>
           </div>
-          <button type="button" onClick={onClose} className="rounded-md p-1.5 hover:bg-muted">
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="Fermer"
+            className="rounded-md p-1.5 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+          >
             <X className="h-4 w-4" />
           </button>
         </div>
 
-        <div className="grid min-h-0 flex-1 gap-0 overflow-hidden md:grid-cols-[1.3fr_1fr]">
+        <div className="grid min-h-0 flex-1 overflow-hidden md:grid-cols-[1.35fr_1fr]">
           <div className="thin-scrollbar min-h-0 overflow-y-auto border-b border-border p-4 md:border-b-0 md:border-r">
             <div className="mb-3 flex flex-wrap gap-1">
               {CATEGORIES.map((c) => (
@@ -83,8 +93,10 @@ export default function NewProjectDialog({ open, onClose, onCreated }) {
                   key={c}
                   type="button"
                   onClick={() => setCategory(c)}
-                  className={`rounded-full px-2.5 py-1 text-[10px] font-semibold transition-colors ${
-                    category === c ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground hover:text-foreground"
+                  className={`rounded-md px-2.5 py-1 text-[11px] font-semibold transition-colors ${
+                    category === c
+                      ? "bg-brand text-brand-foreground"
+                      : "bg-muted text-muted-foreground hover:text-foreground"
                   }`}
                 >
                   {c}
@@ -92,29 +104,36 @@ export default function NewProjectDialog({ open, onClose, onCreated }) {
               ))}
             </div>
             <div className="grid gap-2 sm:grid-cols-2">
-              {filtered.map((t) => (
-                <button
-                  key={t.id}
-                  type="button"
-                  onClick={() => setTemplateId(t.id)}
-                  className={`rounded-xl border p-2.5 text-left transition-colors ${
-                    templateId === t.id ? "border-primary bg-primary/5" : "border-border hover:bg-muted"
-                  }`}
-                >
-                  <div className="mb-1.5 flex items-center gap-1.5">
-                    <span className="h-2 w-2 rounded-full" style={{ background: t.cover }} />
-                    <span className="text-[11px] font-bold">{t.title}</span>
-                  </div>
-                  <p className="text-[10px] leading-snug text-muted-foreground">{t.description}</p>
-                  <span className="mt-1.5 inline-block rounded bg-muted px-1.5 py-0.5 text-[9px] font-semibold text-muted-foreground">
-                    {t.category}
-                  </span>
-                </button>
-              ))}
+              {filtered.map((t) => {
+                const active = templateId === t.id;
+                return (
+                  <button
+                    key={t.id}
+                    type="button"
+                    onClick={() => setTemplateId(t.id)}
+                    className={`group relative overflow-hidden rounded-lg border p-2.5 text-left transition-all ${
+                      active
+                        ? "border-primary bg-accent shadow-card"
+                        : "border-border bg-background hover:border-primary/30 hover:bg-muted/50"
+                    }`}
+                  >
+                    <div className="mb-2 h-1.5 w-full rounded-full" style={{ background: t.cover, opacity: active ? 1 : 0.6 }} />
+                    <div className="flex items-center gap-1.5">
+                      <span className="text-[12px] font-bold text-foreground">{t.title}</span>
+                      {active ? <Check className="h-3 w-3 text-primary" strokeWidth={3} /> : null}
+                    </div>
+                    <p className="mt-1 text-[11px] leading-snug text-muted-foreground">{t.description}</p>
+                    <span className="mt-2 inline-block rounded bg-card px-1.5 py-0.5 text-[9px] font-semibold uppercase tracking-wide text-muted-foreground ring-1 ring-border">
+                      {t.category}
+                    </span>
+                  </button>
+                );
+              })}
             </div>
           </div>
 
           <div className="thin-scrollbar min-h-0 overflow-y-auto p-4">
+            <p className="mb-2 text-[10px] font-bold uppercase tracking-[0.12em] text-muted-foreground">Informations</p>
             <div className="space-y-2.5">
               <div>
                 <label className="mb-1 block text-[11px] font-medium text-muted-foreground">Nom du support</label>
@@ -122,7 +141,7 @@ export default function NewProjectDialog({ open, onClose, onCreated }) {
                   value={form.title}
                   onChange={(e) => setForm({ ...form, title: e.target.value })}
                   placeholder={template.title}
-                  className="w-full rounded-md border border-border bg-background px-2.5 py-2 text-xs outline-none focus:border-primary"
+                  className={inputClass}
                 />
               </div>
               <div className="grid grid-cols-2 gap-2">
@@ -132,7 +151,7 @@ export default function NewProjectDialog({ open, onClose, onCreated }) {
                     value={form.subject}
                     onChange={(e) => setForm({ ...form, subject: e.target.value })}
                     placeholder="Géographie"
-                    className="w-full rounded-md border border-border bg-background px-2.5 py-2 text-xs outline-none focus:border-primary"
+                    className={inputClass}
                   />
                 </div>
                 <div>
@@ -141,7 +160,7 @@ export default function NewProjectDialog({ open, onClose, onCreated }) {
                     value={form.level}
                     onChange={(e) => setForm({ ...form, level: e.target.value })}
                     placeholder="5e"
-                    className="w-full rounded-md border border-border bg-background px-2.5 py-2 text-xs outline-none focus:border-primary"
+                    className={inputClass}
                   />
                 </div>
               </div>
@@ -152,7 +171,7 @@ export default function NewProjectDialog({ open, onClose, onCreated }) {
                     value={form.chapter}
                     onChange={(e) => setForm({ ...form, chapter: e.target.value })}
                     placeholder="Thème 1"
-                    className="w-full rounded-md border border-border bg-background px-2.5 py-2 text-xs outline-none focus:border-primary"
+                    className={inputClass}
                   />
                 </div>
                 <div>
@@ -161,16 +180,17 @@ export default function NewProjectDialog({ open, onClose, onCreated }) {
                     value={form.folder}
                     onChange={(e) => setForm({ ...form, folder: e.target.value })}
                     placeholder="Mon dossier"
-                    className="w-full rounded-md border border-border bg-background px-2.5 py-2 text-xs outline-none focus:border-primary"
+                    className={inputClass}
                   />
                 </div>
               </div>
-              <div>
-                <label className="mb-1 block text-[11px] font-medium text-muted-foreground">Format</label>
+
+              <div className="pt-1">
+                <p className="mb-2 text-[10px] font-bold uppercase tracking-[0.12em] text-muted-foreground">Format de page</p>
                 <select
                   value={form.preset}
                   onChange={(e) => setForm({ ...form, preset: e.target.value })}
-                  className="w-full rounded-md border border-border bg-background px-2.5 py-2 text-xs outline-none focus:border-primary"
+                  className={inputClass}
                 >
                   {PAGE_PRESETS.map((p) => (
                     <option key={p.id} value={p.id}>
@@ -178,30 +198,38 @@ export default function NewProjectDialog({ open, onClose, onCreated }) {
                     </option>
                   ))}
                 </select>
+                <div className="mt-2">
+                  <Segmented
+                    value={form.orientation}
+                    onChange={(v) => setForm({ ...form, orientation: v })}
+                    options={[
+                      { value: "landscape", label: "Paysage" },
+                      { value: "portrait", label: "Portrait" },
+                    ]}
+                  />
+                </div>
               </div>
-              <Segmented
-                value={form.orientation}
-                onChange={(v) => setForm({ ...form, orientation: v })}
-                options={[
-                  { value: "landscape", label: "Paysage" },
-                  { value: "portrait", label: "Portrait" },
-                ]}
-              />
             </div>
           </div>
         </div>
 
-        <div className="flex items-center justify-between gap-3 border-t border-border px-5 py-3">
-          <p className="text-[10px] text-muted-foreground">Modèle : {template.title}</p>
-          <div className="flex gap-2">
-            <button type="button" onClick={onClose} className="rounded-lg border border-border px-3 py-2 text-xs font-semibold hover:bg-muted">
+        <div className="flex items-center justify-between gap-3 border-t border-border px-4 py-3">
+          <p className="truncate text-[11px] text-muted-foreground">
+            Modèle : <span className="font-semibold text-foreground">{template.title}</span>
+          </p>
+          <div className="flex shrink-0 gap-2">
+            <button
+              type="button"
+              onClick={onClose}
+              className="h-9 rounded-md border border-border px-3 text-[12px] font-semibold transition-colors hover:bg-muted"
+            >
               Annuler
             </button>
             <button
               type="button"
               onClick={create}
               disabled={busy}
-              className="flex items-center gap-1.5 rounded-lg bg-primary px-4 py-2 text-xs font-bold text-primary-foreground disabled:opacity-60"
+              className="flex h-9 items-center gap-1.5 rounded-md bg-primary px-3.5 text-[12px] font-semibold text-primary-foreground transition-colors hover:bg-primary/90 disabled:opacity-60"
             >
               {busy ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : null}
               Créer et ouvrir

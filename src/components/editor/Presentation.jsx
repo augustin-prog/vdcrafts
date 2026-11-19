@@ -34,12 +34,31 @@ export default function Presentation({ doc, title, onExit, onSaveChanges }) {
   const [animationTick, setAnimationTick] = useState(0);
   const [animating, setAnimating] = useState(null);
   const [showLayers, setShowLayers] = useState(false);
+  const [chrome, setChrome] = useState(true);
 
   const wrapRef = useRef(null);
   const svgRef = useRef(null);
   const dragRef = useRef(null);
   const runtimeRef = useRef(runtime);
   runtimeRef.current = runtime;
+
+  // Les commandes s'effacent quand la souris ne bouge plus, et reviennent au moindre mouvement.
+  useEffect(() => {
+    let timer;
+    const wake = () => {
+      setChrome(true);
+      clearTimeout(timer);
+      timer = setTimeout(() => setChrome(false), 3000);
+    };
+    window.addEventListener("pointermove", wake);
+    window.addEventListener("keydown", wake);
+    wake();
+    return () => {
+      clearTimeout(timer);
+      window.removeEventListener("pointermove", wake);
+      window.removeEventListener("keydown", wake);
+    };
+  }, []);
 
   const page = doc.pages[Math.min(pageIndex, doc.pages.length - 1)];
   const steps = page.steps || [];
@@ -314,26 +333,37 @@ export default function Presentation({ doc, title, onExit, onSaveChanges }) {
   };
 
   return (
-    <div ref={wrapRef} className="fixed inset-0 z-50 flex flex-col bg-[#0a1220]">
-      <div className="flex items-center gap-3 px-4 py-2 text-white/80">
-        <span className="text-[11px] font-bold uppercase tracking-[0.14em] text-white/40">Présentation</span>
-        <span className="text-xs font-semibold">{title}</span>
-        <span className="ml-auto text-[11px] text-white/50">
+    <div ref={wrapRef} className="fixed inset-0 z-50 flex flex-col bg-[#0B1220]">
+      <div
+        className={cn(
+          "absolute inset-x-0 top-0 z-30 flex items-center gap-3 px-4 py-2.5 text-white/80 transition-opacity duration-200",
+          chrome ? "opacity-100" : "pointer-events-none opacity-0",
+        )}
+        style={{ background: "linear-gradient(to bottom, rgba(11,18,32,0.94), rgba(11,18,32,0))" }}
+      >
+        <span className="text-[10px] font-bold uppercase tracking-[0.16em] text-white/35">Présentation</span>
+        <span className="truncate text-[12.5px] font-semibold text-white/90">{title}</span>
+        <span className="ml-auto text-[11px] tabular-nums text-white/45">
           {page.name} · étape {stepIndex + 1}/{steps.length + 1}
         </span>
         {dirty ? (
           <button
             type="button"
             onClick={saveChanges}
-            className="flex items-center gap-1.5 rounded-md bg-emerald-500/90 px-2.5 py-1 text-[10px] font-bold text-white"
+            className="flex items-center gap-1.5 rounded-md bg-success px-2.5 py-1 text-[10.5px] font-bold text-success-foreground transition-opacity hover:opacity-90"
             title="Enregistrer les modifications de la séance dans le projet"
           >
-            <Save className="h-3 w-3" /> Enregistrer les modifications
+            <Save className="h-3 w-3" /> Enregistrer
           </button>
         ) : (
-          <span className="text-[10px] text-white/40">Modifications temporaires</span>
+          <span className="hidden text-[10px] text-white/35 sm:inline">Modifications temporaires</span>
         )}
-        <button type="button" onClick={onExit} className="rounded-md p-1.5 hover:bg-white/10" title="Quitter (Échap)">
+        <button
+          type="button"
+          onClick={onExit}
+          className="rounded-md p-1.5 text-white/70 transition-colors hover:bg-white/10 hover:text-white"
+          title="Quitter (Échap)"
+        >
           <X className="h-4 w-4" />
         </button>
       </div>
@@ -348,7 +378,7 @@ export default function Presentation({ doc, title, onExit, onSaveChanges }) {
             onPointerDown={backgroundDown}
             style={{ cursor: tool === "draw" ? "crosshair" : "default" }}
           >
-            <rect x={-4000} y={-4000} width={12000} height={12000} fill="#0a1220" />
+            <rect x={-4000} y={-4000} width={12000} height={12000} fill="#0B1220" />
             <rect
               x={0}
               y={0}
@@ -448,12 +478,20 @@ export default function Presentation({ doc, title, onExit, onSaveChanges }) {
           <button
             type="button"
             onClick={() => setShowToolbar(true)}
-            className="absolute bottom-3 left-1/2 -translate-x-1/2 rounded-full bg-white/10 px-3 py-1.5 text-[10px] font-semibold text-white/70 backdrop-blur hover:bg-white/20"
+            className={cn(
+              "absolute bottom-4 left-1/2 -translate-x-1/2 rounded-full border border-white/10 bg-white/10 px-3.5 py-1.5 text-[11px] font-semibold text-white/75 backdrop-blur transition-opacity hover:bg-white/20",
+              chrome ? "opacity-100" : "pointer-events-none opacity-0",
+            )}
           >
             Afficher la barre d'outils
           </button>
         ) : (
-          <div className="absolute bottom-3 left-1/2 flex -translate-x-1/2 items-center gap-1 rounded-full border border-white/10 bg-[#101b2e]/95 px-2 py-1.5 shadow-2xl backdrop-blur">
+          <div
+            className={cn(
+              "absolute bottom-4 left-1/2 flex -translate-x-1/2 items-center gap-0.5 rounded-xl border border-white/10 bg-[#111C2E]/95 px-2 py-1.5 shadow-float backdrop-blur transition-opacity duration-200",
+              chrome ? "opacity-100" : "pointer-events-none opacity-0",
+            )}
+          >
             <button
               type="button"
               onClick={() => setStepIndex(Math.max(0, stepIndex - 1))}
