@@ -8,7 +8,7 @@ import Logo from "@/components/brand/Logo";
 import { useAuth } from "@/lib/AuthContext";
 
 export const Route = createFileRoute("/_authed/profile")({
-  head: () => ({ meta: [{ title: "Mon profil — EduCroquis" }] }),
+  head: () => ({ meta: [{ title: "Mon profil — Velysim" }] }),
   component: ProfilePage,
 });
 

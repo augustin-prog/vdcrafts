@@ -1,4 +1,4 @@
-export const APP_NAME = "EduCroquis";
+export const APP_NAME = "Velysim";
 
 export const PAGE_PRESETS = [
   { id: "wide", label: "Écran 16:9", width: 1280, height: 720 },

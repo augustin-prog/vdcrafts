@@ -12,7 +12,7 @@ export function downloadBlob(blob, filename) {
 }
 
 export function slugify(value) {
-  return (value || "educroquis")
+  return (value || "velysim")
     .normalize("NFD")
     .replace(/[\u0300-\u036f]/g, "")
     .replace(/[^a-zA-Z0-9]+/g, "-")
@@ -78,7 +78,7 @@ export function exportSVG(svgEl, width, height, filename) {
 
 export function exportProject(project, doc) {
   const payload = {
-    format: "educroquis-project",
+    format: "velysim-project",
     version: 1,
     exported_at: new Date().toISOString(),
     title: project?.title || "Projet",
@@ -88,7 +88,7 @@ export function exportProject(project, doc) {
   };
   downloadBlob(
     new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" }),
-    `${slugify(project?.title)}.educroquis.json`,
+    `${slugify(project?.title)}.velysim.json`,
   );
 }
 

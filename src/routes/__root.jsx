@@ -13,13 +13,13 @@ export const Route = createRootRoute({
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
-      { title: "EduCroquis — Créez vos cartes et schémas interactifs" },
+      { title: "Velysim — Imaginez. Créez. Donnez vie." },
       {
         name: "description",
         content:
-          "EduCroquis : éditeur pédagogique pour créer des cartes, croquis, schémas et supports interactifs, puis les présenter en classe.",
+          "Velysim : éditeur pédagogique pour créer des cartes, croquis, schémas et supports interactifs, puis les présenter en classe.",
       },
-      { name: "theme-color", content: "#1E3A5F" },
+      { name: "theme-color", content: "#121C36" },
     ],
     links: [
       { rel: "preconnect", href: "https://fonts.googleapis.com" },
