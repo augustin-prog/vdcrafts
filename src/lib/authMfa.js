@@ -1,4 +1,5 @@
 import { base44 } from "@/api/base44Client";
+import { authErrorText } from "@/lib/authErrors";
 import { getAppParams } from "@/lib/app-params";
 
 const appId = () => getAppParams().appId;
@@ -15,8 +16,12 @@ async function post(suffix, body, token) {
     headers: { "Content-Type": "application/json", ...(token ? { Authorization: `Bearer ${token}` } : {}) },
     body: JSON.stringify(body),
   });
-  const result = await response.json();
-  if (!response.ok) throw new Error(result.error?.message || result.detail || "Unable to sign in");
+  const result = await response.json().catch(() => null);
+  if (!response.ok) {
+    const error = new Error(authErrorText(result, "Connexion impossible. Réessayez."));
+    error.status = response.status;
+    throw error;
+  }
   return result;
 }
 
