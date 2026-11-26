@@ -35,6 +35,21 @@ export default function SiteFooter() {
                 Créer un compte
               </Link>
             </li>
+            <li>
+              <Link to="/guide" className="text-foreground/80 hover:text-foreground">
+                Guide de création
+              </Link>
+            </li>
+            <li>
+              <Link to="/a-propos" className="text-foreground/80 hover:text-foreground">
+                À propos
+              </Link>
+            </li>
+            <li>
+              <Link to="/contact" className="text-foreground/80 hover:text-foreground">
+                Contact
+              </Link>
+            </li>
           </ul>
         </div>
         <div>

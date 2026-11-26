@@ -27,3 +27,12 @@ export const getSharedProject = createServerFn({ method: "POST" })
       cover_color: project.cover_color || "#1d4ed8",
     };
   });
+
+/**
+ * Public list of the pedagogical resources shown on the /guide page.
+ * Read access is open on the entity, so the anonymous server client is enough.
+ */
+export const listRessources = createServerFn({ method: "GET" }).handler(async ({ context }) => {
+  const page = await context.getBase44().entities.Ressource.list({ sort: "order", limit: 12 });
+  return Array.isArray(page) ? page : page?.items || [];
+});

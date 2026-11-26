@@ -6,11 +6,17 @@ import Logo from "@/components/brand/Logo";
 import { useAuth } from "@/lib/AuthContext";
 
 const links = [
-  { href: "#creation", label: "Créer" },
-  { href: "#fonctionnalites", label: "Fonctionnalités" },
-  { href: "#cartes", label: "Fonds de cartes" },
-  { href: "#interactions", label: "Interactions" },
-  { href: "#classe", label: "En classe" },
+  { href: "/#creation", label: "Créer" },
+  { href: "/#fonctionnalites", label: "Fonctionnalités" },
+  { href: "/#cartes", label: "Fonds de cartes" },
+  { href: "/#interactions", label: "Interactions" },
+  { href: "/#classe", label: "En classe" },
+];
+
+const pageLinks = [
+  { to: "/guide", label: "Guide" },
+  { to: "/a-propos", label: "À propos" },
+  { to: "/contact", label: "Contact" },
 ];
 
 export default function SiteHeader() {
@@ -34,6 +40,12 @@ export default function SiteHeader() {
               {l.label}
             </a>
           ))}
+          <Link
+            to="/a-propos"
+            className="rounded-md px-2.5 py-1.5 text-[13px] font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+          >
+            À propos
+          </Link>
         </nav>
 
         <div className="ml-auto flex items-center gap-1.5">
@@ -87,6 +99,16 @@ export default function SiteHeader() {
             >
               {l.label}
             </a>
+          ))}
+          {pageLinks.map((l) => (
+            <Link
+              key={l.to}
+              to={l.to}
+              onClick={() => setOpen(false)}
+              className="block rounded-md px-2 py-2 text-sm font-medium text-muted-foreground hover:bg-muted hover:text-foreground"
+            >
+              {l.label}
+            </Link>
           ))}
           <Link to="/demo" className="block rounded-md px-2 py-2 text-sm font-semibold text-primary">
             Essayer sans compte
