@@ -3,6 +3,7 @@ import { ThemeProvider } from "next-themes";
 import { DefaultCatchBoundary } from "@/components/DefaultCatchBoundary";
 import { NotFound } from "@/components/NotFound";
 import { Toaster } from "@/components/ui/sonner";
+import AssistantWidget from "@/components/assistant/AssistantWidget";
 import { AuthProvider } from "@/lib/AuthContext";
 import { Base44Scripts } from "base44:document";
 import appCss from "@/index.css?url";
@@ -40,6 +41,7 @@ function RootComponent() {
     <ThemeProvider attribute="class" defaultTheme="light" enableSystem={false} disableTransitionOnChange>
       <AuthProvider>
         <Outlet />
+        <AssistantWidget />
         <Toaster />
       </AuthProvider>
     </ThemeProvider>
