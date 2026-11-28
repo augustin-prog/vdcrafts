@@ -6,13 +6,34 @@ function setOverride(runtime, id, patch) {
   runtime.overrides[id] = { ...(runtime.overrides[id] || {}), ...patch };
 }
 
+/** Valeurs courantes d'un élément : ce qu'une interaction précédente a déjà modifié prime sur la base. */
+function currentValues(runtime, page, id) {
+  const base = (page.elements || []).find((e) => e.id === id);
+  const o = runtime.overrides[id] || {};
+  const pick = (key, fallback) => (o[key] === undefined ? base?.[key] ?? fallback : o[key]);
+  return {
+    x: Number(pick("x", 0)),
+    y: Number(pick("y", 0)),
+    w: Number(pick("w", 0)),
+    h: Number(pick("h", 0)),
+    rotation: Number(pick("rotation", 0)),
+    visible: o.visible === undefined ? base?.visible !== false : o.visible,
+  };
+}
+
+function positiveFactor(value) {
+  const n = Number(value);
+  return Number.isFinite(n) && n > 0 ? n : 1;
+}
+
 export function runActions(runtime, actions, page) {
   const next = {
     ...runtime,
     overrides: { ...runtime.overrides },
     layerHidden: { ...runtime.layerHidden },
     extra: [...runtime.extra],
-    popup: runtime.popup,
+    // remis à zéro à chaque lot : une fenêtre fermée ne se rouvre pas au clic suivant
+    popup: null,
   };
   let nav = null;
 
@@ -27,47 +48,52 @@ export function runActions(runtime, actions, page) {
         break;
       case "toggle":
         ids.forEach((id) => {
-          const base = page.elements.find((e) => e.id === id);
-          const current = next.overrides[id]?.visible;
-          const visible = current === undefined ? base?.visible !== false : current;
-          setOverride(next, id, { visible: !visible });
+          const current = currentValues(next, page, id);
+          setOverride(next, id, { visible: !current.visible });
         });
         break;
-      case "toggleLayer":
-        if (action.layerId) next.layerHidden[action.layerId] = !next.layerHidden[action.layerId];
+      case "toggleLayer": {
+        if (!action.layerId) break;
+        const layer = (page.layers || []).find((l) => l.id === action.layerId);
+        const hidden = next.layerHidden[action.layerId] ?? (layer ? layer.visible === false : false);
+        next.layerHidden[action.layerId] = !hidden;
         break;
+      }
       case "setColor":
         ids.forEach((id) => setOverride(next, id, { fill: action.value }));
         break;
       case "setOpacity":
-        ids.forEach((id) => setOverride(next, id, { opacity: Number(action.value) }));
+        ids.forEach((id) => {
+          const value = Number(action.value);
+          setOverride(next, id, { opacity: Math.max(0, Math.min(1, Number.isFinite(value) ? value : 1)) });
+        });
         break;
       case "move":
         ids.forEach((id) => {
-          const target = page.elements.find((e) => e.id === id);
+          const current = currentValues(next, page, id);
           setOverride(next, id, {
-            x: target ? target.x + Number(action.value?.x || 0) : Number(action.value?.x || 0),
-            y: target ? target.y + Number(action.value?.y || 0) : Number(action.value?.y || 0),
+            x: current.x + Number(action.value?.x || 0),
+            y: current.y + Number(action.value?.y || 0),
           });
         });
         break;
       case "rotate":
         ids.forEach((id) => {
-          const target = page.elements.find((e) => e.id === id);
-          setOverride(next, id, { rotation: (target?.rotation || 0) + Number(action.value || 0) });
+          const current = currentValues(next, page, id);
+          setOverride(next, id, { rotation: current.rotation + Number(action.value || 0) });
         });
         break;
       case "setSize":
         ids.forEach((id) => {
-          const target = page.elements.find((e) => e.id === id);
+          const current = currentValues(next, page, id);
           setOverride(next, id, {
-            w: target ? target.w * Number(action.value?.x || 1) : Number(action.value?.x || 1),
-            h: target ? target.h * Number(action.value?.y || 1) : Number(action.value?.y || 1),
+            w: Math.max(1, current.w * positiveFactor(action.value?.x ?? 1)),
+            h: Math.max(1, current.h * positiveFactor(action.value?.y ?? 1)),
           });
         });
         break;
       case "popup": {
-        const el = page.elements.find((e) => e.id === action.target);
+        const el = (page.elements || []).find((e) => e.id === action.target);
         next.popup = {
           title: el?.popup?.title || el?.text || el?.name || "Information",
           text: el?.popup?.text || "",
@@ -124,6 +150,15 @@ export function resolveRuntimeElements(page, runtime) {
   return page.elements.map((el) => {
     const o = runtime.overrides[el.id];
     if (!o) return el;
+    const style =
+      o.fill === undefined
+        ? el.style
+        : {
+            ...el.style,
+            fill: o.fill,
+            // pour un texte, la « couleur » est celle des caractères
+            ...(el.type === "text" ? { textColor: o.fill } : {}),
+          };
     return {
       ...el,
       visible: o.visible === undefined ? el.visible : o.visible,
@@ -132,9 +167,9 @@ export function resolveRuntimeElements(page, runtime) {
       w: o.w === undefined ? el.w : o.w,
       h: o.h === undefined ? el.h : o.h,
       rotation: o.rotation === undefined ? el.rotation : o.rotation,
-      opacity: o.opacity === undefined ? el.opacity : o.opacity,
+      opacity: o.opacity === undefined ? el.opacity : Math.max(0, Math.min(1, o.opacity)),
       text: o.text === undefined ? el.text : o.text,
-      style: o.fill === undefined ? el.style : { ...el.style, fill: o.fill },
+      style,
     };
   });
 }

@@ -20,6 +20,47 @@ import { animationStyleFor, createRuntime, resolveRuntimeElements, runActions, r
 import ElementRenderer from "./ElementRenderer";
 import { cn } from "@/lib/utils";
 
+// Raccourcis saisis en français ou en anglais : « Entrée », « Espace », « flèche droite »…
+const KEY_ALIASES = {
+  space: "space",
+  espace: "space",
+  enter: "enter",
+  entrée: "enter",
+  entree: "enter",
+  return: "enter",
+  "↵": "enter",
+  escape: "escape",
+  échap: "escape",
+  echap: "escape",
+  esc: "escape",
+  tab: "tab",
+  tabulation: "tab",
+  backspace: "backspace",
+  retour: "backspace",
+  delete: "delete",
+  suppr: "delete",
+  supprimer: "delete",
+  arrowright: "arrowright",
+  "flèche droite": "arrowright",
+  "fleche droite": "arrowright",
+  arrowleft: "arrowleft",
+  "flèche gauche": "arrowleft",
+  "fleche gauche": "arrowleft",
+  arrowup: "arrowup",
+  "flèche haut": "arrowup",
+  "fleche haut": "arrowup",
+  arrowdown: "arrowdown",
+  "flèche bas": "arrowdown",
+  "fleche bas": "arrowdown",
+};
+
+function normalizeKey(raw) {
+  if (raw === " " || raw === "Spacebar") return "space";
+  const value = String(raw ?? "").trim().toLowerCase();
+  if (!value) return "";
+  return KEY_ALIASES[value] || value;
+}
+
 export default function Presentation({ doc, title, onExit, onSaveChanges }) {
   const [pageIndex, setPageIndex] = useState(0);
   const [stepIndex, setStepIndex] = useState(0);
@@ -41,6 +82,18 @@ export default function Presentation({ doc, title, onExit, onSaveChanges }) {
   const dragRef = useRef(null);
   const runtimeRef = useRef(runtime);
   runtimeRef.current = runtime;
+  const elementsRef = useRef([]);
+  const movedRef = useRef(false);
+  const lastPageRef = useRef(pageIndex);
+
+  // Source de vérité synchrone : deux interactions déclenchées dans le même tick
+  // (clics rapprochés, minuteurs) ne s'écrasent plus l'une l'autre.
+  const commitRuntime = useCallback((updater) => {
+    const next = typeof updater === "function" ? updater(runtimeRef.current) : updater;
+    runtimeRef.current = next;
+    setRuntime(next);
+    return next;
+  }, []);
 
   // Les commandes s'effacent quand la souris ne bouge plus, et reviennent au moindre mouvement.
   useEffect(() => {
@@ -65,7 +118,8 @@ export default function Presentation({ doc, title, onExit, onSaveChanges }) {
   const step = stepIndex > 0 ? steps[stepIndex - 1] : null;
 
   const elements = useMemo(() => resolveRuntimeElements(page, runtime), [page, runtime]);
-  const visibleLayers = page.layers.filter((l) => l.visible !== false && !runtime.layerHidden[l.id]);
+  elementsRef.current = elements;
+  const visibleLayers = page.layers.filter((l) => !(runtime.layerHidden[l.id] ?? l.visible === false));
 
   const fit = useCallback(() => {
     const el = wrapRef.current;
@@ -96,30 +150,6 @@ export default function Presentation({ doc, title, onExit, onSaveChanges }) {
     fit();
   }, [fit, pageIndex]);
 
-  // apply the step state whenever the step or page changes
-  useEffect(() => {
-    setRuntime(runtimeFromStep(step));
-    setPopup(null);
-    setAnimationTick((t) => t + 1);
-    const timers = [];
-    const currentPage = doc.pages[Math.min(pageIndex, doc.pages.length - 1)];
-    const delayed = [];
-    currentPage.elements.forEach((el) => {
-      (el.interactions || []).forEach((interaction) => {
-        if (interaction.trigger === "delay") delayed.push(interaction);
-      });
-    });
-    delayed.forEach((interaction) => {
-      timers.push(
-        setTimeout(() => {
-          const result = runActions(runtimeRef.current, interaction.actions, currentPage);
-          setRuntime(result.runtime);
-        }, interaction.delay || 1000),
-      );
-    });
-    return () => timers.forEach(clearTimeout);
-  }, [pageIndex, stepIndex, doc.pages]);
-
   const toWorld = useCallback(
     (clientX, clientY) => {
       const el = svgRef.current;
@@ -146,7 +176,7 @@ export default function Presentation({ doc, title, onExit, onSaveChanges }) {
     (nav) => {
       if (!nav) return;
       if (nav.reset) {
-        setRuntime(createRuntime());
+        commitRuntime(createRuntime());
         setStepIndex(0);
         setPopup(null);
         fit();
@@ -157,7 +187,7 @@ export default function Presentation({ doc, title, onExit, onSaveChanges }) {
       }
       if (nav.stepIndex !== undefined) setStepIndex(Math.max(0, Math.min(nav.stepIndex + 1, steps.length)));
       if (nav.zoomTo) {
-        const el = page.elements.find((e) => e.id === nav.zoomTo);
+        const el = elementsRef.current.find((e) => e.id === nav.zoomTo);
         if (el) {
           const pad = 60;
           setView({ x: el.x - pad, y: el.y - pad, w: el.w + pad * 2, h: el.h + pad * 2 });
@@ -165,8 +195,62 @@ export default function Presentation({ doc, title, onExit, onSaveChanges }) {
       }
       if (nav.animate) triggerAnimation(nav.animate);
     },
-    [doc.pages.length, steps.length, page.elements, fit, triggerAnimation],
+    [doc.pages.length, steps.length, fit, triggerAnimation],
   );
+
+  // État de départ de l'étape, puis déclencheurs « passage à une étape » et « après un délai ».
+  useEffect(() => {
+    const currentPage = doc.pages[Math.min(pageIndex, doc.pages.length - 1)];
+    const samePage = lastPageRef.current === pageIndex;
+    lastPageRef.current = pageIndex;
+
+    const base = runtimeFromStep(step);
+    // les annotations au crayon suivent les étapes d'une même page, pas les changements de page
+    base.extra = samePage ? runtimeRef.current.extra : [];
+    commitRuntime(base);
+    setPopup(null);
+    setAnimationTick((t) => t + 1);
+
+    const onStep = [];
+    const delayed = [];
+    currentPage.elements.forEach((el) => {
+      (el.interactions || []).forEach((interaction) => {
+        if (interaction.trigger === "delay") delayed.push(interaction);
+        if (interaction.trigger === "step" && stepIndex > 0) {
+          const wanted = interaction.step === undefined || interaction.step === null ? null : Number(interaction.step);
+          if (wanted === null || wanted === stepIndex - 1) onStep.push(interaction);
+        }
+      });
+    });
+
+    if (onStep.length) {
+      let current = base;
+      let nav = null;
+      onStep.forEach((interaction) => {
+        const result = runActions(current, interaction.actions, currentPage);
+        current = result.runtime;
+        nav = { ...(nav || {}), ...(result.nav || {}) };
+      });
+      commitRuntime(current);
+      if (current.popup) setPopup(current.popup);
+      // le changement d'étape est ignoré ici : deux étapes qui se renvoient l'une à l'autre boucleraient
+      if (nav) applyNav({ ...nav, stepIndex: undefined });
+    }
+
+    const timers = delayed.map((interaction) =>
+      setTimeout(
+        () => {
+          const result = runActions(runtimeRef.current, interaction.actions, currentPage);
+          commitRuntime(result.runtime);
+          if (result.runtime.popup) setPopup(result.runtime.popup);
+          if (result.nav) applyNav(result.nav);
+        },
+        Math.max(0, Number(interaction.delay ?? 1000)),
+      ),
+    );
+
+    return () => timers.forEach(clearTimeout);
+  }, [pageIndex, stepIndex, doc.pages, step, applyNav, commitRuntime]);
 
   const fire = useCallback(
     (interactions, trigger) => {
@@ -179,22 +263,30 @@ export default function Presentation({ doc, title, onExit, onSaveChanges }) {
         current = result.runtime;
         nav = { ...(nav || {}), ...(result.nav || {}) };
       });
-      setRuntime(current);
+      commitRuntime(current);
       setDirty(true);
       if (current.popup) setPopup(current.popup);
       applyNav(nav);
       return true;
     },
-    [page, applyNav],
+    [page, applyNav, commitRuntime],
   );
 
   useEffect(() => {
     const onKey = (event) => {
+      const target = event.target;
+      const typing = target?.tagName === "INPUT" || target?.tagName === "TEXTAREA" || target?.isContentEditable;
+
       if (event.key === "Escape") {
-        if (popup) setPopup(null);
-        else onExit();
+        if (popup) {
+          setPopup(null);
+          return;
+        }
+        onExit();
+        return;
       }
-      if (event.key === "ArrowRight" || event.key === " ") {
+
+      if (!typing && !popup && (event.key === "ArrowRight" || event.key === " ")) {
         event.preventDefault();
         if (stepIndex < steps.length) setStepIndex(stepIndex + 1);
         else if (pageIndex < doc.pages.length - 1) {
@@ -202,16 +294,21 @@ export default function Presentation({ doc, title, onExit, onSaveChanges }) {
           setStepIndex(0);
         }
       }
-      if (event.key === "ArrowLeft") {
+      if (!typing && !popup && event.key === "ArrowLeft") {
         if (stepIndex > 0) setStepIndex(stepIndex - 1);
         else if (pageIndex > 0) {
           setPageIndex(pageIndex - 1);
           setStepIndex(0);
         }
       }
+
+      // une fenêtre ouverte ou un champ de saisie actif neutralise les raccourcis du support
+      if (typing || popup) return;
+      const pressed = normalizeKey(event.key);
+      if (!pressed) return;
       page.elements.forEach((el) => {
         (el.interactions || []).forEach((interaction) => {
-          if (interaction.trigger === "key" && interaction.key && event.key.toLowerCase() === interaction.key.toLowerCase()) {
+          if (interaction.trigger === "key" && normalizeKey(interaction.key) === pressed) {
             fire([interaction], "key");
           }
         });
@@ -245,14 +342,19 @@ export default function Presentation({ doc, title, onExit, onSaveChanges }) {
   });
 
   const elementDown = (event, el) => {
+    movedRef.current = false;
     if (tool !== "select") return;
     event.stopPropagation();
     const start = toWorld(event.clientX, event.clientY);
+    const startClient = { x: event.clientX, y: event.clientY };
     const origin = { x: el.x, y: el.y };
     dragRef.current = { id: el.id, start, origin };
     const move = (e) => {
+      // un simple clic ne doit pas déplacer l'élément ni être pris pour un glisser
+      if (!movedRef.current && Math.hypot(e.clientX - startClient.x, e.clientY - startClient.y) < 4) return;
+      movedRef.current = true;
       const p = toWorld(e.clientX, e.clientY);
-      setRuntime((prev) => ({
+      commitRuntime((prev) => ({
         ...prev,
         overrides: {
           ...prev.overrides,
@@ -296,7 +398,7 @@ export default function Presentation({ doc, title, onExit, onSaveChanges }) {
         points: points.map((p) => ({ x: p.x - minX, y: p.y - minY })),
         style: { fill: "none", stroke: color, strokeWidth: 3 },
       });
-      setRuntime((prev) => ({ ...prev, extra: [...prev.extra, annotation] }));
+      commitRuntime((prev) => ({ ...prev, extra: [...prev.extra, annotation] }));
       setDirty(true);
     };
     window.addEventListener("pointermove", move);
@@ -331,6 +433,33 @@ export default function Presentation({ doc, title, onExit, onSaveChanges }) {
     onSaveChanges?.({ ...doc, pages });
     setDirty(false);
   };
+
+  // Un seul rendu par élément : mêmes déclencheurs pour tous, quel que soit le calque.
+  const renderElement = (el) => (
+    <g
+      key={`${el.id}-${animationTick}`}
+      onClick={() => {
+        if (movedRef.current) return;
+        const fired = fire(el.interactions, "click");
+        if (!fired && el.popup) setPopup(el.popup);
+      }}
+      onDoubleClick={() => fire(el.interactions, "dblclick")}
+      onPointerEnter={() => fire(el.interactions, "hover")}
+      onPointerDown={(event) => elementDown(event, el)}
+      style={{ cursor: tool === "select" ? "pointer" : "crosshair" }}
+    >
+      <ElementRenderer
+        el={el}
+        animationStyle={
+          animating?.id === el.id
+            ? animationStyleFor(animating.animation)
+            : el.animations?.length
+              ? animationStyleFor(el.animations[0], `${stepIndex}-${animationTick}`)
+              : undefined
+        }
+      />
+    </g>
+  );
 
   return (
     <div ref={wrapRef} className="fixed inset-0 z-50 flex flex-col bg-[#0B1220]">
@@ -389,41 +518,12 @@ export default function Presentation({ doc, title, onExit, onSaveChanges }) {
             />
             {visibleLayers.map((layer) => (
               <g key={layer.id} opacity={layer.opacity ?? 1}>
-                {elements
-                  .filter((el) => el.layerId === layer.id && el.visible !== false)
-                  .map((el) => (
-                    <g
-                      key={`${el.id}-${animationTick}`}
-                      onClick={() => {
-                        const fired = fire(el.interactions, "click");
-                        if (!fired && el.popup) setPopup(el.popup);
-                      }}
-                      onDoubleClick={() => fire(el.interactions, "dblclick")}
-                      onPointerEnter={() => fire(el.interactions, "hover")}
-                      onPointerDown={(event) => elementDown(event, el)}
-                      style={{ cursor: tool === "select" ? "pointer" : "crosshair" }}
-                    >
-                      <ElementRenderer
-                        el={el}
-                        animationStyle={
-                          animating?.id === el.id
-                            ? animationStyleFor(animating.animation)
-                            : el.animations?.length
-                              ? animationStyleFor(el.animations[0], `${stepIndex}-${animationTick}`)
-                              : undefined
-                        }
-                      />
-                    </g>
-                  ))}
+                {elements.filter((el) => el.layerId === layer.id && el.visible !== false).map(renderElement)}
               </g>
             ))}
             {elements
               .filter((el) => !page.layers.some((l) => l.id === el.layerId) && el.visible !== false)
-              .map((el) => (
-                <g key={el.id} onClick={() => fire(el.interactions, "click")} onPointerDown={(e) => elementDown(e, el)}>
-                  <ElementRenderer el={el} />
-                </g>
-              ))}
+              .map(renderElement)}
             {runtime.extra.map((el) => (
               <ElementRenderer key={el.id} el={el} />
             ))}
@@ -434,13 +534,13 @@ export default function Presentation({ doc, title, onExit, onSaveChanges }) {
           <div className="absolute right-3 top-3 w-52 rounded-lg border border-white/10 bg-[#101b2e] p-2 text-white shadow-2xl">
             <p className="mb-1.5 text-[10px] font-bold uppercase tracking-wider text-white/50">Calques</p>
             {page.layers.map((layer) => {
-              const hidden = layer.visible === false || runtime.layerHidden[layer.id];
+              const hidden = runtime.layerHidden[layer.id] ?? layer.visible === false;
               return (
                 <button
                   key={layer.id}
                   type="button"
                   onClick={() => {
-                    setRuntime((prev) => ({
+                    commitRuntime((prev) => ({
                       ...prev,
                       layerHidden: { ...prev.layerHidden, [layer.id]: !hidden },
                     }));
@@ -539,7 +639,7 @@ export default function Presentation({ doc, title, onExit, onSaveChanges }) {
             <button
               type="button"
               onClick={() => {
-                setRuntime((prev) => ({ ...prev, extra: [] }));
+                commitRuntime((prev) => ({ ...prev, extra: [] }));
                 setDirty(true);
               }}
               className="rounded-full p-1.5 text-white/60 hover:bg-white/10"
@@ -581,7 +681,7 @@ export default function Presentation({ doc, title, onExit, onSaveChanges }) {
             <button
               type="button"
               onClick={() => {
-                setRuntime(createRuntime());
+                commitRuntime(createRuntime());
                 setStepIndex(0);
                 setPopup(null);
                 fit();

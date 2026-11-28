@@ -38,8 +38,8 @@ export default function InteractionsPanel({ editor }) {
         action={<SmallButton icon={Plus} onClick={addInteraction}>Ajouter</SmallButton>}
       >
         <p className="text-[10px] leading-relaxed text-muted-foreground">
-          Déclencheur, action, élément ciblé : aucune programmation nécessaire. Les interactions fonctionnent
-          en mode présentation.
+          Déclencheur, action, élément ciblé : aucune programmation nécessaire. Les interactions s'exécutent en
+          présentation : lancez-la avec le bouton Présenter pour les tester.
         </p>
         {!interactions.length ? (
           <div className="rounded-md border border-dashed border-border p-3 text-center">
@@ -67,10 +67,37 @@ export default function InteractionsPanel({ editor }) {
             value={interaction.trigger}
             options={TRIGGERS}
             onChange={(v) => {
-              const list = interactions.map((it, i) => (i === index ? { ...it, trigger: v } : it));
+              const list = interactions.map((it, i) =>
+                i === index
+                  ? {
+                      ...it,
+                      trigger: v,
+                      ...(v === "delay" && it.delay === undefined ? { delay: 1000 } : {}),
+                      ...(v === "step" && it.step === undefined ? { step: 0 } : {}),
+                    }
+                  : it,
+              );
               setInteractions(list);
             }}
           />
+          {interaction.trigger === "step" ? (
+            (page.steps || []).length ? (
+              <SelectField
+                label="Étape déclencheuse"
+                value={String(interaction.step ?? 0)}
+                options={page.steps.map((s, i) => ({ value: String(i), label: s.name }))}
+                onChange={(v) => {
+                  const list = interactions.map((it, i) => (i === index ? { ...it, step: Number(v) } : it));
+                  setInteractions(list);
+                }}
+              />
+            ) : (
+              <p className="text-[10px] leading-relaxed text-muted-foreground">
+                Créez d'abord des étapes dans le panneau Étapes : les actions se déclencheront en arrivant sur l'étape
+                choisie.
+              </p>
+            )
+          ) : null}
           {interaction.trigger === "key" ? (
             <TextField
               label="Touche"
@@ -88,7 +115,7 @@ export default function InteractionsPanel({ editor }) {
               suffix="ms"
               step={100}
               min={0}
-              value={interaction.delay || 0}
+              value={interaction.delay ?? 1000}
               onChange={(v) => {
                 const list = interactions.map((it, i) => (i === index ? { ...it, delay: v } : it));
                 setInteractions(list);
@@ -139,10 +166,8 @@ export default function InteractionsPanel({ editor }) {
 
                   {isMulti ? (
                     <div className="mt-1.5 max-h-28 overflow-y-auto rounded border border-border bg-background p-1">
-                      {page.elements.filter((e) => e.id !== el.id).length ? (
-                        page.elements
-                          .filter((e) => e.id !== el.id)
-                          .map((candidate) => {
+                      {page.elements.length ? (
+                        page.elements.map((candidate) => {
                             const checked = targets.includes(candidate.id);
                             return (
                               <label key={candidate.id} className="flex cursor-pointer items-center gap-1.5 rounded px-1 py-0.5 text-[10px] hover:bg-muted">
@@ -157,12 +182,15 @@ export default function InteractionsPanel({ editor }) {
                                   }}
                                   className="accent-[hsl(var(--primary))]"
                                 />
-                                <span className="truncate">{elementLabel(candidate)}</span>
+                                <span className="truncate">
+                                  {elementLabel(candidate)}
+                                  {candidate.id === el.id ? " (cet élément)" : ""}
+                                </span>
                               </label>
                             );
                           })
                       ) : (
-                        <p className="p-1 text-[10px] text-muted-foreground">Aucun autre élément sur la page.</p>
+                        <p className="p-1 text-[10px] text-muted-foreground">Aucun élément sur cette page.</p>
                       )}
                     </div>
                   ) : null}
@@ -173,10 +201,18 @@ export default function InteractionsPanel({ editor }) {
                       value={action.target || ""}
                       options={[
                         { value: "", label: "— choisir —" },
-                        ...page.elements
-                          .filter((e) => e.id !== el.id || action.type === "popup")
-                          .map((e) => ({ value: e.id, label: elementLabel(e) })),
+                        ...page.elements.map((e) => ({
+                          value: e.id,
+                          label: `${elementLabel(e)}${e.id === el.id ? " (cet élément)" : ""}`,
+                        })),
                       ]}
+                      hint={
+                        action.type === "popup"
+                          ? "Sa fenêtre explicative s'ouvrira."
+                          : action.type === "zoom"
+                            ? "La vue se centrera sur cet élément."
+                            : undefined
+                      }
                       onChange={(v) => updateAction({ target: v })}
                     />
                   ) : null}
@@ -199,8 +235,17 @@ export default function InteractionsPanel({ editor }) {
                   {def.needsValue === "number" ? (
                     <div className="mt-1.5">
                       <NumberField
-                        label={action.type === "setOpacity" ? "Opacité (0 à 1)" : "Valeur"}
-                        step={0.1}
+                        label={
+                          action.type === "setOpacity"
+                            ? "Opacité (0 à 1)"
+                            : action.type === "rotate"
+                              ? "Angle (degrés)"
+                              : "Valeur"
+                        }
+                        step={action.type === "rotate" ? 15 : 0.1}
+                        min={action.type === "setOpacity" ? 0 : undefined}
+                        max={action.type === "setOpacity" ? 1 : undefined}
+                        suffix={action.type === "rotate" ? "°" : undefined}
                         value={typeof action.value === "number" ? action.value : 0}
                         onChange={(v) => updateAction({ value: v })}
                       />
