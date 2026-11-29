@@ -8,7 +8,7 @@ export const Route = createFileRoute("/guide")({
   loader: () => listRessources(),
   head: () => ({
     meta: [
-      { title: "Créer une carte ou un schéma pédagogique : le guide Velysim" },
+      { title: "Créer une carte ou un schéma pédagogique : le guide VDCraft" },
       {
         name: "description",
         content:

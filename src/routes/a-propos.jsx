@@ -6,11 +6,11 @@ import SiteFooter from "@/components/site/SiteFooter";
 export const Route = createFileRoute("/a-propos")({
   head: () => ({
     meta: [
-      { title: "À propos de Velysim — éditeur de cartes et de schémas pédagogiques" },
+      { title: "À propos de VDCraft — éditeur de cartes et de schémas pédagogiques" },
       {
         name: "description",
         content:
-          "Velysim est un éditeur en ligne pour créer des cartes, croquis et schémas pédagogiques interactifs. Découvrez ce que fait l'outil, à qui il s'adresse et comment il est développé.",
+          "VDCraft est un éditeur en ligne pour créer des cartes, croquis et schémas pédagogiques interactifs. Découvrez ce que fait l'outil, à qui il s'adresse et comment il est développé.",
       },
     ],
   }),
@@ -24,17 +24,17 @@ function AboutPage() {
       <main className="mx-auto w-full max-w-[820px] px-4 py-12 sm:px-6 sm:py-16">
         <p className="text-[11px] font-bold uppercase tracking-wider text-primary">À propos</p>
         <h1 className="mt-2 text-[1.9rem] font-extrabold leading-tight tracking-[-0.03em] text-foreground sm:text-[2.2rem]">
-          À propos de Velysim
+          À propos de VDCraft
         </h1>
         <p className="mt-4 text-[14px] leading-relaxed text-foreground/80">
-          Velysim est un éditeur en ligne pour créer des cartes, des croquis et des schémas pédagogiques
+          VDCraft est un éditeur en ligne pour créer des cartes, des croquis et des schémas pédagogiques
           interactifs, puis les présenter en classe. L'objectif est simple : permettre à une personne qui
           ne connaît rien au graphisme de produire en quelques minutes un support clair, exact et animé.
         </p>
 
         <section className="mt-9">
           <h2 className="text-[1.1rem] font-bold tracking-[-0.02em] text-foreground">
-            Ce que fait Velysim
+            Ce que fait VDCraft
           </h2>
           <p className="mt-2 text-[13.5px] leading-relaxed text-foreground/80">
             On part d'un fond de carte vectoriel (monde, Europe, France par régions et départements) ou
@@ -49,7 +49,7 @@ function AboutPage() {
 
         <section className="mt-7">
           <h2 className="text-[1.1rem] font-bold tracking-[-0.02em] text-foreground">
-            À qui s'adresse Velysim
+            À qui s'adresse VDCraft
           </h2>
           <p className="mt-2 text-[13.5px] leading-relaxed text-foreground/80">
             L'outil est pensé pour les enseignants d'histoire-géographie et de sciences, les formateurs, les
@@ -74,10 +74,10 @@ function AboutPage() {
 
         <section className="mt-7">
           <h2 className="text-[1.1rem] font-bold tracking-[-0.02em] text-foreground">
-            Qui développe Velysim
+            Qui développe VDCraft
           </h2>
           <p className="mt-2 text-[13.5px] leading-relaxed text-foreground/80">
-            Velysim est un projet indépendant, conçu et développé par son auteur. Il n'appartient à aucun
+            VDCraft est un projet indépendant, conçu et développé par son auteur. Il n'appartient à aucun
             éditeur scolaire, ne dépend d'aucun financement publicitaire et ne revend aucune donnée. Les
             créations restent la propriété de ceux qui les réalisent et restent exportables à tout moment en
             image, en PDF, en SVG ou en fichier projet.
@@ -86,10 +86,10 @@ function AboutPage() {
 
         <section className="mt-7">
           <h2 className="text-[1.1rem] font-bold tracking-[-0.02em] text-foreground">
-            Ce que Velysim ne fait pas
+            Ce que VDCraft ne fait pas
           </h2>
           <p className="mt-2 text-[13.5px] leading-relaxed text-foreground/80">
-            Velysim n'est ni un service de cartographie en temps réel, ni un générateur d'images par
+            VDCraft n'est ni un service de cartographie en temps réel, ni un générateur d'images par
             intelligence artificielle. Il ne remplace pas un logiciel de SIG professionnel : il privilégie la
             clarté d'un support de cours plutôt que la lourdeur d'une analyse spatiale.
           </p>

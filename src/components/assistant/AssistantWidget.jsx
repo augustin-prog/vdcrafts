@@ -10,11 +10,11 @@ import AssistantMessages from "./AssistantMessages";
 const SUGGESTIONS = [
   "Comment créer un support interactif ?",
   "Quelles ressources pour le cycle 3 ?",
-  "Comment fonctionne Velysim ?",
+  "Comment fonctionne VDCraft ?",
 ];
 
 const WELCOME =
-  "Bonjour ! Je suis l'assistante Velysim. Je peux vous aider à créer un support interactif, à trouver une ressource ou à vous repérer dans le site. Que souhaitez-vous faire ?";
+  "Bonjour ! Je suis l'assistante VDCraft. Je peux vous aider à créer un support interactif, à trouver une ressource ou à vous repérer dans le site. Que souhaitez-vous faire ?";
 
 export default function AssistantWidget() {
   const [open, setOpen] = useState(false);
@@ -90,14 +90,14 @@ export default function AssistantWidget() {
       <button
         type="button"
         onClick={() => setOpen(true)}
-        aria-label="Ouvrir l'assistante Velysim"
+        aria-label="Ouvrir l'assistante VDCraft"
         className={cn(
           "fixed z-40 inline-flex items-center gap-2 rounded-full bg-primary px-4 py-3 text-[12.5px] font-semibold text-primary-foreground shadow-float transition-transform hover:-translate-y-0.5",
           bubblePosition,
         )}
       >
         <MessageCircle className="h-4 w-4" />
-        Assistante Velysim
+        Assistante VDCraft
       </button>
     );
   }
@@ -105,7 +105,7 @@ export default function AssistantWidget() {
   return (
     <div
       role="dialog"
-      aria-label="Assistante Velysim"
+      aria-label="Assistante VDCraft"
       className={cn(
         "animate-ui-pop fixed inset-0 z-40 flex flex-col overflow-hidden border-border bg-card sm:inset-auto sm:h-[560px] sm:max-h-[calc(100vh-8rem)] sm:w-[380px] sm:rounded-2xl sm:border sm:shadow-float",
         panelPosition,
@@ -116,8 +116,8 @@ export default function AssistantWidget() {
           <Sparkles className="h-4 w-4" />
         </span>
         <div className="min-w-0 flex-1">
-          <p className="text-[13px] font-bold text-foreground">Assistante Velysim</p>
-          <p className="text-[11px] text-muted-foreground">Posez votre question sur Velysim</p>
+          <p className="text-[13px] font-bold text-foreground">Assistante VDCraft</p>
+          <p className="text-[11px] text-muted-foreground">Posez votre question sur VDCraft</p>
         </div>
         <button
           type="button"

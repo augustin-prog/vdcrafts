@@ -5,7 +5,7 @@ import { base44 } from "@/api/base44Client";
 import EditorApp from "@/components/editor/EditorApp";
 
 export const Route = createFileRoute("/_authed/editor/$projectId")({
-  head: () => ({ meta: [{ title: "Éditeur — Velysim" }] }),
+  head: () => ({ meta: [{ title: "Éditeur — VDCraft" }] }),
   component: EditorPage,
 });
 

@@ -12,7 +12,7 @@ export function downloadBlob(blob, filename) {
 }
 
 export function slugify(value) {
-  return (value || "velysim")
+  return (value || "vdcraft")
     .normalize("NFD")
     .replace(/[\u0300-\u036f]/g, "")
     .replace(/[^a-zA-Z0-9]+/g, "-")
@@ -88,7 +88,7 @@ export function exportProject(project, doc) {
   };
   downloadBlob(
     new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" }),
-    `${slugify(project?.title)}.velysim.json`,
+    `${slugify(project?.title)}.vdcraft.json`,
   );
 }
 

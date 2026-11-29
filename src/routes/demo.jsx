@@ -5,7 +5,7 @@ import { templateById } from "@/lib/editor/templates";
 
 export const Route = createFileRoute("/demo")({
   ssr: false,
-  head: () => ({ meta: [{ title: "Démo — Velysim" }] }),
+  head: () => ({ meta: [{ title: "Démo — VDCraft" }] }),
   component: DemoPage,
 });
 

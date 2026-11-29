@@ -20,7 +20,7 @@ import ProjectCard from "@/components/dashboard/ProjectCard";
 import NewProjectDialog from "@/components/dashboard/NewProjectDialog";
 
 export const Route = createFileRoute("/_authed/dashboard")({
-  head: () => ({ meta: [{ title: "Mes supports — Velysim" }] }),
+  head: () => ({ meta: [{ title: "Mes supports — VDCraft" }] }),
   component: Dashboard,
 });
 

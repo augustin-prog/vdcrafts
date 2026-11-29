@@ -108,7 +108,7 @@ const next = [
 export const Route = createFileRoute("/")({
   head: () => ({
     meta: [
-      { title: "Velysim — Imaginez. Créez. Donnez vie." },
+      { title: "VDCraft — Where ideas come to life." },
       {
         name: "description",
         content:
@@ -146,7 +146,7 @@ function Home() {
               <br className="hidden sm:block" /> qui s'animent en classe.
             </h1>
             <p className="mt-5 max-w-lg text-[15px] leading-relaxed text-muted-foreground">
-              Velysim réunit la cartographie vectorielle, l'édition graphique et la présentation
+              VDCraft réunit la cartographie vectorielle, l'édition graphique et la présentation
               interactive. Coloriez un territoire, tracez un flux, projetez, puis modifiez en direct
               devant vos élèves.
             </p>

@@ -14,11 +14,11 @@ export const Route = createRootRoute({
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
-      { title: "Velysim — Imaginez. Créez. Donnez vie." },
+      { title: "VDCraft — Where ideas come to life." },
       {
         name: "description",
         content:
-          "Velysim : éditeur pédagogique pour créer des cartes, croquis, schémas et supports interactifs, puis les présenter en classe.",
+          "VDCraft : éditeur pédagogique pour créer des cartes, croquis, schémas et supports interactifs, puis les présenter en classe.",
       },
       { name: "theme-color", content: "#121C36" },
     ],

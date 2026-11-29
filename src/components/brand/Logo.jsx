@@ -1,7 +1,7 @@
 import { cn } from "@/lib/utils";
 
 /**
- * Symbole Velysim : un V géométrique dont les deux branches colorées se
+ * Symbole VDCraft : un V géométrique dont les deux branches colorées se
  * rejoignent en un sommet, entouré de petits points évoquant les poignées
  * d'un logiciel vectoriel. Lisible à 16 px comme à 96 px.
  */
@@ -35,7 +35,7 @@ export default function Logo({ size = 30, variant = "full", subtitle, className,
       <LogoMark size={size} className={markClassName} />
       {variant === "full" ? (
         <span className="min-w-0 leading-none">
-          <span className="block text-[17px] font-bold lowercase tracking-[-0.03em] text-foreground">velysim</span>
+          <span className="block text-[17px] font-bold tracking-[-0.03em] text-foreground">VDCraft</span>
           {subtitle ? (
             <span className="mt-1 block text-[10px] font-medium tracking-wide text-muted-foreground">{subtitle}</span>
           ) : null}

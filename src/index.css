@@ -5,56 +5,58 @@
 @tailwind utilities;
 
 @layer base {
+  /* Palette VDCraft : #121C36, #6366F1, #818CF8, #14B8A6, #D946EF, #EC4899, #F97316, #FBBF24.
+     Les dégradés restent réservés aux accents visuels, jamais aux surfaces. */
   :root {
     /* Surfaces */
-    --background: 214 33% 97%;
-    --foreground: 222 47% 11%;
+    --background: 228 45% 98%;
+    --foreground: 223 50% 14%;
     --card: 0 0% 100%;
-    --card-foreground: 222 47% 11%;
+    --card-foreground: 223 50% 14%;
     --popover: 0 0% 100%;
-    --popover-foreground: 222 47% 11%;
+    --popover-foreground: 223 50% 14%;
 
     /* Marque */
-    --brand: 214 52% 25%;
+    --brand: 223 50% 14%;
     --brand-foreground: 0 0% 100%;
-    --primary: 221 83% 53%;
+    --primary: 239 84% 64%;
     --primary-foreground: 0 0% 100%;
-    --teal: 174 80% 40%;
+    --teal: 173 80% 40%;
     --teal-foreground: 0 0% 100%;
 
     /* Neutres */
-    --secondary: 214 40% 96%;
-    --secondary-foreground: 215 40% 20%;
-    --muted: 213 33% 96%;
-    --muted-foreground: 215 16% 47%;
-    --accent: 217 92% 96%;
-    --accent-foreground: 221 83% 43%;
+    --secondary: 228 40% 96%;
+    --secondary-foreground: 223 40% 20%;
+    --muted: 228 33% 96%;
+    --muted-foreground: 224 16% 46%;
+    --accent: 234 89% 96%;
+    --accent-foreground: 239 72% 46%;
 
     /* États */
     --destructive: 0 72% 51%;
     --destructive-foreground: 0 0% 100%;
     --success: 142 76% 36%;
     --success-foreground: 0 0% 100%;
-    --warning: 38 92% 50%;
+    --warning: 25 95% 53%;
     --warning-foreground: 32 60% 15%;
 
     /* Contours et plan de travail */
-    --border: 214 32% 91%;
-    --input: 214 32% 91%;
-    --ring: 221 83% 53%;
-    --workspace: 213 33% 93%;
+    --border: 228 30% 91%;
+    --input: 228 30% 91%;
+    --ring: 239 84% 67%;
+    --workspace: 228 33% 93%;
 
     /* Graphiques */
-    --chart-1: 221 83% 53%;
-    --chart-2: 174 80% 40%;
-    --chart-3: 38 92% 50%;
-    --chart-4: 262 70% 58%;
-    --chart-5: 340 75% 55%;
+    --chart-1: 239 84% 67%;
+    --chart-2: 173 80% 40%;
+    --chart-3: 43 96% 56%;
+    --chart-4: 292 84% 61%;
+    --chart-5: 330 81% 60%;
 
     --radius: 0.5rem;
 
-    --navy: 214 52% 20%;
-    --navy-foreground: 210 30% 96%;
+    --navy: 223 50% 16%;
+    --navy-foreground: 226 40% 96%;
 
     --font-heading: "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
     --font-body: "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
@@ -62,66 +64,66 @@
     --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
 
     --sidebar-background: 0 0% 100%;
-    --sidebar-foreground: 215 40% 20%;
-    --sidebar-primary: 221 83% 53%;
+    --sidebar-foreground: 223 40% 20%;
+    --sidebar-primary: 239 84% 64%;
     --sidebar-primary-foreground: 0 0% 100%;
-    --sidebar-accent: 213 33% 96%;
-    --sidebar-accent-foreground: 215 40% 20%;
-    --sidebar-border: 214 32% 91%;
-    --sidebar-ring: 221 83% 53%;
+    --sidebar-accent: 228 33% 96%;
+    --sidebar-accent-foreground: 223 40% 20%;
+    --sidebar-border: 228 30% 91%;
+    --sidebar-ring: 239 84% 67%;
   }
 
   .dark {
-    --background: 222 47% 11%;
-    --foreground: 210 40% 98%;
-    --card: 217 33% 17%;
-    --card-foreground: 210 40% 98%;
-    --popover: 217 33% 17%;
-    --popover-foreground: 210 40% 98%;
+    --background: 223 53% 9%;
+    --foreground: 226 40% 98%;
+    --card: 223 42% 14%;
+    --card-foreground: 226 40% 98%;
+    --popover: 223 42% 14%;
+    --popover-foreground: 226 40% 98%;
 
-    --brand: 213 94% 78%;
-    --brand-foreground: 222 47% 11%;
-    --primary: 213 94% 68%;
-    --primary-foreground: 222 47% 11%;
-    --teal: 172 66% 50%;
-    --teal-foreground: 222 47% 11%;
+    --brand: 234 89% 74%;
+    --brand-foreground: 223 50% 14%;
+    --primary: 234 89% 74%;
+    --primary-foreground: 223 50% 14%;
+    --teal: 173 75% 44%;
+    --teal-foreground: 223 50% 14%;
 
-    --secondary: 217 30% 22%;
-    --secondary-foreground: 210 40% 96%;
-    --muted: 217 30% 22%;
-    --muted-foreground: 215 20% 65%;
-    --accent: 217 33% 25%;
-    --accent-foreground: 210 40% 96%;
+    --secondary: 223 32% 22%;
+    --secondary-foreground: 226 40% 96%;
+    --muted: 223 32% 22%;
+    --muted-foreground: 225 20% 66%;
+    --accent: 223 33% 25%;
+    --accent-foreground: 226 40% 96%;
 
     --destructive: 0 63% 50%;
     --destructive-foreground: 0 0% 100%;
     --success: 142 60% 45%;
-    --success-foreground: 222 47% 11%;
-    --warning: 38 92% 58%;
+    --success-foreground: 223 50% 14%;
+    --warning: 43 96% 58%;
     --warning-foreground: 30 60% 12%;
 
-    --border: 215 25% 27%;
-    --input: 215 25% 30%;
-    --ring: 213 94% 68%;
-    --workspace: 222 49% 8%;
+    --border: 223 25% 27%;
+    --input: 223 25% 30%;
+    --ring: 234 89% 74%;
+    --workspace: 223 55% 6%;
 
-    --chart-1: 213 94% 68%;
-    --chart-2: 172 66% 50%;
-    --chart-3: 38 92% 58%;
-    --chart-4: 262 70% 68%;
-    --chart-5: 340 80% 65%;
+    --chart-1: 234 89% 74%;
+    --chart-2: 173 80% 48%;
+    --chart-3: 43 96% 60%;
+    --chart-4: 292 84% 68%;
+    --chart-5: 330 81% 65%;
 
-    --navy: 222 47% 9%;
-    --navy-foreground: 210 40% 96%;
+    --navy: 223 55% 7%;
+    --navy-foreground: 226 40% 96%;
 
-    --sidebar-background: 217 33% 15%;
-    --sidebar-foreground: 210 40% 94%;
-    --sidebar-primary: 213 94% 68%;
-    --sidebar-primary-foreground: 222 47% 11%;
-    --sidebar-accent: 217 33% 22%;
-    --sidebar-accent-foreground: 210 40% 96%;
-    --sidebar-border: 215 25% 27%;
-    --sidebar-ring: 213 94% 68%;
+    --sidebar-background: 223 40% 12%;
+    --sidebar-foreground: 226 40% 94%;
+    --sidebar-primary: 234 89% 74%;
+    --sidebar-primary-foreground: 223 50% 14%;
+    --sidebar-accent: 223 33% 22%;
+    --sidebar-accent-foreground: 226 40% 96%;
+    --sidebar-border: 223 25% 27%;
+    --sidebar-ring: 234 89% 74%;
   }
 }
 

@@ -7,11 +7,11 @@ import ContactForm from "@/components/site/ContactForm";
 export const Route = createFileRoute("/contact")({
   head: () => ({
     meta: [
-      { title: "Contacter Velysim — question, bug ou suggestion" },
+      { title: "Contacter VDCraft — question, bug ou suggestion" },
       {
         name: "description",
         content:
-          "Une question sur l'éditeur Velysim, un bug à signaler ou une suggestion ? Écrivez-nous depuis le formulaire de contact. Réponse sous 48 heures ouvrées.",
+          "Une question sur l'éditeur VDCraft, un bug à signaler ou une suggestion ? Écrivez-nous depuis le formulaire de contact. Réponse sous 48 heures ouvrées.",
       },
     ],
   }),
@@ -25,7 +25,7 @@ function ContactPage() {
       <main className="mx-auto w-full max-w-[820px] px-4 py-12 sm:px-6 sm:py-16">
         <p className="text-[11px] font-bold uppercase tracking-wider text-primary">Contact</p>
         <h1 className="mt-2 text-[1.9rem] font-extrabold leading-tight tracking-[-0.03em] text-foreground sm:text-[2.2rem]">
-          Contacter Velysim
+          Contacter VDCraft
         </h1>
         <p className="mt-4 max-w-2xl text-[14px] leading-relaxed text-foreground/80">
           Une question sur l'éditeur, un bug à signaler, une suggestion d'amélioration ou une demande

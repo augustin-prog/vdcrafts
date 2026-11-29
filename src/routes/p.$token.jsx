@@ -10,7 +10,7 @@ import ElementRenderer from "@/components/editor/ElementRenderer";
 
 export const Route = createFileRoute("/p/$token")({
   ssr: false,
-  head: () => ({ meta: [{ title: "Support partagé — Velysim" }] }),
+  head: () => ({ meta: [{ title: "Support partagé — VDCraft" }] }),
   component: SharedPage,
 });
 
@@ -137,7 +137,7 @@ function SharedPage() {
           onClick={() => navigate({ to: "/" })}
           className="flex items-center gap-1.5 rounded-lg bg-primary px-3 py-2 text-xs font-bold text-primary-foreground"
         >
-          <ArrowLeft className="h-3.5 w-3.5" /> Découvrir Velysim
+          <ArrowLeft className="h-3.5 w-3.5" /> Découvrir VDCraft
         </button>
       </div>
     );

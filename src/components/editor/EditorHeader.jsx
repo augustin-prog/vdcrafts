@@ -206,7 +206,7 @@ export default function EditorHeader({
                   ["jpeg", "Image JPEG", "Fichier plus léger"],
                   ["pdf", "Document PDF", "Prêt à imprimer"],
                   ["svg", "Image vectorielle SVG", "Modifiable dans un logiciel graphique"],
-                  ["json", "Projet Velysim", "Conserve tout : calques, interactions, étapes"],
+                  ["json", "Projet VDCraft", "Conserve tout : calques, interactions, étapes"],
                 ].map(([value, label, hint]) => (
                   <button
                     key={value}
