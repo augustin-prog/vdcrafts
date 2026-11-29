@@ -59,6 +59,7 @@ function ImageBody({ el }) {
 export default function ElementRenderer({
   el,
   paintMode = false,
+  territoryMode = "paint",
   onTerritoryClick,
   onPointerDown,
   onDoubleClick,
@@ -180,7 +181,14 @@ export default function ElementRenderer({
       );
       break;
     case "map":
-      body = <MapShape el={el} paintMode={paintMode} onTerritoryClick={onTerritoryClick} />;
+      body = (
+        <MapShape
+          el={el}
+          paintMode={paintMode}
+          territoryMode={territoryMode}
+          onTerritoryClick={onTerritoryClick}
+        />
+      );
       break;
     case "image":
       body = <ImageBody el={el} />;

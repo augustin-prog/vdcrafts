@@ -1,7 +1,9 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useId, useMemo, useState } from "react";
 import { buildMapData, loadMap, loadMapFromSource } from "@/lib/editor/maps";
 
-export default function MapShape({ el, paintMode, onTerritoryClick }) {
+export default function MapShape({ el, paintMode, territoryMode = "paint", onTerritoryClick }) {
+  const rawId = useId();
+  const clipId = `mapclip-${rawId.replace(/[^a-zA-Z0-9_-]/g, "")}`;
   const mapId = el.map?.id || "world";
   const geoSource = el.geoSource;
   const geoKey = geoSource ? JSON.stringify(geoSource) : "";
@@ -66,9 +68,14 @@ export default function MapShape({ el, paintMode, onTerritoryClick }) {
     );
   }
 
+  // Le fond est contenu dans son cadre ; le dessin est ensuite recadré
+  // exactement sur le cadre (zone géographique), donc rien ne déborde et aucun
+  // pays hors zone n'apparaît dans la marge.
   const scale = Math.min(el.w / source.width, el.h / source.height);
   const offX = (el.w - source.width * scale) / 2;
   const offY = (el.h - source.height * scale) / 2;
+  const frameW = source.width * scale;
+  const frameH = source.height * scale;
   const fills = el.map?.fills || {};
   const hidden = new Set(el.map?.hidden || []);
   const showBorders = el.map?.showBorders !== false;
@@ -79,11 +86,18 @@ export default function MapShape({ el, paintMode, onTerritoryClick }) {
   const areaThreshold = source.width * source.height * 0.0022;
 
   return (
-    <g transform={`translate(${offX} ${offY}) scale(${scale})`}>
+    <g clipPath={`url(#${clipId})`}>
+      <defs>
+        <clipPath id={clipId}>
+          <rect x={offX} y={offY} width={frameW} height={frameH} rx={4} />
+        </clipPath>
+      </defs>
+      <g transform={`translate(${offX} ${offY}) scale(${scale})`}>
       {source.features.map((feature) => {
-        if (hidden.has(feature.id)) return null;
-        const fill = fills[feature.id] || baseColor;
-        const isFilled = Boolean(fills[feature.id]);
+        const gid = feature.gid || feature.id;
+        if (hidden.has(gid)) return null;
+        const fill = fills[gid] || baseColor;
+        const isFilled = Boolean(fills[gid]);
         return (
           <path
             key={feature.id}
@@ -98,7 +112,8 @@ export default function MapShape({ el, paintMode, onTerritoryClick }) {
               paintMode
                 ? (event) => {
                     event.stopPropagation();
-                    onTerritoryClick?.(el.id, feature.id, event.altKey);
+                    const mode = territoryMode === "hide" ? "hide" : event.altKey ? "erase" : "paint";
+                    onTerritoryClick?.(el.id, gid, mode);
                   }
                 : undefined
             }
@@ -109,7 +124,7 @@ export default function MapShape({ el, paintMode, onTerritoryClick }) {
       })}
       {showNames &&
         source.features.map((feature) => {
-          if (hidden.has(feature.id)) return null;
+          if (hidden.has(feature.gid || feature.id)) return null;
           if (feature.area < areaThreshold) return null;
           return (
             <text
@@ -128,6 +143,7 @@ export default function MapShape({ el, paintMode, onTerritoryClick }) {
             </text>
           );
         })}
+      </g>
     </g>
   );
 }

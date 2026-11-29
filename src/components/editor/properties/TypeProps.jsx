@@ -16,7 +16,7 @@ import {
 import { FONTS, ICON_SHAPES, MAPS, POINT_FIGURES } from "@/lib/editor/constants";
 import { uid } from "@/lib/editor/model";
 
-export default function TypeProps({ el, onChange, onStyle }) {
+export default function TypeProps({ el, onChange, onStyle, territoryMode = "paint", onTerritoryModeChange }) {
   const s = el.style;
 
   if (el.type === "text") {
@@ -132,6 +132,7 @@ export default function TypeProps({ el, onChange, onStyle }) {
 
   if (el.type === "map") {
     const map = el.map || {};
+    const hidden = map.hidden || [];
     return (
       <PanelSection title="Fond de carte">
         {el.geoSource ? (
@@ -164,9 +165,23 @@ export default function TypeProps({ el, onChange, onStyle }) {
         <ColorField label="Couleur de coloriage (clic sur un territoire)" value={s.fill} onChange={(v) => onStyle({ fill: v })} />
         <ColorField label="Couleur des territoires" value={map.baseColor || "#dbe6f2"} onChange={(v) => onChange({ map: { ...map, baseColor: v } })} />
         <ColorField label="Couleur des frontières" value={map.borderColor || "#7f95b3"} onChange={(v) => onChange({ map: { ...map, borderColor: v } })} />
+        <div>
+          <p className="mb-1 text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">
+            Clic sur un territoire
+          </p>
+          <Segmented
+            value={territoryMode}
+            options={[
+              { value: "paint", label: "Colorier" },
+              { value: "hide", label: "Supprimer" },
+            ]}
+            onChange={(v) => onTerritoryModeChange?.(v)}
+          />
+        </div>
         <div className="rounded-md bg-primary/5 p-2 text-[10px] leading-relaxed text-primary">
-          Sélectionnez la carte puis cliquez sur un territoire pour le colorier avec la couleur de remplissage.
-          Alt+clic retire la couleur.
+          {territoryMode === "hide"
+            ? "Cliquez sur un pays pour le retirer du fond de carte : seul ce territoire disparaît. « Tout réafficher » le remet."
+            : "Cliquez sur un territoire pour le colorier avec la couleur de remplissage. Alt+clic retire la couleur."}
         </div>
         <SmallButton
           variant="outline"
@@ -178,6 +193,14 @@ export default function TypeProps({ el, onChange, onStyle }) {
         <p className="text-[10px] text-muted-foreground">
           {Object.keys(map.fills || {}).length} territoire(s) colorié(s)
         </p>
+        {hidden.length ? (
+          <div className="flex items-center justify-between gap-2 rounded-md border border-border bg-card px-2 py-1.5">
+            <span className="text-[10.5px] text-muted-foreground">{hidden.length} territoire(s) supprimé(s)</span>
+            <SmallButton variant="outline" onClick={() => onChange({ map: { ...map, hidden: [] } })}>
+              Tout réafficher
+            </SmallButton>
+          </div>
+        ) : null}
       </PanelSection>
     );
   }

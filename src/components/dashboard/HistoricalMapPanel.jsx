@@ -55,7 +55,12 @@ export default function HistoricalMapPanel({ criteria, onCriteriaChange, selecti
     Promise.all(
       proposalsKey.split(",").map((year) => {
         const proposal = search.proposals.find((p) => String(p.year) === year);
-        return countMapFeatures({ urls: historicalUrls(proposal.file), bbox: search.zone.bbox, name: nameQueries(needle) })
+        return countMapFeatures({
+          urls: historicalUrls(proposal.file),
+          bbox: search.zone.bbox,
+          exclude: search.zone.exclude,
+          name: nameQueries(needle),
+        })
           .then((count) => [proposal.year, count])
           .catch(() => [proposal.year, -1]);
       }),

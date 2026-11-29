@@ -32,6 +32,7 @@ export default function EditorCanvas({
   onDeleteElements,
   pushHistory,
   onTerritoryPaint,
+  territoryMode = "paint",
   apiRef,
   svgRef: externalSvgRef,
   animation,
@@ -767,6 +768,7 @@ export default function EditorCanvas({
                     key={el.id}
                     el={el}
                     paintMode={tool === "select" && selection.includes(el.id) && !el.locked}
+                    territoryMode={territoryMode}
                     onTerritoryClick={onTerritoryPaint}
                     onPointerDown={layer.locked ? undefined : handleElementPointerDown}
                     onDoubleClick={handleDoubleClick}

@@ -13,7 +13,14 @@ const TABS = [
   { value: "anim", label: "Animations", icon: Sparkles },
 ];
 
-export default function RightPanel({ editor, tab, onTabChange, onPreview }) {
+export default function RightPanel({
+  editor,
+  tab,
+  onTabChange,
+  onPreview,
+  territoryMode = "paint",
+  onTerritoryModeChange,
+}) {
   const [localTab, setLocalTab] = useState("props");
   const active = tab ?? localTab;
   const setTab = onTabChange ?? setLocalTab;
@@ -45,7 +52,13 @@ export default function RightPanel({ editor, tab, onTabChange, onPreview }) {
       </div>
 
       <div className="thin-scrollbar min-h-0 flex-1 overflow-y-auto">
-        {active === "props" ? <PropertiesPanel editor={editor} /> : null}
+        {active === "props" ? (
+          <PropertiesPanel
+            editor={editor}
+            territoryMode={territoryMode}
+            onTerritoryModeChange={onTerritoryModeChange}
+          />
+        ) : null}
         {active === "layers" ? <LayersPanel editor={editor} /> : null}
         {active === "inter" ? <InteractionsPanel editor={editor} /> : null}
         {active === "anim" ? <AnimationsPanel editor={editor} onPreview={onPreview} /> : null}

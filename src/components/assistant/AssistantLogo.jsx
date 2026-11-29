@@ -1,23 +1,15 @@
 import { cn } from "@/lib/utils";
 import { resolveAssistant } from "@/lib/assistant/identities";
+import LogoImage from "@/components/brand/LogoImage";
+import { LOGO_ASSETS } from "@/components/brand/logoAssets";
 
 /**
- * Logos officiels des deux identités : images carrées 1:1, fond transparent,
- * donc lisibles sur les deux thèmes. Le cadre reste carré et l'image est
- * contenue (object-contain) : aucune déformation quelle que soit la taille.
+ * Logos officiels des deux identités, cadrés sur leur symbole (voir logoAssets) :
+ * le symbole est centré dans un carré, sans déformation, sur les deux thèmes.
  */
 export default function AssistantLogo({ assistant, size = 32, className }) {
   const current = resolveAssistant(assistant?.id);
-  return (
-    <img
-      src={current.logoSrc}
-      alt=""
-      aria-hidden="true"
-      width={size}
-      height={size}
-      draggable={false}
-      style={{ width: size, height: size }}
-      className={cn("shrink-0 select-none object-contain", className)}
-    />
-  );
+  const asset = LOGO_ASSETS[current.id];
+  if (!asset) return null;
+  return <LogoImage asset={asset} size={size} className={cn("shrink-0 select-none", className)} />;
 }

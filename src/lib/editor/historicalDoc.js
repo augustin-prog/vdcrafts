@@ -2,6 +2,18 @@ import { createDoc, createElement } from "./model";
 import { historicalUrls, nameQueries, yearLabel, zoneById } from "./historicalMaps";
 
 /**
+ * Proportions du cadre d'une zone (projection de Mercator) : le bloc carte est
+ * dimensionné dessus, pour que le fond remplisse exactement son cadre.
+ */
+function frameAspect(bbox) {
+  if (!bbox) return null;
+  const mercY = (lat) => Math.log(Math.tan(Math.PI / 4 + (lat * Math.PI) / 360)) * (180 / Math.PI);
+  const w = bbox[2] - bbox[0];
+  const h = Math.abs(mercY(bbox[3]) - mercY(bbox[1]));
+  return h > 0 ? w / h : null;
+}
+
+/**
  * Support historique vierge : un titre modifiable (zone + période) et le seul
  * fond cartographique. Aucune légende, aucun figuré, aucune interaction.
  */
@@ -11,6 +23,25 @@ export function buildHistoricalDoc({ year, file, zoneId = "world", name = "", ti
   const page = doc.pages[0];
   const layer = page.layers[0];
   const heading = title || `${(name || "").trim() || zone.label} — ${yearLabel(year)}`;
+
+  // Bloc carte calé sur les proportions de la zone : le fond la remplit
+  // exactement, sans bandes vides ni débordement.
+  const boxW = width - 112;
+  const boxH = height - 138;
+  const aspect = frameAspect(zone.bbox);
+  let mapW = boxW;
+  let mapH = boxH;
+  if (aspect) {
+    if (boxW / boxH > aspect) {
+      mapH = boxH;
+      mapW = Math.round(boxH * aspect);
+    } else {
+      mapW = boxW;
+      mapH = Math.round(boxW / aspect);
+    }
+  }
+  const mapX = 56 + Math.round((boxW - mapW) / 2);
+  const mapY = 92 + Math.round((boxH - mapH) / 2);
 
   page.elements = [
     createElement("text", {
@@ -27,14 +58,15 @@ export function buildHistoricalDoc({ year, file, zoneId = "world", name = "", ti
       layerId: layer.id,
       name: `Fond historique — ${zone.label}`,
       mapId: `hist-${year}`,
-      x: 56,
-      y: 92,
-      w: width - 112,
-      h: height - 138,
+      x: mapX,
+      y: mapY,
+      w: mapW,
+      h: mapH,
       map: { showBorders: true, showNames: false },
       geoSource: {
         urls: historicalUrls(file),
         bbox: zone.bbox,
+        exclude: zone.exclude || null,
         name: nameQueries(name).length ? nameQueries(name) : null,
       },
     }),

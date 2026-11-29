@@ -16,7 +16,7 @@ const ALIGNMENTS = [
   ["page-middle", "Milieu page"],
 ];
 
-export default function PropertiesPanel({ editor }) {
+export default function PropertiesPanel({ editor, territoryMode = "paint", onTerritoryModeChange }) {
   const { selectedElements, page, updateElements, deleteElements, duplicateElements, reorder, align, groupSelection, ungroupSelection, toggleLock, saveStyle, moveElementToLayer } = editor;
   const el = selectedElements.length === 1 ? selectedElements[0] : null;
 
@@ -82,7 +82,13 @@ export default function PropertiesPanel({ editor }) {
             </div>
           </PanelSection>
           <CommonProps el={el} onChange={patch} onStyle={(s) => patch({ style: { ...el.style, ...s } })} />
-          <TypeProps el={el} onChange={patch} onStyle={(s) => patch({ style: { ...el.style, ...s } })} />
+          <TypeProps
+            el={el}
+            onChange={patch}
+            onStyle={(s) => patch({ style: { ...el.style, ...s } })}
+            territoryMode={territoryMode}
+            onTerritoryModeChange={onTerritoryModeChange}
+          />
           <PanelSection title="Réutiliser">
             <SmallButton
               icon={Bookmark}

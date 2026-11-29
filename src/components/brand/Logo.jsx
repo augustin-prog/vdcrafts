@@ -1,22 +1,18 @@
 import { cn } from "@/lib/utils";
+import LogoImage from "./LogoImage";
+import { LOGO_ASSETS } from "./logoAssets";
 
 /**
- * Logo officiel VDCraft : l'image fournie (monogramme V/D sur fond bleu nuit).
- * Le cadre est légèrement arrondi et l'image conserve ses proportions
- * (443 × 454) : la hauteur est fixée, la largeur suit, donc aucune déformation.
+ * Logo officiel VDCraft : monogramme V/D sur fond bleu nuit.
+ * Le cadre est carré et recadré sur le symbole (voir logoAssets), donc le
+ * symbole est centré et les proportions sont conservées.
  */
 export function LogoMark({ size = 32, className }) {
   return (
-    <img
-      src="/logos/vdcraft.png"
-      alt=""
-      aria-hidden="true"
-      draggable={false}
-      style={{ height: size, width: "auto" }}
-      className={cn(
-        "shrink-0 select-none rounded-[22%] object-contain shadow-sm ring-1 ring-black/5 dark:ring-white/10",
-        className,
-      )}
+    <LogoImage
+      asset={LOGO_ASSETS.vdcraft}
+      size={size}
+      className={cn("rounded-[22%] shadow-sm ring-1 ring-black/5 dark:ring-white/10", className)}
     />
   );
 }

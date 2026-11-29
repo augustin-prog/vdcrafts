@@ -82,15 +82,46 @@ const RAW = [
 
 export const HISTORICAL_YEARS = RAW.map(([year, file]) => ({ year, file }));
 
-/** Zones de recadrage : cadre géographique appliqué au fond mondial. */
+/**
+ * Zones de recadrage : `bbox` = cadre affiché (ouest, sud, est, nord) et
+ * `exclude` = rectangles dont le centre des entités est écarté, pour ne pas
+ * afficher des pays voisins qui ne font pas partie de la zone (Afrique du Nord
+ * et Levant dans l'Europe, Arabie et Iran dans l'Afrique, Afrique dans l'Asie).
+ */
 export const HISTORICAL_ZONES = [
-  { id: "world", label: "Monde", bbox: null },
-  { id: "europe", label: "Europe", bbox: [-25, 33, 45, 72] },
-  { id: "afrique", label: "Afrique", bbox: [-20, -35, 52, 38] },
-  { id: "asie", label: "Asie", bbox: [25, -12, 150, 78] },
-  { id: "amerique-nord", label: "Amérique du Nord", bbox: [-170, 7, -50, 75] },
-  { id: "amerique-sud", label: "Amérique du Sud", bbox: [-85, -56, -33, 13] },
-  { id: "oceanie", label: "Océanie", bbox: [110, -48, 180, 0] },
+  { id: "world", label: "Monde", bbox: null, exclude: null },
+  {
+    id: "europe",
+    label: "Europe",
+    bbox: [-25, 34.5, 44, 71.5],
+    exclude: [
+      [-25, 5, 60, 34.5],
+      [-20, 5, 12, 36.5],
+      [34, 30, 60, 37.5],
+    ],
+  },
+  {
+    id: "afrique",
+    label: "Afrique",
+    bbox: [-20, -36, 51.5, 37.5],
+    exclude: [
+      [34, 12, 66, 42],
+      [42, 8, 66, 20],
+    ],
+  },
+  {
+    id: "asie",
+    label: "Asie",
+    bbox: [25, -12, 150, 78],
+    exclude: [
+      [-20, -40, 44, 16],
+      [44, -40, 52, 12],
+      [-25, 45, 32, 75],
+    ],
+  },
+  { id: "amerique-nord", label: "Amérique du Nord", bbox: [-170, 7, -50, 75], exclude: null },
+  { id: "amerique-sud", label: "Amérique du Sud", bbox: [-85, -56, -33, 13], exclude: null },
+  { id: "oceanie", label: "Océanie", bbox: [110, -48, 180, 0], exclude: null },
 ];
 
 /** Périodes proposées quand l'utilisateur ne connaît pas d'année précise. */

@@ -19,6 +19,7 @@ export default function EditorApp({ project, localMode = false, onSave, onBack, 
   const [presenting, setPresenting] = useState(false);
   const [shareOpen, setShareOpen] = useState(false);
   const [preview, setPreview] = useState(null);
+  const [territoryMode, setTerritoryMode] = useState("paint");
   const [leftOpen, setLeftOpen] = useState(true);
   const [rightOpen, setRightOpen] = useState(true);
   const [bottomOpen, setBottomOpen] = useState(true);
@@ -201,12 +202,18 @@ export default function EditorApp({ project, localMode = false, onSave, onBack, 
     }
   };
 
-  const handleTerritoryPaint = (elId, featureId, erase) => {
+  const handleTerritoryPaint = (elId, gid, mode) => {
     const el = page.elements.find((e) => e.id === elId);
     if (!el) return;
     const map = { ...el.map, fills: { ...(el.map?.fills || {}) } };
-    if (erase) delete map.fills[featureId];
-    else map.fills[featureId] = el.style.fill && el.style.fill !== "transparent" ? el.style.fill : "#1d4ed8";
+    if (mode === "hide") {
+      map.hidden = Array.from(new Set([...(el.map?.hidden || []), gid]));
+      delete map.fills[gid];
+    } else if (mode === "erase") {
+      delete map.fills[gid];
+    } else {
+      map.fills[gid] = el.style.fill && el.style.fill !== "transparent" ? el.style.fill : "#1d4ed8";
+    }
     updateElements([elId], { map });
   };
 
@@ -317,6 +324,7 @@ export default function EditorApp({ project, localMode = false, onSave, onBack, 
               onDeleteElements={deleteElements}
               pushHistory={editor.pushHistory}
               onTerritoryPaint={handleTerritoryPaint}
+              territoryMode={territoryMode}
               apiRef={canvasApi}
               svgRef={svgRef}
               animation={preview}
@@ -330,6 +338,8 @@ export default function EditorApp({ project, localMode = false, onSave, onBack, 
             <RightPanel
               editor={editor}
               tab={rightTab}
+              territoryMode={territoryMode}
+              onTerritoryModeChange={setTerritoryMode}
               onTabChange={setRightTab}
               onPreview={(anim) => setPreview({ id: selection[0], animation: anim, key: Date.now() })}
             />
