@@ -107,7 +107,7 @@ function RailButton({ active, icon: Icon, label, onClick }) {
         active ? "bg-card text-primary shadow-sm" : "text-muted-foreground hover:bg-card/70 hover:text-foreground",
       )}
     >
-      {active ? <span className="absolute -left-2 top-1/2 h-4 w-[2px] -translate-y-1/2 rounded-r bg-teal" /> : null}
+      {active ? <span className="absolute -left-2 top-1/2 h-4 w-[2px] -translate-y-1/2 rounded-r bg-brand-cyan" /> : null}
       <Icon className="h-4 w-4" strokeWidth={1.9} />
       <span className="pointer-events-none absolute left-full z-40 ml-2 whitespace-nowrap rounded-md bg-foreground px-2 py-1 text-[10.5px] font-semibold text-background opacity-0 shadow-pop transition-opacity duration-150 group-hover:opacity-100">
         {label}
@@ -317,7 +317,7 @@ export default function LeftPanel({ editor, onImportProject, onOpenRightTab }) {
                           className={cn(
                             "flex w-full items-center gap-2 rounded-md px-1.5 py-1.5 text-left text-[11.5px] transition-colors",
                             active
-                              ? "bg-teal/10 font-semibold text-teal ring-1 ring-inset ring-teal/25"
+                              ? "bg-brand-cyan/12 font-semibold text-brand-cyan-ink ring-1 ring-inset ring-brand-cyan/30"
                               : "font-medium text-foreground/75 hover:bg-muted hover:text-foreground",
                           )}
                         >

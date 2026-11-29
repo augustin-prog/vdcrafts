@@ -25,7 +25,7 @@ export default function SiteHeader() {
 
   return (
     <header className="sticky top-0 z-40 border-b border-border bg-background/85 backdrop-blur-xl">
-      <div aria-hidden="true" className="brand-gradient h-[3px] w-full" />
+      <div aria-hidden="true" className="palette-bar h-[3px] w-full" />
       <div className="mx-auto flex h-14 w-full max-w-[1200px] items-center gap-6 px-4 sm:px-6">
         <Link to="/" aria-label="VDCraft, accueil">
           <Logo size={28} />

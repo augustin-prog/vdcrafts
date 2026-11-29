@@ -15,7 +15,7 @@ export default function HeroPreview() {
         {/* barre supérieure de l'application */}
         <div className="flex h-9 items-center gap-2 border-b border-border bg-card px-2.5">
           <span className="flex h-5 w-5 items-center justify-center rounded-[5px] bg-brand">
-            <span className="h-2 w-2 rounded-full bg-teal" />
+            <span className="h-2 w-2 rounded-full bg-brand-cyan" />
           </span>
           <span className="truncate text-[10px] font-semibold text-foreground">Littoraux et flux</span>
           <span className="ml-1 hidden items-center gap-1 rounded-full bg-success/10 px-1.5 py-0.5 text-[8px] font-semibold text-success sm:flex">
@@ -38,7 +38,7 @@ export default function HeroPreview() {
               <span
                 key={i}
                 className={`flex h-6 w-6 items-center justify-center rounded ${
-                  i === 0 ? "bg-teal/12 text-teal" : "text-muted-foreground"
+                  i === 0 ? "bg-brand-cyan/15 text-brand-cyan-ink" : "text-muted-foreground"
                 }`}
               >
                 <Icon className="h-3 w-3" />
@@ -133,7 +133,7 @@ export default function HeroPreview() {
             <span className="mt-1 text-[8px] font-bold uppercase tracking-wider text-muted-foreground">Calques</span>
             {["Fond de carte", "Territoires", "Flux", "Légende"].map((l, i) => (
               <div key={l} className="flex items-center gap-1">
-                <span className={`h-1.5 w-1.5 rounded-full ${i === 2 ? "bg-teal" : "bg-border"}`} />
+                <span className={`h-1.5 w-1.5 rounded-full ${i === 2 ? "bg-brand-cyan" : "bg-border"}`} />
                 <span className={`truncate text-[8px] ${i === 2 ? "font-semibold text-foreground" : "text-muted-foreground"}`}>
                   {l}
                 </span>

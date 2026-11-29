@@ -187,7 +187,7 @@ function Dashboard() {
                       onClick={() => setFilter({ type: "subject", value: subject })}
                       className={navItem(filter.type === "subject" && filter.value === subject)}
                     >
-                      <span className="h-1.5 w-1.5 rounded-full bg-teal" />
+                      <span className="h-1.5 w-1.5 rounded-full bg-brand-cyan" />
                       <span className="truncate">{subject}</span>
                     </button>
                   ))}

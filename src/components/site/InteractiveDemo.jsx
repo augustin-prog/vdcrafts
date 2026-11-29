@@ -19,7 +19,7 @@ export default function InteractiveDemo() {
     <div className="overflow-hidden rounded-xl border border-border bg-card shadow-card">
       <div className="flex items-center gap-2 border-b border-border px-3 py-2">
         <span className="flex items-center gap-1.5 text-[11px] font-semibold text-foreground">
-          <MousePointerClick className="h-3.5 w-3.5 text-teal" /> Exemple interactif
+          <MousePointerClick className="h-3.5 w-3.5 text-brand-cyan-ink" /> Exemple interactif
         </span>
         <span className="ml-auto text-[10px] text-muted-foreground">Étape {step + 1}/3</span>
         <button

@@ -34,7 +34,7 @@ function IconButton({ icon: Icon, label, onClick, active, disabled, className, a
       className={cn(
         "flex h-8 w-8 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground disabled:pointer-events-none disabled:opacity-35",
         active && !accent && "bg-muted text-foreground",
-        active && accent && "bg-teal/12 text-teal",
+        active && accent && "bg-brand-cyan/15 text-brand-cyan-ink",
         className,
       )}
     >

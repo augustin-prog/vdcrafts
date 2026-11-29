@@ -147,7 +147,7 @@ function Home() {
         <div className="mx-auto grid w-full max-w-[1200px] items-center gap-12 px-4 pb-14 pt-12 sm:px-6 lg:grid-cols-[0.95fr_1.05fr] lg:pb-20 lg:pt-16">
           <div className="reveal">
             <span className="inline-flex items-center gap-2 rounded-full border border-border bg-card px-2.5 py-1 text-[11px] font-semibold text-muted-foreground">
-              <span className="h-1.5 w-1.5 rounded-full bg-teal" />
+              <span className="h-1.5 w-1.5 rounded-full bg-brand-cyan" />
               Éditeur pédagogique · sans code
             </span>
             <h1 className="mt-5 text-[2.1rem] font-extrabold leading-[1.08] tracking-[-0.035em] text-foreground sm:text-[3rem]">
@@ -185,7 +185,7 @@ function Home() {
                 { icon: FileDown, label: "Export PNG, PDF, SVG" },
               ].map((item) => (
                 <span key={item.label} className="inline-flex items-center gap-1.5 text-[11px] font-medium text-muted-foreground">
-                  <item.icon className="h-3.5 w-3.5 text-teal" />
+                  <item.icon className="h-3.5 w-3.5 text-brand-cyan-ink" />
                   {item.label}
                 </span>
               ))}
