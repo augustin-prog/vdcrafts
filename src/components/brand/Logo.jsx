@@ -1,31 +1,23 @@
 import { cn } from "@/lib/utils";
 
 /**
- * Symbole VDCraft : un V géométrique dont les deux branches colorées se
- * rejoignent en un sommet, entouré de petits points évoquant les poignées
- * d'un logiciel vectoriel. Lisible à 16 px comme à 96 px.
+ * Logo officiel VDCraft : l'image fournie (monogramme V/D sur fond bleu nuit).
+ * Le cadre est légèrement arrondi et l'image conserve ses proportions
+ * (443 × 454) : la hauteur est fixée, la largeur suit, donc aucune déformation.
  */
-export function LogoMark({ size = 32, className, tone = "auto" }) {
-  const mono = tone === "mono";
+export function LogoMark({ size = 32, className }) {
   return (
-    <span
+    <img
+      src="/logos/vdcraft.png"
+      alt=""
+      aria-hidden="true"
+      draggable={false}
+      style={{ height: size, width: "auto" }}
       className={cn(
-        "inline-flex shrink-0 items-center justify-center overflow-hidden rounded-[24%] shadow-sm ring-1 ring-black/5 dark:ring-white/10",
-        mono && "text-foreground",
+        "shrink-0 select-none rounded-[22%] object-contain shadow-sm ring-1 ring-black/5 dark:ring-white/10",
         className,
       )}
-      style={{ width: size, height: size }}
-      aria-hidden="true"
-    >
-      <svg viewBox="0 0 80 80" width={size} height={size} fill="none">
-        <rect width="80" height="80" rx="19" fill={mono ? "currentColor" : "#121C36"} />
-        <path d="M18 23 39 60" stroke={mono ? "#FFFFFF" : "#818CF8"} strokeWidth="9" strokeLinecap="round" />
-        <path d="M39 60 62 21" stroke={mono ? "#FFFFFF" : "#14B8A6"} strokeWidth="9" strokeLinecap="round" opacity={mono ? 0.7 : 1} />
-        <circle cx="18" cy="23" r="2.4" fill="#F7F8FC" opacity="0.85" />
-        <circle cx="39" cy="60" r="2.4" fill="#F7F8FC" opacity="0.85" />
-        <circle cx="62" cy="21" r="2.4" fill="#F7F8FC" opacity="0.85" />
-      </svg>
-    </span>
+    />
   );
 }
 
