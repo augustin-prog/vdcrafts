@@ -25,7 +25,6 @@ export default function SiteHeader() {
 
   return (
     <header className="sticky top-0 z-40 border-b border-border bg-background/85 backdrop-blur-xl">
-      <div aria-hidden="true" className="palette-bar h-[3px] w-full" />
       <div className="mx-auto flex h-14 w-full max-w-[1200px] items-center gap-6 px-4 sm:px-6">
         <Link to="/" aria-label="VDCraft, accueil">
           <Logo size={28} />
@@ -36,14 +35,14 @@ export default function SiteHeader() {
             <a
               key={l.href}
               href={l.href}
-              className="rounded-md px-2.5 py-1.5 text-[13px] font-medium text-muted-foreground transition-colors hover:bg-accent hover:text-brand-blue-ink"
+              className="rounded-md px-2.5 py-1.5 text-[13px] font-medium text-muted-foreground transition-colors hover:bg-accent hover:text-brand-cyan-ink"
             >
               {l.label}
             </a>
           ))}
           <Link
             to="/a-propos"
-            className="rounded-md px-2.5 py-1.5 text-[13px] font-medium text-muted-foreground transition-colors hover:bg-accent hover:text-brand-blue-ink"
+            className="rounded-md px-2.5 py-1.5 text-[13px] font-medium text-muted-foreground transition-colors hover:bg-accent hover:text-brand-cyan-ink"
           >
             À propos
           </Link>
@@ -66,7 +65,7 @@ export default function SiteHeader() {
               <button
                 type="button"
                 onClick={() => navigateToLogin()}
-                className="hidden h-8 items-center rounded-md px-3 text-[13px] font-medium text-foreground/75 transition-colors hover:bg-accent hover:text-brand-blue-ink sm:inline-flex"
+                className="hidden h-8 items-center rounded-md px-3 text-[13px] font-medium text-foreground/75 transition-colors hover:bg-accent hover:text-brand-cyan-ink sm:inline-flex"
               >
                 Connexion
               </button>
@@ -96,7 +95,7 @@ export default function SiteHeader() {
               key={l.href}
               href={l.href}
               onClick={() => setOpen(false)}
-              className="block rounded-md px-2 py-2 text-sm font-medium text-muted-foreground hover:bg-accent hover:text-brand-blue-ink"
+              className="block rounded-md px-2 py-2 text-sm font-medium text-muted-foreground hover:bg-accent hover:text-brand-cyan-ink"
             >
               {l.label}
             </a>
@@ -106,7 +105,7 @@ export default function SiteHeader() {
               key={l.to}
               to={l.to}
               onClick={() => setOpen(false)}
-              className="block rounded-md px-2 py-2 text-sm font-medium text-muted-foreground hover:bg-accent hover:text-brand-blue-ink"
+              className="block rounded-md px-2 py-2 text-sm font-medium text-muted-foreground hover:bg-accent hover:text-brand-cyan-ink"
             >
               {l.label}
             </Link>

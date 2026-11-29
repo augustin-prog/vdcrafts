@@ -146,7 +146,7 @@ function Home() {
         />
         <div className="mx-auto grid w-full max-w-[1200px] items-center gap-12 px-4 pb-14 pt-12 sm:px-6 lg:grid-cols-[0.95fr_1.05fr] lg:pb-20 lg:pt-16">
           <div className="reveal">
-            <span className="inline-flex items-center gap-2 rounded-full border border-border bg-card px-2.5 py-1 text-[11px] font-semibold text-muted-foreground">
+            <span className="inline-flex items-center gap-2 rounded-full border border-brand-green/35 bg-brand-green/10 px-2.5 py-1 text-[11px] font-semibold text-brand-green-ink">
               <span className="h-1.5 w-1.5 rounded-full bg-brand-cyan" />
               Éditeur pédagogique · sans code
             </span>
@@ -169,7 +169,7 @@ function Home() {
               </Link>
               <Link
                 to="/demo"
-                className="inline-flex h-10 items-center gap-2 rounded-md border border-border bg-card px-4 text-[13px] font-semibold text-foreground transition-colors hover:bg-muted"
+                className="inline-flex h-10 items-center gap-2 rounded-md border border-brand-cyan/40 bg-card px-4 text-[13px] font-semibold text-brand-cyan-ink transition-colors hover:bg-brand-cyan/10"
               >
                 Essayer sans compte
               </Link>
@@ -250,7 +250,7 @@ function Home() {
             </div>
             <Link
               to="/demo"
-              className="inline-flex h-9 items-center gap-1.5 rounded-md border border-border px-3 text-[12px] font-semibold transition-colors hover:bg-muted"
+              className="inline-flex h-9 items-center gap-1.5 rounded-md border border-brand-cyan/40 px-3 text-[12px] font-semibold text-brand-cyan-ink transition-colors hover:bg-brand-cyan/10"
             >
               Voir l'éditeur <ArrowRight className="h-3.5 w-3.5" />
             </Link>
@@ -378,7 +378,7 @@ function Home() {
               </p>
               <Link
                 to="/demo"
-                className="mt-6 inline-flex h-9 items-center gap-1.5 rounded-md bg-white px-3.5 text-[12px] font-bold text-navy transition-opacity hover:opacity-90"
+                className="mt-6 inline-flex h-9 items-center gap-1.5 rounded-md bg-brand-yellow px-3.5 text-[12px] font-bold text-navy transition-opacity hover:opacity-90"
               >
                 Tester le mode présentation <ArrowRight className="h-3.5 w-3.5" />
               </Link>
@@ -475,7 +475,7 @@ function Home() {
               </Link>
               <Link
                 to="/demo"
-                className="inline-flex h-9 items-center rounded-md border border-border px-3.5 text-[12px] font-semibold transition-colors hover:bg-muted"
+                className="inline-flex h-9 items-center rounded-md border border-brand-cyan/40 px-3.5 text-[12px] font-semibold text-brand-cyan-ink transition-colors hover:bg-brand-cyan/10"
               >
                 Ouvrir la démo
               </Link>

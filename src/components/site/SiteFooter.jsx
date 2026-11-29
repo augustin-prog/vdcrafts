@@ -16,37 +16,37 @@ export default function SiteFooter() {
           <p className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground">Produit</p>
           <ul className="mt-2.5 space-y-1.5 text-[12px]">
             <li>
-              <a href="#fonctionnalites" className="text-foreground/80 hover:text-foreground">
+              <a href="#fonctionnalites" className="text-foreground/80 hover:text-brand-cyan-ink">
                 Fonctionnalités
               </a>
             </li>
             <li>
-              <a href="#cartes" className="text-foreground/80 hover:text-foreground">
+              <a href="#cartes" className="text-foreground/80 hover:text-brand-cyan-ink">
                 Fonds de cartes
               </a>
             </li>
             <li>
-              <Link to="/demo" className="text-foreground/80 hover:text-foreground">
+              <Link to="/demo" className="text-foreground/80 hover:text-brand-cyan-ink">
                 Éditeur de démonstration
               </Link>
             </li>
             <li>
-              <Link to="/register" className="text-foreground/80 hover:text-foreground">
+              <Link to="/register" className="text-foreground/80 hover:text-brand-cyan-ink">
                 Créer un compte
               </Link>
             </li>
             <li>
-              <Link to="/guide" className="text-foreground/80 hover:text-foreground">
+              <Link to="/guide" className="text-foreground/80 hover:text-brand-cyan-ink">
                 Guide de création
               </Link>
             </li>
             <li>
-              <Link to="/a-propos" className="text-foreground/80 hover:text-foreground">
+              <Link to="/a-propos" className="text-foreground/80 hover:text-brand-cyan-ink">
                 À propos
               </Link>
             </li>
             <li>
-              <Link to="/contact" className="text-foreground/80 hover:text-foreground">
+              <Link to="/contact" className="text-foreground/80 hover:text-brand-cyan-ink">
                 Contact
               </Link>
             </li>
