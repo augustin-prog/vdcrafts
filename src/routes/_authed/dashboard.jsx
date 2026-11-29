@@ -15,6 +15,7 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 import { base44 } from "@/api/base44Client";
+import { createShareToken } from "@/lib/shareToken";
 import DashboardHeader from "@/components/dashboard/DashboardHeader";
 import ProjectCard from "@/components/dashboard/ProjectCard";
 import NewProjectDialog from "@/components/dashboard/NewProjectDialog";
@@ -120,7 +121,7 @@ function Dashboard() {
   const openShare = async (project) => {
     try {
       const token =
-        project.share_token || (globalThis.crypto?.randomUUID?.() || `${Date.now()}`).replace(/-/g, "");
+        project.share_token || createShareToken();
       await base44.entities.Project.update(project.id, {
         share_mode: project.share_mode && project.share_mode !== "none" ? project.share_mode : "present",
         share_token: token,

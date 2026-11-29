@@ -3,6 +3,7 @@ import { toast } from "sonner";
 import { Link2, Copy, Check } from "lucide-react";
 import { base44 } from "@/api/base44Client";
 import { useEditor } from "@/lib/editor/useEditor";
+import { createShareToken } from "@/lib/shareToken";
 import { createDoc } from "@/lib/editor/model";
 import { downloadBlob, exportPDF, exportProject, exportRaster, exportSVG, slugify } from "@/lib/editor/exporters";
 import EditorHeader from "./EditorHeader";
@@ -212,7 +213,12 @@ export default function EditorApp({ project, localMode = false, onSave, onBack, 
   const updateShare = async (patch) => {
     const next = { ...share, ...patch };
     if (next.mode !== "none" && !next.token) {
-      next.token = (globalThis.crypto?.randomUUID?.() || `${Date.now()}${Math.random()}`).replace(/-/g, "");
+      try {
+        next.token = createShareToken();
+      } catch {
+        toast.error("Lien de partage indisponible sur ce navigateur");
+        return;
+      }
     }
     setShare(next);
     if (!localMode && project?.id) {

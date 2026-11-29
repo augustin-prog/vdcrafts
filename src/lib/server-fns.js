@@ -7,7 +7,7 @@ import { z } from "zod";
  * so visitors without an account can open a shared presentation.
  */
 export const getSharedProject = createServerFn({ method: "POST" })
-  .validator(z.object({ token: z.string().min(6).max(80) }))
+  .validator(z.object({ token: z.string().min(24).max(80) }))
   .handler(async ({ data, context }) => {
     const base44 = context.getBase44();
     const page = await base44.asServiceRole.entities.Project.filter(
