@@ -5,6 +5,10 @@ import { base44 } from "@/api/base44Client";
 import { TEMPLATES, templateById } from "@/lib/editor/templates";
 import { PAGE_PRESETS } from "@/lib/editor/constants";
 import { Segmented } from "@/components/editor/controls";
+import { buildHistoricalDoc, buildImportedMapDoc } from "@/lib/editor/historicalDoc";
+import { historicalTitle } from "@/lib/editor/historicalMaps";
+import { readFileAsText } from "@/lib/editor/exporters";
+import HistoricalMapPanel from "./HistoricalMapPanel";
 
 const CATEGORIES = ["Tous", "Essentiel", "Cartes", "Croquis", "Schémas", "Interactif"];
 
@@ -15,6 +19,8 @@ export default function NewProjectDialog({ open, onClose, onCreated }) {
   const [category, setCategory] = useState("Tous");
   const [templateId, setTemplateId] = useState("blank");
   const [busy, setBusy] = useState(false);
+  const [hist, setHist] = useState({ year: "", periodId: "", zoneId: "world", name: "" });
+  const [histPick, setHistPick] = useState(null);
   const [form, setForm] = useState({
     title: "",
     subject: "",
@@ -30,33 +36,85 @@ export default function NewProjectDialog({ open, onClose, onCreated }) {
   const template = templateById(templateId);
   const filtered = TEMPLATES.filter((t) => category === "Tous" || t.category === category);
 
+  const pageSize = () => {
+    const preset = PAGE_PRESETS.find((p) => p.id === form.preset) || PAGE_PRESETS[0];
+    const portrait = form.orientation === "portrait";
+    return {
+      width: portrait ? Math.min(preset.width, preset.height) : Math.max(preset.width, preset.height),
+      height: portrait ? Math.max(preset.width, preset.height) : Math.min(preset.width, preset.height),
+    };
+  };
+
+  const save = async (doc, title, cover, overrides = {}) => {
+    const created = await base44.entities.Project.create({
+      title,
+      description: overrides.description || template.description,
+      subject: form.subject.trim() || overrides.subject || template.subject,
+      level: form.level.trim(),
+      chapter: form.chapter.trim(),
+      folder: form.folder.trim(),
+      content: doc,
+      page_count: doc.pages.length,
+      cover_color: cover,
+      share_mode: "none",
+      allow_copy: true,
+    });
+    toast.success("Support créé");
+    onCreated(created);
+  };
+
   const create = async () => {
     setBusy(true);
     try {
-      const preset = PAGE_PRESETS.find((p) => p.id === form.preset) || PAGE_PRESETS[0];
-      const portrait = form.orientation === "portrait";
-      const width = portrait ? Math.min(preset.width, preset.height) : Math.max(preset.width, preset.height);
-      const height = portrait ? Math.max(preset.width, preset.height) : Math.min(preset.width, preset.height);
-      const doc = template.build();
+      const { width, height } = pageSize();
+      let doc;
+      let title;
+      if (templateId === "history") {
+        if (!histPick) throw new Error("Choisissez une carte historique dans la liste");
+        const histTitle =
+          form.title.trim() || historicalTitle({ year: histPick.year, zoneId: hist.zoneId, name: hist.name });
+        doc = buildHistoricalDoc({
+          year: histPick.year,
+          file: histPick.file,
+          zoneId: hist.zoneId,
+          name: hist.name,
+          title: histTitle,
+          width,
+          height,
+        });
+        title = histTitle;
+      } else {
+        doc = template.build();
+        title = form.title.trim() || template.title;
+      }
       doc.settings = { ...doc.settings, width, height, orientation: form.orientation };
+      await save(doc, title, template.cover);
+    } catch (err) {
+      toast.error(err?.message || "La création a échoué");
+    } finally {
+      setBusy(false);
+    }
+  };
 
-      const created = await base44.entities.Project.create({
-        title: form.title.trim() || template.title,
-        description: template.description,
-        subject: form.subject.trim() || template.subject,
-        level: form.level.trim(),
-        chapter: form.chapter.trim(),
-        folder: form.folder.trim(),
-        content: doc,
-        page_count: doc.pages.length,
-        cover_color: template.cover,
-        share_mode: "none",
-        allow_copy: true,
-      });
-      toast.success("Support créé");
-      onCreated(created);
-    } catch {
-      toast.error("La création a échoué");
+  // Import d'une carte personnelle : elle reste la propriété de l'utilisateur,
+  // enregistrée dans son support comme les fonds importés depuis l'éditeur.
+  const importOwnMap = async (file) => {
+    setBusy(true);
+    try {
+      if (file.size > 2 * 1024 * 1024) {
+        throw new Error("Fichier trop volumineux (2 Mo maximum) : simplifiez le GeoJSON puis réessayez");
+      }
+      const geojson = JSON.parse(await readFileAsText(file));
+      if (!Array.isArray(geojson.features) || !geojson.features.length) {
+        throw new Error("Ce fichier ne contient aucune entité cartographique");
+      }
+      const { width, height } = pageSize();
+      const title = form.title.trim() || file.name.replace(/\.(geojson|json)$/i, "");
+      const doc = buildImportedMapDoc({ geojson, title, width, height });
+      doc.settings = { ...doc.settings, width, height, orientation: form.orientation };
+      await save(doc, title, "#0e9f8a", { description: "Carte importée", subject: "Géographie" });
+    } catch (err) {
+      toast.error(err?.message || "Import impossible");
     } finally {
       setBusy(false);
     }
@@ -110,7 +168,10 @@ export default function NewProjectDialog({ open, onClose, onCreated }) {
                   <button
                     key={t.id}
                     type="button"
-                    onClick={() => setTemplateId(t.id)}
+                    onClick={() => {
+                      setTemplateId(t.id);
+                      if (t.id !== "history") setHistPick(null);
+                    }}
                     className={`group relative overflow-hidden rounded-lg border p-2.5 text-left transition-all ${
                       active
                         ? "border-primary bg-accent shadow-card"
@@ -133,6 +194,17 @@ export default function NewProjectDialog({ open, onClose, onCreated }) {
           </div>
 
           <div className="thin-scrollbar min-h-0 overflow-y-auto p-4">
+            {templateId === "history" ? (
+              <div className="mb-3">
+                <HistoricalMapPanel
+                  criteria={hist}
+                  onCriteriaChange={(patch) => setHist((h) => ({ ...h, ...patch }))}
+                  selection={histPick}
+                  onSelect={setHistPick}
+                  onImportFile={importOwnMap}
+                />
+              </div>
+            ) : null}
             <p className="mb-2 text-[10px] font-bold uppercase tracking-[0.12em] text-muted-foreground">Informations</p>
             <div className="space-y-2.5">
               <div>
@@ -228,7 +300,7 @@ export default function NewProjectDialog({ open, onClose, onCreated }) {
             <button
               type="button"
               onClick={create}
-              disabled={busy}
+              disabled={busy || (templateId === "history" && !histPick)}
               className="flex h-9 items-center gap-1.5 rounded-md bg-primary px-3.5 text-[12px] font-semibold text-primary-foreground transition-colors hover:bg-primary/90 disabled:opacity-60"
             >
               {busy ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : null}

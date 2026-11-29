@@ -1,8 +1,10 @@
 import { useEffect, useMemo, useState } from "react";
-import { buildMapData, loadMap } from "@/lib/editor/maps";
+import { buildMapData, loadMap, loadMapFromSource } from "@/lib/editor/maps";
 
 export default function MapShape({ el, paintMode, onTerritoryClick }) {
   const mapId = el.map?.id || "world";
+  const geoSource = el.geoSource;
+  const geoKey = geoSource ? JSON.stringify(geoSource) : "";
   const [data, setData] = useState(null);
   const [failed, setFailed] = useState(false);
 
@@ -13,7 +15,8 @@ export default function MapShape({ el, paintMode, onTerritoryClick }) {
     let alive = true;
     setFailed(false);
     setData(null);
-    loadMap(mapId)
+    const loader = geoKey ? loadMapFromSource(JSON.parse(geoKey)) : loadMap(mapId);
+    loader
       .then((d) => {
         if (alive) setData(d);
       })
@@ -23,7 +26,7 @@ export default function MapShape({ el, paintMode, onTerritoryClick }) {
     return () => {
       alive = false;
     };
-  }, [mapId, custom]);
+  }, [mapId, custom, geoKey]);
 
   const source = custom || data;
 
@@ -47,6 +50,17 @@ export default function MapShape({ el, paintMode, onTerritoryClick }) {
           fontFamily="Manrope, sans-serif"
         >
           {failed ? "Fond de carte indisponible (connexion)" : "Chargement du fond de carte…"}
+        </text>
+      </g>
+    );
+  }
+
+  if (!source.features.length) {
+    return (
+      <g>
+        <rect width={el.w} height={el.h} rx={8} fill="#f7f9fc" stroke="#dbe3ee" strokeDasharray="6 5" />
+        <text x={el.w / 2} y={el.h / 2} textAnchor="middle" fontSize={Math.max(11, el.w / 48)} fill="#5f7189">
+          Aucune entité ne correspond à ce filtre
         </text>
       </g>
     );

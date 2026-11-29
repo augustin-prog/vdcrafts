@@ -134,12 +134,31 @@ export default function TypeProps({ el, onChange, onStyle }) {
     const map = el.map || {};
     return (
       <PanelSection title="Fond de carte">
-        <SelectField
-          label="Fond de carte"
-          value={map.id}
-          options={MAPS.map((m) => ({ value: m.id, label: m.label }))}
-          onChange={(v) => onChange({ map: { ...map, id: v } })}
-        />
+        {el.geoSource ? (
+          <div className="mb-2 rounded-md border border-border bg-muted/40 p-2">
+            <p className="text-[10.5px] font-semibold text-foreground">Fond historique de la bibliothèque</p>
+            <p className="mt-0.5 text-[10px] leading-relaxed text-muted-foreground">
+              {el.geoSource.name
+                ? `Filtré sur « ${Array.isArray(el.geoSource.name) ? el.geoSource.name.join(", ") : el.geoSource.name} ». `
+                : ""}
+              Frontières issues de la bibliothèque historique (GPL-3.0).
+            </p>
+            <SmallButton
+              variant="outline"
+              className="mt-1.5 w-full"
+              onClick={() => onChange({ geoSource: null, map: { ...map, id: "world" } })}
+            >
+              Revenir au fond standard
+            </SmallButton>
+          </div>
+        ) : (
+          <SelectField
+            label="Fond de carte"
+            value={map.id}
+            options={MAPS.map((m) => ({ value: m.id, label: m.label }))}
+            onChange={(v) => onChange({ map: { ...map, id: v } })}
+          />
+        )}
         <ToggleRow label="Afficher les frontières" checked={map.showBorders !== false} onChange={(v) => onChange({ map: { ...map, showBorders: v } })} />
         <ToggleRow label="Afficher les noms" checked={map.showNames} onChange={(v) => onChange({ map: { ...map, showNames: v } })} />
         <ColorField label="Couleur de coloriage (clic sur un territoire)" value={s.fill} onChange={(v) => onStyle({ fill: v })} />

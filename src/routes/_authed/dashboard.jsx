@@ -21,6 +21,10 @@ import ProjectCard from "@/components/dashboard/ProjectCard";
 import NewProjectDialog from "@/components/dashboard/NewProjectDialog";
 
 export const Route = createFileRoute("/_authed/dashboard")({
+  // ?create=1 ouvre directement la fenêtre de création (bouton « Créer un support »).
+  validateSearch: (search) => ({
+    create: search.create === "1" || search.create === 1 ? "1" : undefined,
+  }),
   head: () => ({ meta: [{ title: "Mes supports — VDCraft" }] }),
   component: Dashboard,
 });
@@ -34,13 +38,14 @@ const navItem = (active) =>
 
 function Dashboard() {
   const { user } = Route.useRouteContext();
+  const search = Route.useSearch();
   const navigate = useNavigate();
   const [projects, setProjects] = useState([]);
   const [loading, setLoading] = useState(true);
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState({ type: "all", value: "" });
   const [view, setView] = useState("grid");
-  const [newOpen, setNewOpen] = useState(false);
+  const [newOpen, setNewOpen] = useState(search.create === "1");
   const [renameTarget, setRenameTarget] = useState(null);
   const [renameValue, setRenameValue] = useState("");
   const [deleteTarget, setDeleteTarget] = useState(null);
@@ -65,6 +70,15 @@ function Dashboard() {
     const timer = setTimeout(load, query ? 320 : 0);
     return () => clearTimeout(timer);
   }, [load, query]);
+
+  useEffect(() => {
+    if (search.create === "1") setNewOpen(true);
+  }, [search.create]);
+
+  const closeNewDialog = () => {
+    setNewOpen(false);
+    if (search.create === "1") navigate({ to: "/dashboard", search: {}, replace: true });
+  };
 
   const folders = useMemo(() => [...new Set(projects.map((p) => p.folder).filter(Boolean))], [projects]);
   const subjects = useMemo(() => [...new Set(projects.map((p) => p.subject).filter(Boolean))], [projects]);
@@ -136,6 +150,11 @@ function Dashboard() {
   };
 
   const firstName = (user?.full_name || "").split(" ")[0] || "enseignant";
+  const createLabel = loading
+    ? "Créer un support"
+    : projects.length
+      ? "Créer un nouveau support"
+      : "Créer mon premier support";
   const activeFilterLabel =
     filter.type === "folder" ? filter.value : filter.type === "subject" ? filter.value : "modifiés récemment";
 
@@ -224,7 +243,7 @@ function Dashboard() {
               onClick={() => setNewOpen(true)}
               className="flex h-9 items-center gap-1.5 rounded-md bg-primary px-3.5 text-[12.5px] font-semibold text-primary-foreground shadow-sm transition-colors hover:bg-primary/90"
             >
-              <Plus className="h-4 w-4" /> Créer un support
+              <Plus className="h-4 w-4" /> {createLabel}
             </button>
           </div>
 
@@ -340,7 +359,7 @@ function Dashboard() {
                 onClick={() => setNewOpen(true)}
                 className="mt-4 flex h-9 items-center gap-1.5 rounded-md bg-primary px-3.5 text-[12px] font-semibold text-primary-foreground"
               >
-                <Plus className="h-4 w-4" /> Créer un support
+                <Plus className="h-4 w-4" /> {createLabel}
               </button>
             </div>
           )}
@@ -349,7 +368,7 @@ function Dashboard() {
 
       <NewProjectDialog
         open={newOpen}
-        onClose={() => setNewOpen(false)}
+        onClose={closeNewDialog}
         onCreated={(project) => navigate({ to: "/editor/$projectId", params: { projectId: project.id } })}
       />
 

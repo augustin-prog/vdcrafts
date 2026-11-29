@@ -1,0 +1,66 @@
+import { useNavigate } from "@tanstack/react-router";
+import { ArrowRight } from "lucide-react";
+import { useEffect, useState } from "react";
+import { base44 } from "@/api/base44Client";
+import { useAuth } from "@/lib/AuthContext";
+
+/**
+ * Bouton d'entrée vers la création.
+ * - visiteur : « Créer mon premier support » mène à l'inscription ;
+ * - utilisateur connecté sans support : « Créer mon premier support » ouvre
+ *   directement la création dans Mon espace ;
+ * - utilisateur connecté avec au moins un support : « Créer un nouveau support ».
+ */
+export default function CreateSupportButton({ className }) {
+  const { isAuthenticated, isLoadingAuth, user } = useAuth();
+  const navigate = useNavigate();
+  const [count, setCount] = useState(null);
+
+  useEffect(() => {
+    if (!isAuthenticated) {
+      setCount(null);
+      return undefined;
+    }
+    let alive = true;
+    setCount(null);
+    base44.entities.Project.count({})
+      .then((total) => {
+        if (alive) setCount(typeof total === "number" ? total : null);
+      })
+      .catch(() => {
+        if (alive) setCount(null);
+      });
+    return () => {
+      alive = false;
+    };
+  }, [isAuthenticated, user?.id]);
+
+  const label = isLoadingAuth
+    ? "Créer un support"
+    : !isAuthenticated
+      ? "Créer mon premier support"
+      : count === 0
+        ? "Créer mon premier support"
+        : count === null
+          ? "Créer un support"
+          : "Créer un nouveau support";
+
+  const go = () => {
+    if (isAuthenticated) navigate({ to: "/dashboard", search: { create: "1" } });
+    else navigate({ to: "/register" });
+  };
+
+  return (
+    <button
+      type="button"
+      onClick={go}
+      className={
+        className ||
+        "inline-flex h-10 items-center gap-2 rounded-md bg-primary px-4 text-[13px] font-semibold text-primary-foreground shadow-sm transition-colors hover:bg-primary/90"
+      }
+    >
+      {label}
+      <ArrowRight className="h-4 w-4" aria-hidden="true" />
+    </button>
+  );
+}

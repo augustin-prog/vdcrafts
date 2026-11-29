@@ -105,7 +105,12 @@ export function createElement(type, props = {}) {
         text: props.text ?? "Double-cliquez pour modifier",
         w: props.w ?? 320,
         h: props.h ?? 56,
-        style: { ...base.style, fontSize: 28, fontWeight: "700", align: "left" },
+        style: {
+          ...base.style,
+          fontSize: props.style?.fontSize ?? 28,
+          fontWeight: props.style?.fontWeight ?? "700",
+          align: props.style?.align ?? "left",
+        },
       };
     case "line":
       return {

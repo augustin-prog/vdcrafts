@@ -65,14 +65,27 @@ function featureBBox(feature) {
   return [minX, minY, maxX, maxY];
 }
 
-function normalizeFeatures(geojson, bbox) {
+function featureName(f, index) {
+  const props = f.properties || {};
+  return props.name || props.nom || props.NAME || String(f.id ?? props.code ?? `f${index}`);
+}
+
+function normalizeFeatures(geojson, bbox, nameMatch) {
   const list = (geojson.features || []).filter((f) => f.geometry);
-  const filtered = bbox
-    ? list.filter((f) => {
-        const b = featureBBox(f);
-        return b[2] >= bbox[0] && b[0] <= bbox[2] && b[3] >= bbox[1] && b[1] <= bbox[3];
-      })
-    : list;
+  const needles = (Array.isArray(nameMatch) ? nameMatch : [nameMatch])
+    .map((n) => (n ? String(n).trim().toLowerCase() : ""))
+    .filter(Boolean);
+  const filtered = list.filter((f, index) => {
+    if (bbox) {
+      const b = featureBBox(f);
+      if (!(b[2] >= bbox[0] && b[0] <= bbox[2] && b[3] >= bbox[1] && b[1] <= bbox[3])) return false;
+    }
+    if (needles.length) {
+      const name = String(featureName(f, index)).toLowerCase();
+      if (!needles.some((n) => name.includes(n))) return false;
+    }
+    return true;
+  });
 
   return filtered.map((f, index) => {
     const props = f.properties || {};
@@ -83,7 +96,7 @@ function normalizeFeatures(geojson, bbox) {
 }
 
 export function buildMapData(geojson, options = {}) {
-  const features = normalizeFeatures(geojson, options.bbox);
+  const features = normalizeFeatures(geojson, options.bbox, options.name);
   const projected = [];
   let minX = Infinity;
   let minY = Infinity;
@@ -158,4 +171,42 @@ export function loadMap(mapId) {
 
 export function loadMapFromGeoJSON(geojson) {
   return buildMapData(geojson);
+}
+
+/* --------------------------- fonds par URL (historique) --------------------------- */
+
+const rawCache = new Map();
+
+function loadRaw(urls) {
+  const key = urls.join("|");
+  if (!rawCache.has(key)) {
+    const promise = fetchJson(urls);
+    promise.catch(() => rawCache.delete(key));
+    rawCache.set(key, promise);
+  }
+  return rawCache.get(key);
+}
+
+const sourceCache = new Map();
+
+/**
+ * Fond de carte décrit par une source externe : { urls, bbox, name }.
+ * `name` filtre les entités dont le nom contient la valeur (pays, région).
+ */
+export function loadMapFromSource(source) {
+  const key = JSON.stringify({ urls: source.urls, bbox: source.bbox || null, name: source.name || null });
+  if (!sourceCache.has(key)) {
+    const promise = loadRaw(source.urls).then((geojson) =>
+      buildMapData(geojson, { bbox: source.bbox, name: source.name }),
+    );
+    promise.catch(() => sourceCache.delete(key));
+    sourceCache.set(key, promise);
+  }
+  return sourceCache.get(key);
+}
+
+/** Nombre d'entités correspondant au filtre, sans construire les tracés. */
+export async function countMapFeatures(source) {
+  const geojson = await loadRaw(source.urls);
+  return normalizeFeatures(geojson, source.bbox, source.name).length;
 }

@@ -9,7 +9,6 @@ import {
   Play,
   Presentation,
   Shapes,
-  Sparkles,
   Clock,
   Tablet,
   Move3d,
@@ -18,6 +17,7 @@ import {
 } from "lucide-react";
 import SiteHeader from "@/components/site/SiteHeader";
 import SiteFooter from "@/components/site/SiteFooter";
+import CreateSupportButton from "@/components/site/CreateSupportButton";
 import HeroPreview from "@/components/site/HeroPreview";
 import InteractiveDemo from "@/components/site/InteractiveDemo";
 
@@ -160,13 +160,7 @@ function Home() {
               devant vos élèves.
             </p>
             <div className="mt-7 flex flex-wrap items-center gap-2.5">
-              <Link
-                to="/register"
-                className="inline-flex h-10 items-center gap-2 rounded-md bg-primary px-4 text-[13px] font-semibold text-primary-foreground shadow-sm transition-colors hover:bg-primary/90"
-              >
-                Créer mon premier support
-                <ArrowRight className="h-4 w-4" />
-              </Link>
+              <CreateSupportButton />
               <Link
                 to="/demo"
                 className="inline-flex h-10 items-center gap-2 rounded-md border border-brand-cyan/40 bg-card px-4 text-[13px] font-semibold text-brand-cyan-ink transition-colors hover:bg-brand-cyan/10"
@@ -463,16 +457,11 @@ function Home() {
                 Votre prochaine séance commence par un croquis.
               </h2>
               <p className="mt-1.5 text-[12.5px] text-muted-foreground">
-                Créez un compte pour enregistrer vos supports, ou ouvrez l'éditeur de démonstration.
+                Vos supports sont enregistrés dans votre espace, ou ouvrez l'éditeur de démonstration.
               </p>
             </div>
             <div className="flex shrink-0 flex-wrap gap-2">
-              <Link
-                to="/register"
-                className="inline-flex h-9 items-center gap-1.5 rounded-md bg-primary px-3.5 text-[12px] font-semibold text-primary-foreground shadow-sm transition-colors hover:bg-primary/90"
-              >
-                <Sparkles className="h-3.5 w-3.5" /> Créer un compte
-              </Link>
+              <CreateSupportButton className="inline-flex h-9 items-center gap-1.5 rounded-md bg-primary px-3.5 text-[12px] font-semibold text-primary-foreground shadow-sm transition-colors hover:bg-primary/90" />
               <Link
                 to="/demo"
                 className="inline-flex h-9 items-center rounded-md border border-brand-cyan/40 px-3.5 text-[12px] font-semibold text-brand-cyan-ink transition-colors hover:bg-brand-cyan/10"
