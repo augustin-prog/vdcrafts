@@ -55,7 +55,7 @@ export default function HeroPreview() {
                   <stop offset="100%" stopColor="#e4edf7" />
                 </linearGradient>
                 <marker id="hpArrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto">
-                  <path d="M0 0 L10 5 L0 10 z" fill="#2563EB" />
+                  <path d="M0 0 L10 5 L0 10 z" fill="#2475ED" />
                 </marker>
                 <pattern id="hpGrid" width="20" height="20" patternUnits="userSpaceOnUse">
                   <path d="M20 0H0V20" fill="none" stroke="#94A3B8" strokeOpacity="0.14" strokeWidth="0.6" />
@@ -66,10 +66,10 @@ export default function HeroPreview() {
               {land.map((d, i) => (
                 <path key={i} d={d} fill="#dbe6f2" stroke="#9DB2C9" strokeWidth="1" />
               ))}
-              <path d={land[0]} fill="#2563EB" fillOpacity="0.12" stroke="#2563EB" strokeWidth="1.4" />
-              <path d={land[2]} fill="#14B8A6" fillOpacity="0.14" stroke="#14B8A6" strokeWidth="1.2" />
-              <path d="M120 150 C 220 90, 300 210, 452 214" fill="none" stroke="#2563EB" strokeWidth="2.2" markerEnd="url(#hpArrow)" />
-              <path d="M96 176 C 190 220, 300 120, 410 120" fill="none" stroke="#14B8A6" strokeWidth="1.8" strokeDasharray="5 4" markerEnd="url(#hpArrow)" />
+              <path d={land[0]} fill="#2475ED" fillOpacity="0.12" stroke="#2475ED" strokeWidth="1.4" />
+              <path d={land[2]} fill="#12CBE8" fillOpacity="0.14" stroke="#12CBE8" strokeWidth="1.2" />
+              <path d="M120 150 C 220 90, 300 210, 452 214" fill="none" stroke="#2475ED" strokeWidth="2.2" markerEnd="url(#hpArrow)" />
+              <path d="M96 176 C 190 220, 300 120, 410 120" fill="none" stroke="#12CBE8" strokeWidth="1.8" strokeDasharray="5 4" markerEnd="url(#hpArrow)" />
               {[
                 [126, 148, 6],
                 [330, 128, 4.5],
@@ -85,28 +85,28 @@ export default function HeroPreview() {
                 <text x="11" y="18" fontSize="9" fontWeight="700" fill="#0F172A" fontFamily="Inter, sans-serif">
                   Légende
                 </text>
-                <rect x="11" y="27" width="11" height="8" fill="#2563EB" fillOpacity="0.35" stroke="#2563EB" />
+                <rect x="11" y="27" width="11" height="8" fill="#2475ED" fillOpacity="0.35" stroke="#2475ED" />
                 <text x="29" y="34" fontSize="8" fill="#64748B" fontFamily="Inter, sans-serif">
                   Espace littoral
                 </text>
-                <line x1="11" y1="48" x2="22" y2="48" stroke="#2563EB" strokeWidth="2" />
+                <line x1="11" y1="48" x2="22" y2="48" stroke="#2475ED" strokeWidth="2" />
                 <text x="29" y="51" fontSize="8" fill="#64748B" fontFamily="Inter, sans-serif">
                   Flux touristiques
                 </text>
-                <line x1="11" y1="64" x2="22" y2="64" stroke="#14B8A6" strokeWidth="1.6" strokeDasharray="4 3" />
+                <line x1="11" y1="64" x2="22" y2="64" stroke="#12CBE8" strokeWidth="1.6" strokeDasharray="4 3" />
                 <text x="29" y="67" fontSize="8" fill="#64748B" fontFamily="Inter, sans-serif">
                   Flux migratoires
                 </text>
               </g>
               {/* sélection discrète */}
-              <rect x="404" y="196" width="96" height="36" fill="none" stroke="#2563EB" strokeWidth="1" strokeDasharray="4 3" />
+              <rect x="404" y="196" width="96" height="36" fill="none" stroke="#2475ED" strokeWidth="1" strokeDasharray="4 3" />
               {[
                 [404, 196],
                 [500, 196],
                 [404, 232],
                 [500, 232],
               ].map(([x, y], i) => (
-                <rect key={i} x={x - 2.5} y={y - 2.5} width="5" height="5" fill="#ffffff" stroke="#2563EB" strokeWidth="1" />
+                <rect key={i} x={x - 2.5} y={y - 2.5} width="5" height="5" fill="#ffffff" stroke="#2475ED" strokeWidth="1" />
               ))}
             </svg>
             <div className="absolute right-3 top-3 flex flex-col gap-1">

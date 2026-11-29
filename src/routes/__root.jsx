@@ -20,7 +20,7 @@ export const Route = createRootRoute({
         content:
           "VDCraft : éditeur pédagogique pour créer des cartes, croquis, schémas et supports interactifs, puis les présenter en classe.",
       },
-      { name: "theme-color", content: "#121C36" },
+      { name: "theme-color", content: "#101827" },
     ],
     links: [
       { rel: "preconnect", href: "https://fonts.googleapis.com" },

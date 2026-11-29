@@ -462,7 +462,7 @@ export default function Presentation({ doc, title, onExit, onSaveChanges }) {
   );
 
   return (
-    <div ref={wrapRef} className="fixed inset-0 z-50 flex flex-col bg-[#0B1220]">
+    <div ref={wrapRef} className="fixed inset-0 z-50 flex flex-col bg-[#101827]">
       <div
         className={cn(
           "absolute inset-x-0 top-0 z-30 flex items-center gap-3 px-4 py-2.5 text-white/80 transition-opacity duration-200",
@@ -507,7 +507,7 @@ export default function Presentation({ doc, title, onExit, onSaveChanges }) {
             onPointerDown={backgroundDown}
             style={{ cursor: tool === "draw" ? "crosshair" : "default" }}
           >
-            <rect x={-4000} y={-4000} width={12000} height={12000} fill="#0B1220" />
+            <rect x={-4000} y={-4000} width={12000} height={12000} fill="#101827" />
             <rect
               x={0}
               y={0}
@@ -548,7 +548,7 @@ export default function Presentation({ doc, title, onExit, onSaveChanges }) {
                   }}
                   className="flex w-full items-center gap-2 rounded px-1.5 py-1 text-left text-[11px] hover:bg-white/10"
                 >
-                  {hidden ? <EyeOff className="h-3 w-3 text-white/40" /> : <Eye className="h-3 w-3 text-emerald-400" />}
+                  {hidden ? <EyeOff className="h-3 w-3 text-white/40" /> : <Eye className="h-3 w-3 text-brand-green" />}
                   <span className="truncate">{layer.name}</span>
                 </button>
               );

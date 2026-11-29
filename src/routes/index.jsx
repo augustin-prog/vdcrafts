@@ -24,31 +24,37 @@ import InteractiveDemo from "@/components/site/InteractiveDemo";
 const features = [
   {
     icon: MapIcon,
+    tone: "bg-brand-blue/10 text-brand-blue-ink",
     title: "Fonds de cartes vectoriels",
     text: "Monde, Europe, France par régions et départements. Chaque territoire est un objet sélectionnable, coloriable et masquable.",
   },
   {
     icon: Shapes,
+    tone: "bg-brand-cyan/15 text-brand-cyan-ink",
     title: "Figurés scolaires",
     text: "Ponctuels, linéaires et de surface : cercles proportionnels, hachures, flèches courbes, flux, ports, aéroports.",
   },
   {
     icon: Layers,
+    tone: "bg-brand-green/15 text-brand-green-ink",
     title: "Calques",
     text: "Un calque par couche d'information, avec visibilité, verrouillage, transparence et réorganisation.",
   },
   {
     icon: MousePointerClick,
+    tone: "bg-brand-violet/12 text-brand-violet-ink",
     title: "Interactions sans code",
     text: "Déclencheur, action, cible. Cliquez sur une ville pour ouvrir sa fiche, sur un bouton pour révéler un flux.",
   },
   {
     icon: Play,
+    tone: "bg-brand-yellow/25 text-brand-yellow-ink",
     title: "Étapes et animations",
     text: "Une même carte qui évolue : frontières initiales, déplacements, territoires révélés. Chaque étape mémorise la scène.",
   },
   {
     icon: Presentation,
+    tone: "bg-brand-orange/15 text-brand-orange-ink",
     title: "Présentation en classe",
     text: "Plein écran, commandes discrètes, annotations en direct, zoom sur une zone, modifications enregistrables.",
   },
@@ -66,16 +72,19 @@ const maps = [
 const creations = [
   {
     title: "Carte thématique",
+    tone: "bg-brand-green/15 text-brand-green-ink",
     text: "Coloriez les territoires, ajoutez une légende, des flux et des figurés proportionnels.",
     bullets: ["Coloriage territoire par territoire", "Légende éditable", "Frontières et noms au choix"],
   },
   {
     title: "Croquis de géographie",
+    tone: "bg-brand-cyan/15 text-brand-cyan-ink",
     text: "Partez d'un fond vierge, tracez les limites et les axes, hiérarchisez les informations.",
     bullets: ["Fond vierge", "Tracés libres et flèches", "Organisation par calques"],
   },
   {
     title: "Schéma interactif",
+    tone: "bg-brand-yellow/25 text-brand-yellow-ink",
     text: "Reliez des blocs, des tableaux et des frises, puis rendez chaque élément cliquable.",
     bullets: ["Blocs et tableaux", "Fenêtres explicatives", "Étapes de révélation"],
   },
@@ -193,7 +202,7 @@ function Home() {
       <section id="creation" className="py-14 sm:py-16">
         <div className="mx-auto w-full max-w-[1200px] px-4 sm:px-6">
           <div className="max-w-2xl">
-            <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-teal">Ce que vous pouvez créer</p>
+            <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-brand-green-ink">Ce que vous pouvez créer</p>
             <h2 className="mt-2 text-[1.6rem] font-extrabold tracking-[-0.025em] sm:text-[2rem]">
               Trois manières de construire un support.
             </h2>
@@ -205,7 +214,7 @@ function Home() {
                 className="group rounded-xl border border-border bg-card p-5 shadow-card transition-all hover:border-primary/30 hover:shadow-pop"
               >
                 <div className="flex items-center gap-2">
-                  <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-brand/8 text-brand dark:bg-brand/15">
+                  <span className={`flex h-8 w-8 items-center justify-center rounded-lg ${c.tone}`}>
                     {i === 0 ? <MapIcon className="h-4 w-4" /> : i === 1 ? <PencilRuler className="h-4 w-4" /> : <Shapes className="h-4 w-4" />}
                   </span>
                   <h3 className="text-[14px] font-bold tracking-tight text-foreground">{c.title}</h3>
@@ -230,7 +239,7 @@ function Home() {
         <div className="mx-auto w-full max-w-[1200px] px-4 sm:px-6">
           <div className="flex flex-wrap items-end justify-between gap-4">
             <div className="max-w-xl">
-              <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-teal">Fonctionnalités</p>
+              <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-brand-cyan-ink">Fonctionnalités</p>
               <h2 className="mt-2 text-[1.6rem] font-extrabold tracking-[-0.025em] sm:text-[2rem]">
                 Un seul espace de travail, sans détour.
               </h2>
@@ -250,7 +259,7 @@ function Home() {
           <div className="mt-8 grid gap-x-8 gap-y-7 sm:grid-cols-2 lg:grid-cols-3">
             {features.map((f) => (
               <article key={f.title} className="flex gap-3">
-                <span className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-border bg-background text-primary">
+                <span className={`mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg ${f.tone}`}>
                   <f.icon className="h-4 w-4" />
                 </span>
                 <div>
@@ -267,7 +276,7 @@ function Home() {
       <section id="cartes" className="py-14 sm:py-16">
         <div className="mx-auto grid w-full max-w-[1200px] items-start gap-10 px-4 sm:px-6 lg:grid-cols-[1fr_1fr]">
           <div>
-            <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-teal">Fonds de cartes</p>
+            <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-brand-blue-ink">Fonds de cartes</p>
             <h2 className="mt-2 text-[1.6rem] font-extrabold tracking-[-0.025em] sm:text-[2rem]">
               De vraies données géographiques.
             </h2>
@@ -304,7 +313,7 @@ function Home() {
                 className="rounded-lg border border-border bg-card p-3 shadow-card transition-colors hover:border-primary/30"
               >
                 <div className="flex items-center gap-1.5">
-                  <MapIcon className="h-3.5 w-3.5 text-primary" />
+                  <MapIcon className="h-3.5 w-3.5 text-brand-cyan-ink" />
                   <span className="text-[12px] font-bold text-foreground">{m.name}</span>
                 </div>
                 <p className="mt-1 text-[11px] leading-snug text-muted-foreground">{m.detail}</p>
@@ -318,7 +327,7 @@ function Home() {
       <section id="interactions" className="border-y border-border bg-card py-14 sm:py-16">
         <div className="mx-auto grid w-full max-w-[1200px] items-center gap-10 px-4 sm:px-6 lg:grid-cols-[1fr_1.1fr]">
           <div>
-            <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-teal">Interactions et animations</p>
+            <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-brand-violet-ink">Interactions et animations</p>
             <h2 className="mt-2 text-[1.6rem] font-extrabold tracking-[-0.025em] sm:text-[2rem]">
               Le support répond au clic.
             </h2>
@@ -334,7 +343,7 @@ function Home() {
                 { icon: Table2, label: "Fiches explicatives avec texte et image" },
               ].map((item) => (
                 <div key={item.label} className="flex items-center gap-2.5">
-                  <span className="flex h-7 w-7 items-center justify-center rounded-md border border-border bg-background text-teal">
+                  <span className="flex h-7 w-7 items-center justify-center rounded-md border border-brand-violet/20 bg-brand-violet/10 text-brand-violet-ink">
                     <item.icon className="h-3.5 w-3.5" />
                   </span>
                   <span className="text-[12.5px] text-foreground/80">{item.label}</span>
@@ -347,11 +356,19 @@ function Home() {
       </section>
 
       {/* ------------------------------ EN CLASSE --------------------------- */}
-      <section id="classe" className="bg-navy py-14 text-navy-foreground sm:py-16">
-        <div className="mx-auto w-full max-w-[1200px] px-4 sm:px-6">
+      <section id="classe" className="relative overflow-hidden bg-navy py-14 text-navy-foreground sm:py-16">
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0"
+          style={{
+            backgroundImage:
+              "radial-gradient(60% 80% at 12% 0%, hsl(var(--brand-violet) / 0.34), transparent 70%), radial-gradient(55% 75% at 92% 100%, hsl(var(--brand-blue) / 0.30), transparent 70%)",
+          }}
+        />
+        <div className="relative mx-auto w-full max-w-[1200px] px-4 sm:px-6">
           <div className="grid gap-10 lg:grid-cols-[0.85fr_1.15fr]">
             <div>
-              <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-teal">En classe</p>
+              <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-brand-yellow">En classe</p>
               <h2 className="mt-2 text-[1.6rem] font-extrabold tracking-[-0.025em] sm:text-[2rem]">
                 Un support vivant, projeté et manipulé en direct.
               </h2>
@@ -369,13 +386,13 @@ function Home() {
 
             <div className="grid gap-3 sm:grid-cols-2">
               {[
-                { icon: Presentation, title: "Plein écran", text: "Commandes masquables, navigation par étapes et par pages." },
-                { icon: PencilRuler, title: "Annotations", text: "Crayon, couleurs et figurés ajoutés à la volée." },
-                { icon: Move3d, title: "Manipulation", text: "Déplacez, colorez et redimensionnez les éléments projetés." },
-                { icon: Tablet, title: "Tactile", text: "Pensé pour les tablettes et les tableaux numériques." },
+                { icon: Presentation, tone: "text-brand-cyan", title: "Plein écran", text: "Commandes masquables, navigation par étapes et par pages." },
+                { icon: PencilRuler, tone: "text-brand-yellow", title: "Annotations", text: "Crayon, couleurs et figurés ajoutés à la volée." },
+                { icon: Move3d, tone: "text-brand-pink", title: "Manipulation", text: "Déplacez, colorez et redimensionnez les éléments projetés." },
+                { icon: Tablet, tone: "text-brand-green", title: "Tactile", text: "Pensé pour les tablettes et les tableaux numériques." },
               ].map((c) => (
                 <div key={c.title} className="rounded-lg border border-white/10 bg-white/[0.04] p-4">
-                  <c.icon className="h-4 w-4 text-teal" />
+                  <c.icon className={`h-4 w-4 ${c.tone}`} />
                   <h3 className="mt-3 text-[12.5px] font-bold">{c.title}</h3>
                   <p className="mt-1 text-[11.5px] leading-relaxed text-white/55">{c.text}</p>
                 </div>
@@ -401,7 +418,7 @@ function Home() {
       <section id="etat" className="py-14 sm:py-16">
         <div className="mx-auto w-full max-w-[1200px] px-4 sm:px-6">
           <div className="max-w-2xl">
-            <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-teal">État du projet</p>
+            <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-brand-orange-ink">État du projet</p>
             <h2 className="mt-2 text-[1.6rem] font-extrabold tracking-[-0.025em] sm:text-[2rem]">
               Ce qui fonctionne, ce qui arrive ensuite.
             </h2>

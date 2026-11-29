@@ -20,7 +20,7 @@ function StaticPage({ doc, pageIndex, setPageIndex }) {
   const height = doc.settings.height;
 
   return (
-    <div className="flex min-h-screen flex-col bg-[#0B1220]">
+    <div className="flex min-h-screen flex-col bg-[#101827]">
       <div className="flex items-center gap-2 px-4 py-2 text-white/70">
         <span className="text-[11px] font-bold uppercase tracking-[0.14em] text-white/40">Consultation</span>
         <span className="ml-auto text-[11px]">
@@ -119,7 +119,7 @@ function SharedPage() {
 
   if (loading) {
     return (
-      <div className="flex h-screen items-center justify-center gap-2 bg-[#0B1220] text-xs text-white/60">
+      <div className="flex h-screen items-center justify-center gap-2 bg-[#101827] text-xs text-white/60">
         <Loader2 className="h-4 w-4 animate-spin" /> Chargement du support…
       </div>
     );

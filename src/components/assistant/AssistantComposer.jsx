@@ -27,13 +27,13 @@ export default function AssistantComposer({ value, onChange, onSend, pending, in
           }}
           placeholder="Écrivez votre question…"
           aria-label="Votre question"
-          className="max-h-24 min-h-[38px] flex-1 resize-none rounded-xl border border-border bg-background px-3 py-2 text-[13px] text-foreground outline-none transition-colors placeholder:text-muted-foreground focus:border-primary"
+          className="max-h-24 min-h-[38px] flex-1 resize-none rounded-xl border border-border bg-background px-3 py-2 text-[13px] text-foreground outline-none transition-colors placeholder:text-muted-foreground focus:border-brand-violet"
         />
         <button
           type="submit"
           disabled={pending || !value.trim()}
           aria-label="Envoyer la question"
-          className="inline-flex h-[38px] w-[38px] shrink-0 items-center justify-center rounded-xl bg-primary text-primary-foreground transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-40"
+          className="inline-flex h-[38px] w-[38px] shrink-0 items-center justify-center rounded-xl bg-brand-violet text-white transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-40 dark:text-navy"
         >
           <Send className="h-4 w-4" />
         </button>

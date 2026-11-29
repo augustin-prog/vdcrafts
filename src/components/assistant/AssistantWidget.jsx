@@ -1,23 +1,22 @@
 import { useEffect, useRef, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { useRouterState } from "@tanstack/react-router";
-import { MessageCircle, Sparkles, X } from "lucide-react";
+import { X } from "lucide-react";
 import { askAssistant } from "@/lib/assistant-fns";
 import { cn } from "@/lib/utils";
+import {
+  ASSISTANT_STORAGE_KEY,
+  DEFAULT_ASSISTANT,
+  resolveAssistant,
+} from "@/lib/assistant/identities";
+import AssistantAvatar from "./AssistantAvatar";
 import AssistantComposer from "./AssistantComposer";
 import AssistantMessages from "./AssistantMessages";
-
-const SUGGESTIONS = [
-  "Comment créer un support interactif ?",
-  "Quelles ressources pour le cycle 3 ?",
-  "Comment fonctionne VDCraft ?",
-];
-
-const WELCOME =
-  "Bonjour ! Je suis l'assistante VDCraft. Je peux vous aider à créer un support interactif, à trouver une ressource ou à vous repérer dans le site. Que souhaitez-vous faire ?";
+import AssistantSwitcher from "./AssistantSwitcher";
 
 export default function AssistantWidget() {
   const [open, setOpen] = useState(false);
+  const [assistantId, setAssistantId] = useState(DEFAULT_ASSISTANT);
   const [messages, setMessages] = useState([]);
   const [input, setInput] = useState("");
   const [pending, setPending] = useState(false);
@@ -30,11 +29,22 @@ export default function AssistantWidget() {
   const raised = pathname.startsWith("/editor");
   const bubblePosition = raised ? "bottom-[200px] right-5 sm:bottom-[200px]" : "bottom-5 right-5 sm:bottom-6 sm:right-6";
   const panelPosition = raised ? "sm:bottom-[200px] sm:right-6" : "sm:bottom-24 sm:right-6";
+  const assistant = resolveAssistant(assistantId);
+
+  // Choix de l'assistant mémorisé : lu après le montage pour rester identique au rendu serveur.
+  useEffect(() => {
+    try {
+      const stored = window.localStorage.getItem(ASSISTANT_STORAGE_KEY);
+      if (stored) setAssistantId(stored);
+    } catch {
+      /* stockage indisponible : on garde l'assistant par défaut */
+    }
+  }, []);
 
   useEffect(() => {
     if (!open) return undefined;
     setMessages((prev) =>
-      prev.length ? prev : [{ id: "welcome", role: "assistant", content: WELCOME }],
+      prev.length ? prev : [{ id: "welcome", role: "assistant", content: assistant.welcome }],
     );
     const focusTimer = setTimeout(() => inputRef.current?.focus(), 120);
     const onKey = (event) => {
@@ -45,12 +55,31 @@ export default function AssistantWidget() {
       clearTimeout(focusTimer);
       window.removeEventListener("keydown", onKey);
     };
-  }, [open]);
+  }, [open, assistant.welcome]);
 
   useEffect(() => {
     const el = scrollRef.current;
     if (el) el.scrollTop = el.scrollHeight;
   }, [messages, pending, open]);
+
+  const switchAssistant = (id) => {
+    const next = resolveAssistant(id);
+    if (next.id === assistant.id) return;
+    setAssistantId(next.id);
+    setError("");
+    setMessages((prev) => {
+      if (!prev.length) return [{ id: `welcome-${next.id}`, role: "assistant", content: next.welcome }];
+      const [first, ...rest] = prev;
+      if (first.role !== "assistant") return prev;
+      return [{ id: `welcome-${next.id}`, role: "assistant", content: next.welcome }, ...rest];
+    });
+    try {
+      window.localStorage.setItem(ASSISTANT_STORAGE_KEY, next.id);
+    } catch {
+      /* stockage indisponible : le choix vaut pour la session en cours */
+    }
+    setTimeout(() => inputRef.current?.focus(), 60);
+  };
 
   const send = async (raw) => {
     const content = String(raw ?? input).trim();
@@ -64,10 +93,10 @@ export default function AssistantWidget() {
 
     try {
       const history = withQuestion
-        .filter((message) => message.id !== "welcome")
+        .filter((message) => message.role === "user" || message.id.startsWith("a"))
         .slice(-8)
         .map(({ role, content: text }) => ({ role, content: text }));
-      const result = await ask({ data: { messages: history } });
+      const result = await ask({ data: { messages: history, assistant: assistant.id } });
       setMessages((prev) => [
         ...prev,
         {
@@ -90,14 +119,14 @@ export default function AssistantWidget() {
       <button
         type="button"
         onClick={() => setOpen(true)}
-        aria-label="Ouvrir l'assistante VDCraft"
+        aria-label={assistant.openLabel}
         className={cn(
-          "fixed z-40 inline-flex items-center gap-2 rounded-full bg-primary px-4 py-3 text-[12.5px] font-semibold text-primary-foreground shadow-float transition-transform hover:-translate-y-0.5",
+          "fixed z-40 inline-flex items-center gap-2 rounded-full border border-border bg-card py-2 pl-2 pr-4 text-[12.5px] font-semibold text-foreground shadow-float transition-transform hover:-translate-y-0.5",
           bubblePosition,
         )}
       >
-        <MessageCircle className="h-4 w-4" />
-        Assistante VDCraft
+        <AssistantAvatar assistant={assistant} size={26} />
+        {assistant.name}
       </button>
     );
   }
@@ -105,34 +134,36 @@ export default function AssistantWidget() {
   return (
     <div
       role="dialog"
-      aria-label="Assistante VDCraft"
+      aria-label={assistant.dialogLabel}
       className={cn(
         "animate-ui-pop fixed inset-0 z-40 flex flex-col overflow-hidden border-border bg-card sm:inset-auto sm:h-[560px] sm:max-h-[calc(100vh-8rem)] sm:w-[380px] sm:rounded-2xl sm:border sm:shadow-float",
         panelPosition,
       )}
     >
-      <div className="flex shrink-0 items-start gap-3 border-b border-border px-4 py-3">
-        <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary">
-          <Sparkles className="h-4 w-4" />
-        </span>
-        <div className="min-w-0 flex-1">
-          <p className="text-[13px] font-bold text-foreground">Assistante VDCraft</p>
-          <p className="text-[11px] text-muted-foreground">Posez votre question sur VDCraft</p>
+      <div className="flex shrink-0 flex-col gap-2.5 border-b border-border px-4 py-3">
+        <div className="flex items-start gap-3">
+          <AssistantAvatar assistant={assistant} size={36} />
+          <div className="min-w-0 flex-1">
+            <p className="text-[13px] font-bold text-foreground">{assistant.name}</p>
+            <p className="text-[11px] text-muted-foreground">{assistant.tagline}</p>
+          </div>
+          <button
+            type="button"
+            onClick={() => setOpen(false)}
+            aria-label="Fermer l'assistant"
+            className="rounded-md p-1.5 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+          >
+            <X className="h-4 w-4" />
+          </button>
         </div>
-        <button
-          type="button"
-          onClick={() => setOpen(false)}
-          aria-label="Fermer l'assistante"
-          className="rounded-md p-1.5 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
-        >
-          <X className="h-4 w-4" />
-        </button>
+        <AssistantSwitcher value={assistant.id} onChange={switchAssistant} />
       </div>
 
       <AssistantMessages
+        assistant={assistant}
         messages={messages}
         pending={pending}
-        suggestions={SUGGESTIONS}
+        suggestions={assistant.suggestions}
         onSuggestion={send}
         scrollRef={scrollRef}
       />

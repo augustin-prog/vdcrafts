@@ -46,7 +46,7 @@ export default function InteractiveDemo() {
         <svg viewBox="0 0 560 300" className="block h-auto w-full">
           <defs>
             <marker id="idArrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto">
-              <path d="M0 0 L10 5 L0 10 z" fill="#2563EB" />
+              <path d="M0 0 L10 5 L0 10 z" fill="#2475ED" />
             </marker>
           </defs>
           <rect width="560" height="300" fill="#eef4fa" />
@@ -57,9 +57,9 @@ export default function InteractiveDemo() {
             <>
               <path
                 d="M40 110c30-34 84-44 130-28 34 12 56 4 84-10 34-16 78-8 100 16 18 20 10 46-14 60-26 15-52 10-76 22-28 12-48 34-84 34-40 0-68-18-92-40-20-18-62-34-48-54z"
-                fill="#2563EB"
+                fill="#2475ED"
                 fillOpacity="0.14"
-                stroke="#2563EB"
+                stroke="#2475ED"
                 strokeWidth="1.4"
               />
               <path d="M300 250c26-16 62-14 82 4 16 14 10 32-12 38-24 7-56 4-74-8-18-12-12-24 4-34z" fill="#14B8A6" fillOpacity="0.18" stroke="#14B8A6" />
@@ -68,17 +68,17 @@ export default function InteractiveDemo() {
 
           {step >= 2 ? (
             <g>
-              <path d="M150 150 C 210 100, 250 130, 300 116" fill="none" stroke="#2563EB" strokeWidth="2" markerEnd="url(#idArrow)" />
-              <path d="M300 116 C 360 150, 390 180, 430 196" fill="none" stroke="#2563EB" strokeWidth="1.6" strokeDasharray="5 4" markerEnd="url(#idArrow)" />
+              <path d="M150 150 C 210 100, 250 130, 300 116" fill="none" stroke="#2475ED" strokeWidth="2" markerEnd="url(#idArrow)" />
+              <path d="M300 116 C 360 150, 390 180, 430 196" fill="none" stroke="#2475ED" strokeWidth="1.6" strokeDasharray="5 4" markerEnd="url(#idArrow)" />
             </g>
           ) : null}
 
           {cities.map((c) => (
             <g key={c.id} onClick={() => setSelected(c.id)} style={{ cursor: "pointer" }}>
-              <circle cx={c.x} cy={c.y} r={c.id === selected ? 8 : 5.5} fill={c.id === selected ? "#2563EB" : "#0F172A"} />
+              <circle cx={c.x} cy={c.y} r={c.id === selected ? 8 : 5.5} fill={c.id === selected ? "#2475ED" : "#0F172A"} />
               <circle cx={c.x} cy={c.y} r={12} fill="transparent" />
               {c.id === selected ? (
-                <circle cx={c.x} cy={c.y} r="13" fill="none" stroke="#2563EB" strokeOpacity="0.35" strokeWidth="1.5" />
+                <circle cx={c.x} cy={c.y} r="13" fill="none" stroke="#2475ED" strokeOpacity="0.35" strokeWidth="1.5" />
               ) : null}
             </g>
           ))}

@@ -84,7 +84,7 @@ export default function ProjectCard({ project, layout = "grid", onRename, onDupl
 
   if (layout === "list") {
     return (
-      <article className="group flex items-center gap-3 rounded-lg border border-border bg-card px-3 py-2 transition-colors hover:border-primary/30 hover:bg-accent/40">
+      <article className="group flex items-center gap-3 rounded-lg border border-border bg-card px-3 py-2 transition-colors hover:border-brand-green/40 hover:bg-accent/40">
         <Link to="/editor/$projectId" params={{ projectId: project.id }} className="shrink-0">
           <div className="relative h-11 w-[68px] overflow-hidden rounded border border-border bg-muted/40">
             <ProjectPreview doc={project.content} className="h-full w-full" />
@@ -112,7 +112,7 @@ export default function ProjectCard({ project, layout = "grid", onRename, onDupl
   }
 
   return (
-    <article className="group relative flex flex-col overflow-hidden rounded-xl border border-border bg-card shadow-card transition-all hover:-translate-y-0.5 hover:border-primary/30 hover:shadow-pop">
+    <article className="group relative flex flex-col overflow-hidden rounded-xl border border-border bg-card shadow-card transition-all hover:-translate-y-0.5 hover:border-brand-green/40 hover:shadow-pop">
       <Link to="/editor/$projectId" params={{ projectId: project.id }} className="block">
         <div className="relative aspect-[16/10] overflow-hidden border-b border-border bg-muted/30">
           <ProjectPreview doc={project.content} className="h-full w-full" />

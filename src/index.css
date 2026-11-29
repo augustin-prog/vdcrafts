@@ -5,58 +5,80 @@
 @tailwind utilities;
 
 @layer base {
-  /* Palette VDCraft : #121C36, #6366F1, #818CF8, #14B8A6, #D946EF, #EC4899, #F97316, #FBBF24.
+  /* Palette VDCraft — bleu #2475ED 25 %, cyan #12CBE8 20 %, vert #28C98B 20 %,
+     jaune #FACC35 15 %, violet #8B5CF6 12 %, orange #FB923C 5 %, rose #EC65B4 3 %.
+     Les pourcentages portent sur les couleurs de marque, hors fonds neutres.
      Les dégradés restent réservés aux accents visuels, jamais aux surfaces. */
   :root {
-    /* Surfaces */
+    /* Surfaces — fond #F4F7FC, panneaux #FFFFFF, textes #17243C */
     --background: 218 57% 97%;
     --foreground: 219 45% 16%;
     --card: 0 0% 100%;
-    --card-foreground: 223 50% 14%;
+    --card-foreground: 219 45% 16%;
     --popover: 0 0% 100%;
-    --popover-foreground: 223 50% 14%;
+    --popover-foreground: 219 45% 16%;
 
-    /* Marque */
-    --brand: 223 50% 14%;
+    /* Marque — bleu : navigation, boutons principaux, liens */
+    --brand: 216 85% 54%;
     --brand-foreground: 0 0% 100%;
-    --primary: 239 84% 64%;
+    --primary: 216 85% 54%;
     --primary-foreground: 0 0% 100%;
-    --teal: 173 80% 40%;
+    --brand-blue: 216 85% 54%;
+    --brand-blue-ink: 216 85% 45%;
+    /* cyan : outils, icônes, interactions */
+    --brand-cyan: 188 86% 49%;
+    --brand-cyan-ink: 189 87% 33%;
+    /* vert : cartes, fonctionnalités, accents */
+    --brand-green: 157 60% 47%;
+    --brand-green-ink: 158 64% 30%;
+    /* jaune : mises en valeur, éléments créatifs */
+    --brand-yellow: 46 95% 59%;
+    --brand-yellow-ink: 40 85% 30%;
+    /* violet : assistants IA, animations, dégradés */
+    --brand-violet: 258 90% 66%;
+    --brand-violet-ink: 258 70% 55%;
+    /* orange : accents secondaires */
+    --brand-orange: 27 96% 61%;
+    --brand-orange-ink: 27 90% 36%;
+    /* rose : détails et transitions */
+    --brand-pink: 325 78% 66%;
+    --brand-pink-ink: 325 75% 42%;
+    --teal: 189 87% 33%;
     --teal-foreground: 0 0% 100%;
 
     /* Neutres */
-    --secondary: 188 86% 49%;
-    --secondary-foreground: 223 40% 20%;
-    --muted: 228 33% 96%;
-    --muted-foreground: 224 16% 46%;
-    --accent: 157 67% 47%;
-    --accent-foreground: 239 72% 46%;
+    --secondary: 216 40% 96%;
+    --secondary-foreground: 219 40% 24%;
+    --muted: 216 33% 95%;
+    --muted-foreground: 219 16% 44%;
+    --accent: 216 50% 95%;
+    --accent-foreground: 216 85% 40%;
 
     /* États */
     --destructive: 0 72% 51%;
     --destructive-foreground: 0 0% 100%;
-    --success: 142 76% 36%;
+    --success: 158 64% 30%;
     --success-foreground: 0 0% 100%;
-    --warning: 25 95% 53%;
-    --warning-foreground: 32 60% 15%;
+    --warning: 46 95% 59%;
+    --warning-foreground: 219 45% 16%;
 
     /* Contours et plan de travail */
-    --border: 215 39% 90%;
-    --input: 228 30% 91%;
-    --ring: 239 84% 67%;
-    --workspace: 228 33% 93%;
+    --border: 216 30% 90%;
+    --input: 216 30% 90%;
+    --ring: 216 85% 58%;
+    --workspace: 216 35% 94%;
 
     /* Graphiques */
-    --chart-1: 239 84% 67%;
-    --chart-2: 173 80% 40%;
-    --chart-3: 43 96% 56%;
-    --chart-4: 292 84% 61%;
-    --chart-5: 330 81% 60%;
+    --chart-1: 216 85% 54%;
+    --chart-2: 188 86% 49%;
+    --chart-3: 157 60% 47%;
+    --chart-4: 46 95% 59%;
+    --chart-5: 258 90% 66%;
 
     --radius: 0.5rem;
 
-    --navy: 223 50% 16%;
-    --navy-foreground: 226 40% 96%;
+    --navy: 219 45% 12%;
+    --navy-foreground: 210 40% 96%;
 
     --font-heading: "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
     --font-body: "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
@@ -64,66 +86,81 @@
     --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
 
     --sidebar-background: 0 0% 100%;
-    --sidebar-foreground: 223 40% 20%;
-    --sidebar-primary: 239 84% 64%;
+    --sidebar-foreground: 219 40% 24%;
+    --sidebar-primary: 216 85% 54%;
     --sidebar-primary-foreground: 0 0% 100%;
-    --sidebar-accent: 228 33% 96%;
-    --sidebar-accent-foreground: 223 40% 20%;
-    --sidebar-border: 228 30% 91%;
-    --sidebar-ring: 239 84% 67%;
+    --sidebar-accent: 216 40% 96%;
+    --sidebar-accent-foreground: 219 40% 24%;
+    --sidebar-border: 216 30% 90%;
+    --sidebar-ring: 216 85% 58%;
   }
 
+  /* Mode nuit — fond #101827, panneaux #1C293D, textes #F1F5F9 */
   .dark {
-    --background: 223 53% 9%;
-    --foreground: 226 40% 98%;
-    --card: 223 42% 14%;
-    --card-foreground: 226 40% 98%;
-    --popover: 223 42% 14%;
-    --popover-foreground: 226 40% 98%;
+    --background: 219 42% 11%;
+    --foreground: 210 40% 96%;
+    --card: 216 37% 17%;
+    --card-foreground: 210 40% 96%;
+    --popover: 216 37% 17%;
+    --popover-foreground: 210 40% 96%;
 
-    --brand: 234 89% 74%;
-    --brand-foreground: 223 50% 14%;
-    --primary: 234 89% 74%;
-    --primary-foreground: 223 50% 14%;
-    --teal: 173 75% 44%;
-    --teal-foreground: 223 50% 14%;
+    --brand: 216 90% 62%;
+    --brand-foreground: 219 45% 10%;
+    --primary: 216 90% 62%;
+    --primary-foreground: 219 45% 10%;
+    --brand-blue: 216 90% 62%;
+    --brand-blue-ink: 216 92% 70%;
+    --brand-cyan: 188 92% 58%;
+    --brand-cyan-ink: 188 92% 62%;
+    --brand-green: 157 62% 55%;
+    --brand-green-ink: 157 65% 60%;
+    --brand-yellow: 46 96% 64%;
+    --brand-yellow-ink: 46 96% 66%;
+    --brand-violet: 258 92% 72%;
+    --brand-violet-ink: 258 92% 76%;
+    --brand-orange: 27 96% 65%;
+    --brand-orange-ink: 27 96% 68%;
+    --brand-pink: 325 82% 70%;
+    --brand-pink-ink: 325 85% 74%;
+    --teal: 188 90% 60%;
+    --teal-foreground: 219 45% 10%;
 
-    --secondary: 223 32% 22%;
-    --secondary-foreground: 226 40% 96%;
-    --muted: 223 32% 22%;
-    --muted-foreground: 225 20% 66%;
-    --accent: 223 33% 25%;
-    --accent-foreground: 226 40% 96%;
+    --secondary: 216 28% 22%;
+    --secondary-foreground: 210 40% 94%;
+    --muted: 216 26% 21%;
+    --muted-foreground: 214 20% 68%;
+    --accent: 216 26% 25%;
+    --accent-foreground: 216 92% 80%;
 
     --destructive: 0 63% 50%;
     --destructive-foreground: 0 0% 100%;
-    --success: 142 60% 45%;
-    --success-foreground: 223 50% 14%;
-    --warning: 43 96% 58%;
-    --warning-foreground: 30 60% 12%;
+    --success: 157 58% 55%;
+    --success-foreground: 219 45% 10%;
+    --warning: 46 92% 64%;
+    --warning-foreground: 219 45% 10%;
 
-    --border: 223 25% 27%;
-    --input: 223 25% 30%;
-    --ring: 234 89% 74%;
-    --workspace: 223 55% 6%;
+    --border: 216 24% 26%;
+    --input: 216 24% 28%;
+    --ring: 216 90% 62%;
+    --workspace: 219 45% 8%;
 
-    --chart-1: 234 89% 74%;
-    --chart-2: 173 80% 48%;
-    --chart-3: 43 96% 60%;
-    --chart-4: 292 84% 68%;
-    --chart-5: 330 81% 65%;
+    --chart-1: 216 90% 62%;
+    --chart-2: 188 92% 58%;
+    --chart-3: 157 62% 55%;
+    --chart-4: 46 96% 64%;
+    --chart-5: 258 92% 72%;
 
-    --navy: 223 55% 7%;
-    --navy-foreground: 226 40% 96%;
+    --navy: 219 45% 8%;
+    --navy-foreground: 210 40% 96%;
 
-    --sidebar-background: 223 40% 12%;
-    --sidebar-foreground: 226 40% 94%;
-    --sidebar-primary: 234 89% 74%;
-    --sidebar-primary-foreground: 223 50% 14%;
-    --sidebar-accent: 223 33% 22%;
-    --sidebar-accent-foreground: 226 40% 96%;
-    --sidebar-border: 223 25% 27%;
-    --sidebar-ring: 234 89% 74%;
+    --sidebar-background: 216 34% 15%;
+    --sidebar-foreground: 210 40% 94%;
+    --sidebar-primary: 216 90% 62%;
+    --sidebar-primary-foreground: 219 45% 10%;
+    --sidebar-accent: 216 26% 22%;
+    --sidebar-accent-foreground: 210 40% 96%;
+    --sidebar-border: 216 24% 26%;
+    --sidebar-ring: 216 90% 62%;
   }
 }
 
@@ -238,6 +275,19 @@
     transition-property: color, background-color, border-color, box-shadow, opacity, transform;
     transition-duration: 150ms;
     transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+  }
+
+  /* Dégradés de marque : uniquement sur des accents, jamais sur une surface */
+  .ai-gradient-vizio {
+    background-image: linear-gradient(135deg, hsl(var(--brand-violet)) 0%, hsl(var(--brand-blue)) 100%);
+  }
+
+  .ai-gradient-crafta {
+    background-image: linear-gradient(135deg, hsl(var(--brand-pink)) 0%, hsl(var(--brand-violet)) 100%);
+  }
+
+  .brand-gradient {
+    background-image: linear-gradient(135deg, hsl(var(--brand-violet)) 0%, hsl(var(--brand-pink)) 60%, hsl(var(--brand-orange)) 100%);
   }
 }
 

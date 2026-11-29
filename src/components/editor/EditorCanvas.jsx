@@ -799,12 +799,12 @@ export default function EditorCanvas({
               <polyline
                 points={polyPoints.map((p) => `${p.x},${p.y}`).join(" ")}
                 fill="rgba(37,99,235,0.10)"
-                stroke="#2563EB"
+                stroke="#2475ED"
                 strokeWidth={unit * 2}
                 strokeDasharray={`${unit * 6} ${unit * 4}`}
               />
               {polyPoints.map((p, i) => (
-                <circle key={i} cx={p.x} cy={p.y} r={unit * 4} fill="#ffffff" stroke="#2563EB" strokeWidth={unit * 2} />
+                <circle key={i} cx={p.x} cy={p.y} r={unit * 4} fill="#ffffff" stroke="#2475ED" strokeWidth={unit * 2} />
               ))}
             </g>
           ) : null}
@@ -818,17 +818,17 @@ export default function EditorCanvas({
                 width={visual.marquee.w}
                 height={visual.marquee.h}
                 fill="rgba(37,99,235,0.07)"
-                stroke="#2563EB"
+                stroke="#2475ED"
                 strokeWidth={unit}
                 strokeDasharray={`${unit * 5} ${unit * 4}`}
               />
             ) : null}
 
             {visual.guides?.x?.map((x, i) => (
-              <line key={`gx${i}`} x1={x} y1={view.y} x2={x} y2={view.y + view.h} stroke="#14B8A6" strokeWidth={unit} strokeDasharray={`${unit * 4} ${unit * 4}`} />
+              <line key={`gx${i}`} x1={x} y1={view.y} x2={x} y2={view.y + view.h} stroke="#12CBE8" strokeWidth={unit} strokeDasharray={`${unit * 4} ${unit * 4}`} />
             ))}
             {visual.guides?.y?.map((y, i) => (
-              <line key={`gy${i}`} x1={view.x} y1={y} x2={view.x + view.w} y2={y} stroke="#14B8A6" strokeWidth={unit} strokeDasharray={`${unit * 4} ${unit * 4}`} />
+              <line key={`gy${i}`} x1={view.x} y1={y} x2={view.x + view.w} y2={y} stroke="#12CBE8" strokeWidth={unit} strokeDasharray={`${unit * 4} ${unit * 4}`} />
             ))}
 
             {selectedEls.map((el) => (
@@ -837,7 +837,7 @@ export default function EditorCanvas({
                   width={el.w}
                   height={el.h}
                   fill="none"
-                  stroke="#2563EB"
+                  stroke="#2475ED"
                   strokeWidth={unit * 1.2}
                   strokeDasharray={el.locked ? `${unit * 5} ${unit * 4}` : undefined}
                 />
@@ -863,7 +863,7 @@ export default function EditorCanvas({
                       y1={rotatePointPos.y}
                       x2={rotatePoint(cx, single.y, cx, cy, rot).x}
                       y2={rotatePoint(cx, single.y, cx, cy, rot).y}
-                      stroke="#2563EB"
+                      stroke="#2475ED"
                       strokeWidth={unit}
                     />
                     <circle
@@ -871,7 +871,7 @@ export default function EditorCanvas({
                       cy={rotatePointPos.y}
                       r={handleSize * 0.62}
                       fill="#ffffff"
-                      stroke="#2563EB"
+                      stroke="#2475ED"
                       strokeWidth={unit * 1.3}
                       style={{ cursor: "grab" }}
                       onPointerDown={(event) => {
@@ -888,7 +888,7 @@ export default function EditorCanvas({
                         height={handleSize}
                         rx={unit}
                         fill="#ffffff"
-                        stroke="#2563EB"
+                        stroke="#2475ED"
                         strokeWidth={unit * 1.3}
                         style={{
                           cursor:
