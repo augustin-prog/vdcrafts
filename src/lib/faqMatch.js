@@ -101,13 +101,35 @@ export function pageKeyFromPath(pathname = "") {
   return match ? match[1] : "home";
 }
 
+/** Ordre de pertinence des suggestions, page par page. */
+const PAGE_PRIORITY = {
+  home: ["what-is", "account-needed", "first-support", "price", "maps", "mindmap"],
+  editor: ["pages-layers", "animate", "interactions", "present", "shapes", "maps", "exports"],
+  dashboard: ["first-support", "save", "organize", "trash", "duplicate"],
+  settings: ["language", "data-delete", "privacy", "trash"],
+  templates: ["blank", "format", "maps", "mindmap", "timeline", "charts"],
+  tools: ["shapes", "charts", "maps", "import", "tables", "text"],
+  features: ["what-is", "maps", "interactions", "present", "exports"],
+  discover: ["maps", "present", "interactions", "animate"],
+  aide: ["first-support", "account-needed", "exports", "share-link"],
+  privacy: ["privacy", "share-link", "data-delete"],
+  about: ["what-is", "audience", "privacy"],
+  shared: ["privacy", "share-link", "data-delete"],
+  accounts: ["password", "language", "assistant"],
+};
+
 /** Trois suggestions adaptées à la page courante, sans appel IA. */
 export function suggestForPage(pageKey, lang = "fr", count = 3) {
-  const onPage = FAQ.filter((item) => item.pages.includes(pageKey));
-  const pool = onPage.length >= count ? onPage : [...onPage, ...FAQ.filter((item) => item.pages.includes("home"))];
-  const seen = new Set();
+  const priority = PAGE_PRIORITY[pageKey] || [];
+  const rank = (item) => {
+    const index = priority.indexOf(item.id);
+    return index === -1 ? priority.length + 1 : index;
+  };
+  const pool = FAQ.filter((item) => item.pages.includes(pageKey)).sort((a, b) => rank(a) - rank(b));
+  const fallback = FAQ.filter((item) => item.pages.includes("home") && !pool.includes(item)).sort((a, b) => rank(a) - rank(b));
   const picks = [];
-  for (const item of pool) {
+  const seen = new Set();
+  for (const item of [...pool, ...fallback]) {
     if (seen.has(item.id)) continue;
     seen.add(item.id);
     picks.push(item);

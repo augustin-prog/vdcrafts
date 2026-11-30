@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { X, ArrowRight, Loader2, Check } from "lucide-react";
 import { toast } from "sonner";
 import { base44 } from "@/api/base44Client";
@@ -24,7 +24,7 @@ const UNITS = [
 const inputClass =
   "h-9 w-full rounded-md border border-border bg-background px-2.5 text-[12px] text-foreground outline-none transition-colors focus:border-primary focus:ring-2 focus:ring-primary/15";
 
-export default function NewProjectDialog({ open, onClose, onCreated }) {
+export default function NewProjectDialog({ open, onClose, onCreated, initialTemplate }) {
   const [category, setCategory] = useState("Tous");
   const [templateId, setTemplateId] = useState("blank");
   const [busy, setBusy] = useState(false);
@@ -43,6 +43,15 @@ export default function NewProjectDialog({ open, onClose, onCreated }) {
     customH: 900,
     mapId: "france-dept",
   });
+
+  // Modèle présélectionné depuis la page Modèles (?template=...).
+  useEffect(() => {
+    if (!open || !initialTemplate) return;
+    const found = templateById(initialTemplate);
+    if (!found) return;
+    setTemplateId(found.id);
+    setCategory(found.category);
+  }, [open, initialTemplate]);
 
   if (!open) return null;
 

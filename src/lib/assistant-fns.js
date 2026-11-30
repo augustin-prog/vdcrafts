@@ -62,21 +62,28 @@ export const askAssistant = createServerFn({ method: "POST" })
     z.object({
       messages: z.array(Message).min(1).max(12),
       assistant: z.enum(["vizio", "crafta"]).optional(),
+      lang: z.enum(["fr", "en"]).optional(),
     }),
   )
   .handler(async ({ data, context }) => {
     const identity = IDENTITIES[data.assistant] || IDENTITIES.vizio;
+    const lang = data.lang === "en" ? "en" : "fr";
     const history = data.messages.slice(-8);
     const transcript = history
-      .map((message) => `${message.role === "user" ? "Visiteur" : identity.name} : ${message.content}`)
+      .map((message) => `${message.role === "user" ? (lang === "en" ? "Visitor" : "Visiteur") : identity.name} : ${message.content}`)
       .join("\n");
+
+    const instruction =
+      lang === "en"
+        ? "Answer the visitor's last message now, in three to five sentences, in English."
+        : "Réponds maintenant au dernier message du visiteur, en trois à cinq phrases, en français.";
 
     const prompt = `${buildSystemPrompt(identity)}
 
 --- Conversation ---
 ${transcript}
 
-Réponds maintenant au dernier message du visiteur, en trois à cinq phrases, en français.`;
+${instruction}`;
 
     const answer = await context
       .getBase44()

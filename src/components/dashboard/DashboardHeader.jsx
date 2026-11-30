@@ -1,8 +1,9 @@
 import { useState } from "react";
 import { Link } from "@tanstack/react-router";
-import { Search, LogOut, User, ChevronDown, Home, LayoutGrid } from "lucide-react";
+import { Search, LogOut, User, ChevronDown, Home, LayoutGrid, Settings } from "lucide-react";
 import ThemeToggle from "@/components/ui/theme-toggle";
 import Logo from "@/components/brand/Logo";
+import LanguageSwitcher from "@/components/site/LanguageSwitcher";
 import { useAuth } from "@/lib/AuthContext";
 
 export default function DashboardHeader({ query, onQueryChange }) {
@@ -56,6 +57,7 @@ export default function DashboardHeader({ query, onQueryChange }) {
         </kbd>
       </div>
 
+      <LanguageSwitcher compact className="hidden sm:inline-flex" />
       <ThemeToggle className="h-8 w-8" />
 
       <div className="relative">
@@ -84,6 +86,13 @@ export default function DashboardHeader({ query, onQueryChange }) {
                 className="mt-1 flex items-center gap-2 rounded px-2 py-1.5 text-[11.5px] font-medium hover:bg-muted"
               >
                 <User className="h-3.5 w-3.5" /> Mon profil
+              </Link>
+              <Link
+                to="/settings"
+                onClick={() => setMenu(false)}
+                className="flex items-center gap-2 rounded px-2 py-1.5 text-[11.5px] font-medium hover:bg-muted"
+              >
+                <Settings className="h-3.5 w-3.5" /> Paramètres
               </Link>
               <Link
                 to="/"

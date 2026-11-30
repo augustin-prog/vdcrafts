@@ -49,6 +49,27 @@
     },
     "allow_copy": {
       "type": "boolean"
+    },
+    "favorite": {
+      "type": "boolean"
+    },
+    "tags": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "deleted_at": {
+      "type": "string"
+    },
+    "share_expires_at": {
+      "type": "string"
+    },
+    "share_viewers": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
     }
   },
   "rls": {
@@ -91,5 +112,6 @@
         }
       ]
     }
-  }
+  },
+  "required": []
 }

@@ -11,7 +11,7 @@ export const Route = createFileRoute("/contact")({
       {
         name: "description",
         content:
-          "Une question sur l'éditeur VDCraft, un bug à signaler ou une suggestion ? Écrivez-nous depuis le formulaire de contact. Réponse sous 48 heures ouvrées.",
+          "Une question sur VDCraft, un bug à signaler ou une suggestion ? Écrivez-nous depuis le formulaire de contact. Aucun délai de réponse n'est garanti.",
       },
     ],
   }),
@@ -37,9 +37,9 @@ function ContactPage() {
           <div className="flex items-start gap-2.5 rounded-lg border border-border bg-card p-3.5">
             <Clock className="mt-0.5 h-4 w-4 shrink-0 text-primary" strokeWidth={2} />
             <div>
-              <p className="text-[12.5px] font-semibold text-foreground">Délai de réponse</p>
+              <p className="text-[12.5px] font-semibold text-foreground">Traitement du message</p>
               <p className="mt-0.5 text-[11.5px] leading-snug text-muted-foreground">
-                Sous 48 heures ouvrées, à l'adresse indiquée dans le formulaire.
+                Le message est enregistré et transmis à l'équipe. Aucun délai de réponse n'est garanti.
               </p>
             </div>
           </div>

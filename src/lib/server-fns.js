@@ -18,6 +18,28 @@ export const getSharedProject = createServerFn({ method: "POST" })
     const project = items[0];
     if (!project) return null;
     if (!project.share_mode || project.share_mode === "none") return null;
+    if (project.deleted_at) return null;
+
+    // Expiration facultative du lien.
+    if (project.share_expires_at) {
+      const expires = new Date(project.share_expires_at).getTime();
+      if (Number.isFinite(expires) && Date.now() > expires) return { error: "expired" };
+    }
+
+    // Liste d'adresses autorisées : vérifiée ici, côté serveur, jamais dans le navigateur.
+    const viewers = Array.isArray(project.share_viewers)
+      ? project.share_viewers.map((email) => String(email || "").trim().toLowerCase()).filter(Boolean)
+      : [];
+    if (viewers.length) {
+      let user = null;
+      try {
+        user = await base44.auth.me();
+      } catch {
+        user = null;
+      }
+      const email = String(user?.email || "").trim().toLowerCase();
+      if (!email || !viewers.includes(email)) return { error: "restricted" };
+    }
 
     return {
       title: project.title || "Support partagé",
@@ -25,6 +47,7 @@ export const getSharedProject = createServerFn({ method: "POST" })
       share_mode: project.share_mode,
       allow_copy: Boolean(project.allow_copy),
       cover_color: project.cover_color || "#1d4ed8",
+      expires_at: project.share_expires_at || null,
     };
   });
 

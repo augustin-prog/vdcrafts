@@ -1,73 +1,69 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
-import {
-  Plus,
-  Folder,
-  Layers,
-  Clock,
-  LayoutGrid,
-  List,
-  Trash2,
-  Search,
-  Sparkles,
-  X,
-  Command,
-} from "lucide-react";
+import { Clock, LayoutGrid, List, Plus, Search, Sparkles, Star, Trash2, X } from "lucide-react";
 import { toast } from "sonner";
 import { base44 } from "@/api/base44Client";
 import { createShareToken } from "@/lib/shareToken";
+import { daysLeft, readTrashDays } from "@/lib/trash";
 import DashboardHeader from "@/components/dashboard/DashboardHeader";
+import DashboardSidebar from "@/components/dashboard/DashboardSidebar";
 import ProjectCard from "@/components/dashboard/ProjectCard";
+import ProjectDialogs from "@/components/dashboard/ProjectDialogs";
 import NewProjectDialog from "@/components/dashboard/NewProjectDialog";
 
 export const Route = createFileRoute("/_authed/dashboard")({
-  // ?create=1 ouvre directement la fenêtre de création (bouton « Créer un support »).
+  // ?create=1 ouvre la création ; ?template=... présélectionne un modèle.
   validateSearch: (search) => ({
     create: search.create === "1" || search.create === 1 ? "1" : undefined,
+    template: typeof search.template === "string" ? search.template : undefined,
   }),
-  head: () => ({ meta: [{ title: "Mes supports — VDCraft" }] }),
+  head: () => ({ meta: [{ title: "Mon espace — VDCraft" }] }),
   component: Dashboard,
 });
 
-const navItem = (active) =>
-  `flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-[12px] transition-colors ${
-    active
-      ? "bg-accent font-semibold text-accent-foreground"
-      : "font-medium text-muted-foreground hover:bg-muted hover:text-foreground"
-  }`;
+const list = (page) => (Array.isArray(page) ? page : page?.items || []);
 
 function Dashboard() {
   const { user } = Route.useRouteContext();
   const search = Route.useSearch();
   const navigate = useNavigate();
+
   const [projects, setProjects] = useState([]);
+  const [trash, setTrash] = useState([]);
   const [loading, setLoading] = useState(true);
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState({ type: "all", value: "" });
+  const [sort, setSort] = useState("recent");
   const [view, setView] = useState("grid");
+  const [mode, setMode] = useState("active");
+  const [dialog, setDialog] = useState(null);
   const [newOpen, setNewOpen] = useState(search.create === "1");
-  const [renameTarget, setRenameTarget] = useState(null);
-  const [renameValue, setRenameValue] = useState("");
-  const [deleteTarget, setDeleteTarget] = useState(null);
+  const [retentionDays, setRetentionDays] = useState(30);
+  const purging = useRef(false);
+
+  useEffect(() => setRetentionDays(readTrashDays()), []);
 
   const load = useCallback(async () => {
     setLoading(true);
     try {
-      const where = {};
+      const where = { deleted_at: { $exists: false } };
       if (query.trim()) where.title = { $regex: query.trim(), $options: "i" };
-      if (filter.type === "folder") where.folder = filter.value;
-      if (filter.type === "subject") where.subject = filter.value;
-      const page = await base44.entities.Project.filter(where, { sort: "-updated_date", limit: 60 });
-      setProjects(Array.isArray(page) ? page : page?.items || []);
+      const [activePage, trashPage] = await Promise.all([
+        base44.entities.Project.filter(where, { sort: "-updated_date", limit: 200 }),
+        base44.entities.Project.filter({ deleted_at: { $exists: true } }, { sort: "-deleted_at", limit: 100 }),
+      ]);
+      setProjects(list(activePage));
+      setTrash(list(trashPage));
     } catch {
       setProjects([]);
+      setTrash([]);
     } finally {
       setLoading(false);
     }
-  }, [query, filter]);
+  }, [query]);
 
   useEffect(() => {
-    const timer = setTimeout(load, query ? 320 : 0);
+    const timer = setTimeout(load, query ? 300 : 0);
     return () => clearTimeout(timer);
   }, [load, query]);
 
@@ -75,15 +71,53 @@ function Dashboard() {
     if (search.create === "1") setNewOpen(true);
   }, [search.create]);
 
+  // Corbeille : suppression définitive des éléments arrivés au terme de la conservation.
+  useEffect(() => {
+    if (!trash.length || purging.current) return;
+    const expired = trash.filter((project) => daysLeft(project.deleted_at, retentionDays) === 0);
+    if (!expired.length) return;
+    purging.current = true;
+    Promise.all(expired.map((project) => base44.entities.Project.delete(project.id)))
+      .then(load)
+      .catch(() => {})
+      .finally(() => {
+        purging.current = false;
+      });
+  }, [trash, retentionDays, load]);
+
   const closeNewDialog = () => {
     setNewOpen(false);
-    if (search.create === "1") navigate({ to: "/dashboard", search: {}, replace: true });
+    if (search.create === "1" || search.template) navigate({ to: "/dashboard", search: {}, replace: true });
   };
 
-  const folders = useMemo(() => [...new Set(projects.map((p) => p.folder).filter(Boolean))], [projects]);
-  const subjects = useMemo(() => [...new Set(projects.map((p) => p.subject).filter(Boolean))], [projects]);
+  const folders = useMemo(() => [...new Set(projects.map((p) => p.folder).filter(Boolean))].sort(), [projects]);
+  const subjects = useMemo(() => [...new Set(projects.map((p) => p.subject).filter(Boolean))].sort(), [projects]);
+  const tags = useMemo(() => [...new Set(projects.flatMap((p) => (Array.isArray(p.tags) ? p.tags : [])))].sort(), [projects]);
   const totalPages = useMemo(
-    () => projects.reduce((sum, p) => sum + (p.content?.pages?.length || p.page_count || 1), 0),
+    () => projects.reduce((sum, project) => sum + (project.content?.pages?.length || project.page_count || 1), 0),
+    [projects],
+  );
+
+  const visible = useMemo(() => {
+    let result = projects;
+    if (filter.type === "favorites") result = result.filter((project) => project.favorite);
+    if (filter.type === "folder") result = result.filter((project) => project.folder === filter.value);
+    if (filter.type === "subject") result = result.filter((project) => project.subject === filter.value);
+    if (filter.type === "tag") result = result.filter((project) => Array.isArray(project.tags) && project.tags.includes(filter.value));
+    const sorted = [...result];
+    if (sort === "name") sorted.sort((a, b) => String(a.title || "").localeCompare(String(b.title || ""), "fr"));
+    else if (sort === "type") sorted.sort((a, b) => String(a.subject || "").localeCompare(String(b.subject || ""), "fr"));
+    else sorted.sort((a, b) => new Date(b.updated_date || 0) - new Date(a.updated_date || 0));
+    return sorted;
+  }, [projects, filter, sort]);
+
+  const visibleTrash = useMemo(
+    () => (query.trim() ? trash.filter((project) => String(project.title || "").toLowerCase().includes(query.trim().toLowerCase())) : trash),
+    [trash, query],
+  );
+
+  const recent = useMemo(
+    () => [...projects].sort((a, b) => new Date(b.updated_date || 0) - new Date(a.updated_date || 0)).slice(0, 4),
     [projects],
   );
 
@@ -96,6 +130,7 @@ function Dashboard() {
         level: project.level,
         chapter: project.chapter,
         folder: project.folder,
+        tags: project.tags || [],
         content: JSON.parse(JSON.stringify(project.content || {})),
         page_count: project.content?.pages?.length || project.page_count || 1,
         cover_color: project.cover_color,
@@ -109,54 +144,124 @@ function Dashboard() {
     }
   };
 
-  const confirmRename = async () => {
-    if (!renameTarget) return;
+  const toggleFavorite = async (project) => {
+    const next = !project.favorite;
+    setProjects((prev) => prev.map((item) => (item.id === project.id ? { ...item, favorite: next } : item)));
     try {
-      await base44.entities.Project.update(renameTarget.id, { title: renameValue.trim() || renameTarget.title });
-      setRenameTarget(null);
+      await base44.entities.Project.update(project.id, { favorite: next });
+    } catch {
+      setProjects((prev) => prev.map((item) => (item.id === project.id ? { ...item, favorite: !next } : item)));
+      toast.error("Le favori n'a pas pu être enregistré");
+    }
+  };
+
+  const confirmRename = async (title) => {
+    const project = dialog?.project;
+    if (!project) return;
+    try {
+      await base44.entities.Project.update(project.id, { title: title.trim() || project.title });
+      setDialog(null);
       load();
     } catch {
       toast.error("Renommage impossible");
     }
   };
 
-  const confirmDelete = async () => {
-    if (!deleteTarget) return;
+  const confirmDetails = async (data) => {
+    const project = dialog?.project;
+    if (!project) return;
     try {
-      await base44.entities.Project.delete(deleteTarget.id);
-      toast.success("Support supprimé");
-      setDeleteTarget(null);
+      await base44.entities.Project.update(project.id, data);
+      setDialog(null);
+      load();
+    } catch {
+      toast.error("Enregistrement impossible");
+    }
+  };
+
+  const confirmMove = async (folder) => {
+    const project = dialog?.project;
+    if (!project) return;
+    try {
+      await base44.entities.Project.update(project.id, { folder: folder.trim() });
+      setDialog(null);
+      toast.success(folder.trim() ? `Déplacé vers « ${folder.trim()} »` : "Dossier retiré");
+      load();
+    } catch {
+      toast.error("Déplacement impossible");
+    }
+  };
+
+  const moveToTrash = async () => {
+    const project = dialog?.project;
+    if (!project) return;
+    try {
+      await base44.entities.Project.update(project.id, {
+        deleted_at: new Date().toISOString(),
+        share_mode: "none",
+      });
+      setDialog(null);
+      toast.success("Support déplacé dans la corbeille");
       load();
     } catch {
       toast.error("Suppression impossible");
     }
   };
 
-  const openShare = async (project) => {
+  const restore = async (project) => {
     try {
-      const token =
-        project.share_token || createShareToken();
-      await base44.entities.Project.update(project.id, {
-        share_mode: project.share_mode && project.share_mode !== "none" ? project.share_mode : "present",
-        share_token: token,
-      });
+      await base44.entities.Project.updateMany({ id: project.id }, { $unset: { deleted_at: "" } });
+      toast.success("Support restauré");
+      load();
+    } catch {
+      toast.error("Restauration impossible");
+    }
+  };
+
+  const purge = async () => {
+    const project = dialog?.project;
+    if (!project) return;
+    try {
+      await base44.entities.Project.delete(project.id);
+      setDialog(null);
+      toast.success("Support supprimé définitivement");
+      load();
+    } catch {
+      toast.error("Suppression impossible");
+    }
+  };
+
+  // Partage en lecture seule : jeton révocable, copié dans le presse-papiers.
+  const share = async (project) => {
+    try {
+      const token = project.share_token || createShareToken();
+      await base44.entities.Project.update(project.id, { share_mode: "view", share_token: token });
       const link = `${window.location.origin}/p/${token}`;
       navigator.clipboard?.writeText(link);
-      toast.success("Lien de présentation copié", { description: link });
+      toast.success("Lien de lecture seule copié", { description: link });
       load();
     } catch {
       toast.error("Le partage a échoué");
     }
   };
 
-  const firstName = (user?.full_name || "").split(" ")[0] || "enseignant";
+  const firstName = (user?.full_name || "").split(" ")[0] || "vous";
   const createLabel = loading
     ? "Créer un support"
     : projects.length
       ? "Créer un nouveau support"
       : "Créer mon premier support";
   const activeFilterLabel =
-    filter.type === "folder" ? filter.value : filter.type === "subject" ? filter.value : "modifiés récemment";
+    filter.type === "favorites" ? "Favoris" : filter.type === "folder" ? filter.value : filter.type === "subject" ? filter.value : filter.type === "tag" ? filter.value : filter.type === "recent" ? "modifiés récemment" : "";
+
+  const filterOptions = [
+    { value: "all:", label: "Tous les supports" },
+    { value: "recent:", label: "Modifiés récemment" },
+    { value: "favorites:", label: "Favoris" },
+    ...folders.map((folder) => ({ value: `folder:${folder}`, label: `Dossier · ${folder}` })),
+    ...subjects.map((subject) => ({ value: `subject:${subject}`, label: `Matière · ${subject}` })),
+    ...tags.map((tag) => ({ value: `tag:${tag}`, label: `Tag · ${tag}` })),
+  ];
 
   return (
     <div className="min-h-screen bg-background">
@@ -165,66 +270,19 @@ function Dashboard() {
       <div className="mx-auto flex w-full max-w-[1440px] gap-6 px-3 py-5 sm:px-5">
         <aside className="hidden w-56 shrink-0 lg:block">
           <div className="thin-scrollbar sticky top-[4.5rem] max-h-[calc(100vh-6rem)] overflow-y-auto pr-1">
-            <nav className="space-y-0.5">
-              <button type="button" onClick={() => setFilter({ type: "all", value: "" })} className={navItem(filter.type === "all")}>
-                <LayoutGrid className="h-3.5 w-3.5" /> Tous les supports
-                <span className="ml-auto rounded bg-card px-1.5 text-[10px] font-semibold text-muted-foreground">
-                  {projects.length}
-                </span>
-              </button>
-              <button type="button" onClick={() => setFilter({ type: "recent", value: "" })} className={navItem(filter.type === "recent")}>
-                <Clock className="h-3.5 w-3.5" /> Modifiés récemment
-              </button>
-            </nav>
-
-            {folders.length ? (
-              <div className="mt-5">
-                <p className="px-2 pb-1.5 text-[10px] font-bold uppercase tracking-[0.12em] text-muted-foreground">Dossiers</p>
-                <div className="thin-scrollbar max-h-52 space-y-0.5 overflow-y-auto pr-1">
-                  {folders.map((folder) => (
-                    <button
-                      key={folder}
-                      type="button"
-                      onClick={() => setFilter({ type: "folder", value: folder })}
-                      className={navItem(filter.type === "folder" && filter.value === folder)}
-                    >
-                      <Folder className="h-3.5 w-3.5" />
-                      <span className="truncate">{folder}</span>
-                    </button>
-                  ))}
-                </div>
-              </div>
-            ) : null}
-
-            {subjects.length ? (
-              <div className="mt-5">
-                <p className="px-2 pb-1.5 text-[10px] font-bold uppercase tracking-[0.12em] text-muted-foreground">Matières</p>
-                <div className="thin-scrollbar max-h-52 space-y-0.5 overflow-y-auto pr-1">
-                  {subjects.map((subject) => (
-                    <button
-                      key={subject}
-                      type="button"
-                      onClick={() => setFilter({ type: "subject", value: subject })}
-                      className={navItem(filter.type === "subject" && filter.value === subject)}
-                    >
-                      <span className="h-1.5 w-1.5 rounded-full bg-brand-cyan" />
-                      <span className="truncate">{subject}</span>
-                    </button>
-                  ))}
-                </div>
-              </div>
-            ) : null}
-
-            <div className="mt-6 rounded-lg border border-border bg-card p-3 shadow-card">
-              <p className="flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
-                <Command className="h-3 w-3" /> Raccourcis
-              </p>
-              <ul className="mt-2 space-y-1 text-[11px] text-muted-foreground">
-                <li className="flex justify-between"><span>Annuler</span><span className="font-mono text-[10px]">Ctrl Z</span></li>
-                <li className="flex justify-between"><span>Dupliquer</span><span className="font-mono text-[10px]">Ctrl D</span></li>
-                <li className="flex justify-between"><span>Déplacer la vue</span><span className="font-mono text-[10px]">Espace</span></li>
-              </ul>
-            </div>
+            <DashboardSidebar
+              filter={filter}
+              onFilter={(next) => {
+                setMode("active");
+                setFilter(next);
+              }}
+              mode={mode}
+              onMode={setMode}
+              counts={{ all: projects.length, favorites: projects.filter((p) => p.favorite).length, trash: trash.length }}
+              folders={folders}
+              subjects={subjects}
+              tags={tags}
+            />
           </div>
         </aside>
 
@@ -232,47 +290,109 @@ function Dashboard() {
           <div className="flex flex-wrap items-end justify-between gap-3">
             <div>
               <h1 className="text-[1.35rem] font-extrabold tracking-[-0.025em] text-foreground sm:text-[1.6rem]">
-                Bonjour {firstName}
+                {mode === "trash" ? "Corbeille" : `Bonjour ${firstName}`}
               </h1>
               <p className="mt-0.5 text-[12px] text-muted-foreground">
-                Vos cartes, croquis et schémas interactifs, enregistrés automatiquement.
+                {mode === "trash"
+                  ? `Les supports sont supprimés définitivement après ${retentionDays} jours. La durée se règle dans les paramètres.`
+                  : "Vos supports, enregistrés automatiquement et privés par défaut."}
               </p>
             </div>
-            <button
-              type="button"
-              onClick={() => setNewOpen(true)}
-              className="flex h-9 items-center gap-1.5 rounded-md bg-primary px-3.5 text-[12.5px] font-semibold text-primary-foreground shadow-sm transition-colors hover:bg-primary/90"
-            >
-              <Plus className="h-4 w-4" /> {createLabel}
-            </button>
+            {mode === "trash" ? (
+              <button
+                type="button"
+                onClick={() => {
+                  setMode("active");
+                  setFilter({ type: "all", value: "" });
+                }}
+                className="flex h-9 items-center gap-1.5 rounded-md border border-border px-3.5 text-[12.5px] font-semibold hover:bg-accent"
+              >
+                <LayoutGrid className="h-4 w-4" /> Revenir aux supports
+              </button>
+            ) : (
+              <button
+                type="button"
+                onClick={() => setNewOpen(true)}
+                className="flex h-9 items-center gap-1.5 rounded-md bg-primary px-3.5 text-[12.5px] font-semibold text-primary-foreground shadow-sm transition-colors hover:bg-primary/90"
+              >
+                <Plus className="h-4 w-4" /> {createLabel}
+              </button>
+            )}
           </div>
 
-          <div className="mt-4 grid gap-2.5 sm:grid-cols-3">
-            {[
-              { icon: LayoutGrid, label: "Supports", value: projects.length },
-              { icon: Layers, label: "Pages créées", value: totalPages },
-              {
-                icon: Clock,
-                label: "Dernière modification",
-                value: projects[0]?.updated_date
-                  ? new Date(projects[0].updated_date).toLocaleDateString("fr-FR", { day: "2-digit", month: "short" })
-                  : "—",
-              },
-            ].map((stat) => (
-              <div key={stat.label} className="flex items-center gap-2.5 rounded-lg border border-border bg-card px-3 py-2.5 shadow-card">
-                <span className="flex h-7 w-7 items-center justify-center rounded-md bg-accent text-accent-foreground">
-                  <stat.icon className="h-3.5 w-3.5" />
-                </span>
-                <div className="min-w-0">
-                  <p className="text-[14px] font-extrabold leading-none text-foreground">{stat.value}</p>
-                  <p className="mt-1 truncate text-[10.5px] text-muted-foreground">{stat.label}</p>
+          {mode === "active" ? (
+            <div className="mt-4 grid gap-2.5 sm:grid-cols-3">
+              {[
+                { icon: LayoutGrid, label: "Supports", value: projects.length },
+                { icon: Star, label: "Favoris", value: projects.filter((p) => p.favorite).length },
+                {
+                  icon: Clock,
+                  label: "Dernière modification",
+                  value: projects[0]?.updated_date
+                    ? new Date(projects[0].updated_date).toLocaleDateString("fr-FR", { day: "2-digit", month: "short" })
+                    : "—",
+                },
+              ].map((stat) => (
+                <div key={stat.label} className="flex items-center gap-2.5 rounded-lg border border-border bg-card px-3 py-2.5 shadow-card">
+                  <span className="flex h-7 w-7 items-center justify-center rounded-md bg-accent text-accent-foreground">
+                    <stat.icon className="h-3.5 w-3.5" />
+                  </span>
+                  <div className="min-w-0">
+                    <p className="text-[14px] font-extrabold leading-none text-foreground">{stat.value}</p>
+                    <p className="mt-1 truncate text-[10.5px] text-muted-foreground">{stat.label}</p>
+                  </div>
                 </div>
+              ))}
+            </div>
+          ) : null}
+
+          {mode === "active" && filter.type === "all" && !query && recent.length ? (
+            <section className="mt-5">
+              <div className="flex items-center justify-between">
+                <h2 className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground">Projets récents</h2>
+                <span className="text-[10.5px] text-muted-foreground">{totalPages} pages au total</span>
               </div>
-            ))}
-          </div>
+              <div className="mt-2 grid gap-2 sm:grid-cols-2 xl:grid-cols-4">
+                {recent.map((project) => (
+                  <ProjectCard
+                    key={`recent-${project.id}`}
+                    project={project}
+                    layout="list"
+                    onFavorite={toggleFavorite}
+                    onRename={(p) => setDialog({ type: "rename", project: p })}
+                    onDuplicate={duplicate}
+                    onDelete={(p) => setDialog({ type: "delete", project: p })}
+                    onShare={share}
+                    onMove={(p) => setDialog({ type: "move", project: p })}
+                    onDetails={(p) => setDialog({ type: "details", project: p })}
+                  />
+                ))}
+              </div>
+            </section>
+          ) : null}
 
           <div className="mt-5 flex flex-wrap items-center gap-2">
-            {filter.type !== "all" ? (
+            {mode === "active" ? (
+              <label className="lg:hidden">
+                <span className="sr-only">Filtrer les supports</span>
+                <select
+                  value={`${filter.type}:${filter.value}`}
+                  onChange={(event) => {
+                    const [type, ...rest] = event.target.value.split(":");
+                    setFilter({ type, value: rest.join(":") });
+                  }}
+                  className="h-8 rounded-md border border-border bg-card px-2 text-[11.5px] font-medium"
+                >
+                  {filterOptions.map((option) => (
+                    <option key={option.value} value={option.value}>
+                      {option.label}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            ) : null}
+
+            {mode === "active" && filter.type !== "all" ? (
               <span className="inline-flex items-center gap-1.5 rounded-full border border-border bg-card px-2.5 py-1 text-[10.5px] font-semibold text-foreground">
                 Filtre : {activeFilterLabel}
                 <button type="button" onClick={() => setFilter({ type: "all", value: "" })} aria-label="Retirer le filtre">
@@ -281,63 +401,90 @@ function Dashboard() {
               </span>
             ) : (
               <span className="text-[11px] text-muted-foreground">
-                {loading ? "Chargement…" : `${projects.length} support${projects.length > 1 ? "s" : ""}`}
+                {loading ? "Chargement…" : `${mode === "trash" ? visibleTrash.length : visible.length} support(s)`}
               </span>
             )}
 
-            <div className="ml-auto flex items-center gap-0.5 rounded-md border border-border bg-card p-0.5">
-              <button
-                type="button"
-                onClick={() => setView("grid")}
-                aria-label="Vue en grille"
-                className={`rounded p-1.5 transition-colors ${
-                  view === "grid" ? "bg-muted text-foreground" : "text-muted-foreground hover:text-foreground"
-                }`}
-              >
-                <LayoutGrid className="h-3.5 w-3.5" />
-              </button>
-              <button
-                type="button"
-                onClick={() => setView("list")}
-                aria-label="Vue en liste"
-                className={`rounded p-1.5 transition-colors ${
-                  view === "list" ? "bg-muted text-foreground" : "text-muted-foreground hover:text-foreground"
-                }`}
-              >
-                <List className="h-3.5 w-3.5" />
-              </button>
+            <div className="ml-auto flex items-center gap-1.5">
+              <label>
+                <span className="sr-only">Trier</span>
+                <select
+                  value={sort}
+                  onChange={(event) => setSort(event.target.value)}
+                  className="h-8 rounded-md border border-border bg-card px-2 text-[11.5px] font-medium"
+                >
+                  <option value="recent">Trier : date</option>
+                  <option value="name">Trier : nom</option>
+                  <option value="type">Trier : matière</option>
+                </select>
+              </label>
+              <div className="flex items-center gap-0.5 rounded-md border border-border bg-card p-0.5">
+                <button
+                  type="button"
+                  onClick={() => setView("grid")}
+                  aria-label="Vue en grille"
+                  className={`rounded p-1.5 transition-colors ${view === "grid" ? "bg-muted text-foreground" : "text-muted-foreground hover:text-foreground"}`}
+                >
+                  <LayoutGrid className="h-3.5 w-3.5" />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setView("list")}
+                  aria-label="Vue en liste"
+                  className={`rounded p-1.5 transition-colors ${view === "list" ? "bg-muted text-foreground" : "text-muted-foreground hover:text-foreground"}`}
+                >
+                  <List className="h-3.5 w-3.5" />
+                </button>
+              </div>
             </div>
           </div>
 
           {loading ? (
             <div className={view === "grid" ? "mt-4 grid gap-3 sm:grid-cols-2 xl:grid-cols-3" : "mt-4 space-y-2"}>
-              {[0, 1, 2, 3, 4, 5].map((i) => (
-                <div
-                  key={i}
-                  className={`animate-pulse rounded-lg border border-border bg-card ${
-                    view === "grid" ? "h-52" : "h-16"
-                  }`}
-                />
+              {[0, 1, 2, 3, 4, 5].map((index) => (
+                <div key={index} className={`animate-pulse rounded-lg border border-border bg-card ${view === "grid" ? "h-52" : "h-16"}`} />
               ))}
             </div>
-          ) : projects.length ? (
-            <div
-              className={
-                view === "grid" ? "mt-4 grid gap-3 sm:grid-cols-2 xl:grid-cols-3" : "mt-4 space-y-1.5"
-              }
-            >
-              {projects.map((project) => (
+          ) : mode === "trash" ? (
+            visibleTrash.length ? (
+              <div className={view === "grid" ? "mt-4 grid gap-3 sm:grid-cols-2 xl:grid-cols-3" : "mt-4 space-y-1.5"}>
+                {visibleTrash.map((project) => (
+                  <ProjectCard
+                    key={project.id}
+                    project={project}
+                    layout={view}
+                    trashMode
+                    meta={`${daysLeft(project.deleted_at, retentionDays)} j restants`}
+                    onRestore={restore}
+                    onPurge={(p) => setDialog({ type: "purge", project: p })}
+                  />
+                ))}
+              </div>
+            ) : (
+              <div className="mt-8 flex flex-col items-center justify-center rounded-xl border border-dashed border-border bg-card px-6 py-12 text-center">
+                <span className="flex h-11 w-11 items-center justify-center rounded-lg bg-accent text-accent-foreground">
+                  <Trash2 className="h-5 w-5" />
+                </span>
+                <h2 className="mt-3 text-[14px] font-bold text-foreground">La corbeille est vide</h2>
+                <p className="mt-1 max-w-sm text-[12px] leading-relaxed text-muted-foreground">
+                  Les supports que vous mettez à la corbeille apparaissent ici et peuvent être restaurés pendant {retentionDays} jours.
+                </p>
+              </div>
+            )
+          ) : visible.length ? (
+            <div className={view === "grid" ? "mt-4 grid gap-3 sm:grid-cols-2 xl:grid-cols-3" : "mt-4 space-y-1.5"}>
+              {visible.map((project) => (
                 <ProjectCard
                   key={project.id}
                   project={project}
                   layout={view}
-                  onRename={(p) => {
-                    setRenameTarget(p);
-                    setRenameValue(p.title || "");
-                  }}
+                  onFavorite={toggleFavorite}
+                  onRename={(p) => setDialog({ type: "rename", project: p })}
                   onDuplicate={duplicate}
-                  onDelete={setDeleteTarget}
-                  onShare={openShare}
+                  onDelete={(p) => setDialog({ type: "delete", project: p })}
+                  onShare={share}
+                  onMove={(p) => setDialog({ type: "move", project: p })}
+                  onDetails={(p) => setDialog({ type: "details", project: p })}
                 />
               ))}
             </div>
@@ -352,7 +499,7 @@ function Dashboard() {
               <p className="mt-1 max-w-sm text-[12px] leading-relaxed text-muted-foreground">
                 {query
                   ? "Essayez un autre mot-clé ou retirez les filtres."
-                  : "Commencez par une page blanche ou par une carte du monde vectorielle, puis coloriez, annotez et présentez."}
+                  : "Commencez par une page blanche ou par une carte vectorielle, puis composez, annotez et présentez."}
               </p>
               <button
                 type="button"
@@ -368,79 +515,22 @@ function Dashboard() {
 
       <NewProjectDialog
         open={newOpen}
+        initialTemplate={search.template}
         onClose={closeNewDialog}
         onCreated={(project) => navigate({ to: "/editor/$projectId", params: { projectId: project.id } })}
       />
 
-      {renameTarget ? (
-        <div
-          className="animate-ui-fade fixed inset-0 z-50 flex items-center justify-center bg-foreground/40 p-4 backdrop-blur-sm"
-          onClick={() => setRenameTarget(null)}
-        >
-          <div
-            className="animate-ui-pop w-full max-w-sm rounded-xl border border-border bg-card p-4 shadow-pop"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <h2 className="text-[13px] font-bold text-foreground">Renommer le support</h2>
-            <input
-              autoFocus
-              value={renameValue}
-              onChange={(e) => setRenameValue(e.target.value)}
-              onKeyDown={(e) => e.key === "Enter" && confirmRename()}
-              className="mt-3 h-9 w-full rounded-md border border-border bg-background px-2.5 text-[12px] outline-none focus:border-primary focus:ring-2 focus:ring-primary/15"
-            />
-            <div className="mt-3 flex justify-end gap-2">
-              <button
-                type="button"
-                onClick={() => setRenameTarget(null)}
-                className="h-8 rounded-md border border-border px-3 text-[11.5px] font-semibold transition-colors hover:bg-muted"
-              >
-                Annuler
-              </button>
-              <button
-                type="button"
-                onClick={confirmRename}
-                className="h-8 rounded-md bg-primary px-3 text-[11.5px] font-semibold text-primary-foreground"
-              >
-                Enregistrer
-              </button>
-            </div>
-          </div>
-        </div>
-      ) : null}
-
-      {deleteTarget ? (
-        <div
-          className="animate-ui-fade fixed inset-0 z-50 flex items-center justify-center bg-foreground/40 p-4 backdrop-blur-sm"
-          onClick={() => setDeleteTarget(null)}
-        >
-          <div
-            className="animate-ui-pop w-full max-w-sm rounded-xl border border-border bg-card p-4 shadow-pop"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <h2 className="text-[13px] font-bold text-foreground">Supprimer « {deleteTarget.title} » ?</h2>
-            <p className="mt-1 text-[11.5px] leading-relaxed text-muted-foreground">
-              Cette action est définitive. Le support et toutes ses pages seront supprimés.
-            </p>
-            <div className="mt-4 flex justify-end gap-2">
-              <button
-                type="button"
-                onClick={() => setDeleteTarget(null)}
-                className="h-8 rounded-md border border-border px-3 text-[11.5px] font-semibold transition-colors hover:bg-muted"
-              >
-                Annuler
-              </button>
-              <button
-                type="button"
-                onClick={confirmDelete}
-                className="flex h-8 items-center gap-1.5 rounded-md bg-destructive px-3 text-[11.5px] font-semibold text-destructive-foreground"
-              >
-                <Trash2 className="h-3 w-3" /> Supprimer
-              </button>
-            </div>
-          </div>
-        </div>
-      ) : null}
+      <ProjectDialogs
+        dialog={dialog}
+        folders={folders}
+        retentionDays={retentionDays}
+        onClose={() => setDialog(null)}
+        onRename={confirmRename}
+        onDetails={confirmDetails}
+        onMove={confirmMove}
+        onTrash={moveToTrash}
+        onPurge={purge}
+      />
     </div>
   );
 }
