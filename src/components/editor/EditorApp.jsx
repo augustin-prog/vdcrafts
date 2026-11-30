@@ -33,6 +33,8 @@ export default function EditorApp({ project, localMode = false, onSave, onBack, 
     mode: project?.share_mode || "none",
     token: project?.share_token || "",
     allowCopy: project?.allow_copy ?? true,
+    expiresAt: project?.share_expires_at ? String(project.share_expires_at).slice(0, 10) : "",
+    viewers: Array.isArray(project?.share_viewers) ? project.share_viewers.join(", ") : "",
   });
 
   const svgRef = useRef(null);
@@ -298,6 +300,12 @@ export default function EditorApp({ project, localMode = false, onSave, onBack, 
           share_mode: next.mode,
           share_token: next.token,
           allow_copy: next.allowCopy,
+          share_expires_at: next.expiresAt ? new Date(`${next.expiresAt}T23:59:59`).toISOString() : "",
+          share_viewers: String(next.viewers || "")
+            .split(",")
+            .map((email) => email.trim().toLowerCase())
+            .filter(Boolean)
+            .slice(0, 20),
         });
       } catch {
         toast.error("Le partage n'a pas pu être enregistré");
@@ -556,6 +564,46 @@ export default function EditorApp({ project, localMode = false, onSave, onBack, 
               />
               Autoriser la duplication du support par les visiteurs
             </label>
+
+            {share.mode !== "none" ? (
+              <div className="mt-3 space-y-2 rounded-lg border border-border p-2.5">
+                <div>
+                  <label htmlFor="share-expiry" className="block text-[10.5px] font-semibold text-muted-foreground">
+                    Expiration facultative du lien
+                  </label>
+                  <input
+                    id="share-expiry"
+                    type="date"
+                    value={share.expiresAt}
+                    onChange={(event) => updateShare({ expiresAt: event.target.value })}
+                    className="mt-1 h-8 w-full rounded-md border border-border bg-background px-2 text-[11.5px]"
+                  />
+                </div>
+                <div>
+                  <label htmlFor="share-viewers" className="block text-[10.5px] font-semibold text-muted-foreground">
+                    Adresses autorisées (séparées par des virgules)
+                  </label>
+                  <textarea
+                    id="share-viewers"
+                    rows={2}
+                    value={share.viewers}
+                    onChange={(event) => updateShare({ viewers: event.target.value })}
+                    placeholder="prenom@exemple.fr"
+                    className="mt-1 w-full resize-none rounded-md border border-border bg-background px-2 py-1.5 text-[11.5px]"
+                  />
+                  <p className="mt-1 text-[10px] leading-relaxed text-muted-foreground">
+                    Vide : toute personne disposant du lien. Sinon, ces adresses doivent être connectées pour ouvrir le support.
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => updateShare({ mode: "none" })}
+                  className="w-full rounded-md border border-destructive/40 py-1.5 text-[11px] font-semibold text-destructive hover:bg-destructive/10"
+                >
+                  Révoquer le lien de partage
+                </button>
+              </div>
+            ) : null}
 
             {shareLink && share.mode !== "none" ? (
               <div className="mt-3 flex items-center gap-1.5 rounded-lg border border-border bg-muted/50 p-1.5">

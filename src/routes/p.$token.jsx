@@ -70,6 +70,7 @@ function SharedPage() {
   const [shared, setShared] = useState(null);
   const [loading, setLoading] = useState(true);
   const [missing, setMissing] = useState(false);
+  const [denied, setDenied] = useState("");
   const [pageIndex, setPageIndex] = useState(0);
   const [presenting, setPresenting] = useState(false);
   const [copying, setCopying] = useState(false);
@@ -80,7 +81,10 @@ function SharedPage() {
       .then((res) => {
         if (!alive) return;
         if (!res) setMissing(true);
-        else setShared(res);
+        else if (res.error) {
+          setDenied(res.error);
+          setMissing(true);
+        } else setShared(res);
       })
       .catch(() => alive && setMissing(true))
       .finally(() => alive && setLoading(false));
@@ -126,19 +130,42 @@ function SharedPage() {
   }
 
   if (missing || !doc) {
+    const title =
+      denied === "expired"
+        ? "Ce lien de partage a expiré."
+        : denied === "restricted"
+          ? "Ce lien est réservé à certaines adresses."
+          : "Ce lien de partage n'est plus valide.";
+    const text =
+      denied === "expired"
+        ? "Demandez au propriétaire un nouveau lien ou une nouvelle date d'expiration."
+        : denied === "restricted"
+          ? isAuthenticated
+            ? "Votre adresse n'est pas dans la liste des personnes autorisées par le propriétaire."
+            : "Connectez-vous avec une adresse autorisée par le propriétaire pour ouvrir ce support."
+          : "Le propriétaire a peut-être désactivé le partage. Demandez-lui un nouveau lien.";
     return (
       <div className="flex h-screen flex-col items-center justify-center gap-3 bg-background px-6 text-center">
-        <p className="text-sm font-bold">Ce lien de partage n'est plus valide.</p>
-        <p className="max-w-sm text-xs text-muted-foreground">
-          Le propriétaire a peut-être désactivé le partage. Demandez-lui un nouveau lien.
-        </p>
-        <button
-          type="button"
-          onClick={() => navigate({ to: "/" })}
-          className="flex items-center gap-1.5 rounded-lg bg-primary px-3 py-2 text-xs font-bold text-primary-foreground"
-        >
-          <ArrowLeft className="h-3.5 w-3.5" /> Découvrir VDCraft
-        </button>
+        <p className="text-sm font-bold">{title}</p>
+        <p className="max-w-sm text-xs text-muted-foreground">{text}</p>
+        <div className="flex flex-wrap items-center justify-center gap-2">
+          {denied === "restricted" && !isAuthenticated ? (
+            <button
+              type="button"
+              onClick={() => navigateToLogin()}
+              className="rounded-lg border border-border px-3 py-2 text-xs font-bold hover:bg-muted"
+            >
+              Se connecter
+            </button>
+          ) : null}
+          <button
+            type="button"
+            onClick={() => navigate({ to: "/" })}
+            className="flex items-center gap-1.5 rounded-lg bg-primary px-3 py-2 text-xs font-bold text-primary-foreground"
+          >
+            <ArrowLeft className="h-3.5 w-3.5" /> Découvrir VDCraft
+          </button>
+        </div>
       </div>
     );
   }

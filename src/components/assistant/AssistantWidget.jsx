@@ -14,6 +14,8 @@ import AssistantLogo from "./AssistantLogo";
 import AssistantMessages from "./AssistantMessages";
 import AssistantSettings from "./AssistantSettings";
 import { DEFAULT_PREFS, MESSAGES_KEY, MEMORY_KEY, PREFS_EVENT, readPrefs } from "@/lib/assistant/preferences";
+import { findFaqAnswer, pageKeyFromPath, suggestForPage } from "@/lib/faqMatch";
+import { useLang } from "@/lib/i18n/LanguageContext";
 
 const BUBBLE_POS_KEY = "vdcraft-assistant-pos";
 
@@ -34,12 +36,16 @@ export default function AssistantWidget() {
   const inputRef = useRef(null);
   const scrollRef = useRef(null);
   const ask = useServerFn(askAssistant);
+  const { t, lang } = useLang();
   const pathname = useRouterState({ select: (state) => state.location.pathname });
+  const pageKey = pageKeyFromPath(pathname);
+  const suggestions = suggestForPage(pageKey, lang, 3);
   // dans l'éditeur, la bulle se place au-dessus du panneau des pages
   const raised = pathname.startsWith("/editor");
   const bubblePosition = raised ? "bottom-[200px] right-5 sm:bottom-[200px]" : "bottom-5 right-5 sm:bottom-6 sm:right-6";
   const panelPosition = raised ? "sm:bottom-[200px] sm:right-6" : "sm:bottom-24 sm:right-6";
   const assistant = resolveAssistant(assistantId);
+  const welcome = t("assistant.welcome", { name: assistant.name });
 
   // Position de la bulle : lue après le montage (le serveur ne la connaît pas).
   useEffect(() => {
@@ -166,7 +172,7 @@ export default function AssistantWidget() {
   useEffect(() => {
     if (!open) return undefined;
     setMessages((prev) =>
-      prev.length ? prev : [{ id: "welcome", role: "assistant", content: assistant.welcome }],
+      prev.length ? prev : [{ id: "welcome", role: "assistant", content: welcome }],
     );
     const focusTimer = setTimeout(() => inputRef.current?.focus(), 120);
     const onKey = (event) => {
@@ -182,7 +188,7 @@ export default function AssistantWidget() {
       clearTimeout(focusTimer);
       window.removeEventListener("keydown", onKey);
     };
-  }, [open, settingsOpen, assistant.welcome]);
+  }, [open, settingsOpen, welcome]);
 
   useEffect(() => {
     const el = scrollRef.current;
@@ -197,16 +203,17 @@ export default function AssistantWidget() {
     setAssistantId(next.id);
     setError("");
     // Sans la préférence d'historique, la conversation ne suit pas le changement.
+    const nextWelcome = t("assistant.welcome", { name: next.name });
     if (!prefs.history) {
-      setMessages([{ id: `welcome-${next.id}`, role: "assistant", content: next.welcome }]);
+      setMessages([{ id: `welcome-${next.id}`, role: "assistant", content: nextWelcome }]);
     } else {
       setMessages((prev) => {
-        if (!prev.length) return [{ id: `welcome-${next.id}`, role: "assistant", content: next.welcome }];
+        if (!prev.length) return [{ id: `welcome-${next.id}`, role: "assistant", content: nextWelcome }];
         const started = prev.some((message) => message.role === "user");
         if (started) return prev;
         const [first, ...rest] = prev;
         if (first.role !== "assistant") return prev;
-        return [{ id: `welcome-${next.id}`, role: "assistant", content: next.welcome }, ...rest];
+        return [{ id: `welcome-${next.id}`, role: "assistant", content: nextWelcome }, ...rest];
       });
     }
     try {
@@ -225,8 +232,19 @@ export default function AssistantWidget() {
     setInput("");
     setError("");
     setSettingsOpen(false);
-    setPending(true);
 
+    // 1. Réponse enregistrée : correspondance locale, sans IA ni crédit.
+    const recorded = findFaqAnswer(content, lang);
+    if (recorded) {
+      setMessages((prev) => [
+        ...prev,
+        { id: `a${Date.now()}`, role: "assistant", content: recorded.a[lang] || recorded.a.fr, faq: true },
+      ]);
+      return;
+    }
+
+    // 2. Aucune réponse enregistrée pertinente : appel à l'IA, si disponible.
+    setPending(true);
     try {
       const base = messages.some((message) => message.role === "user")
         ? withQuestion
@@ -235,19 +253,17 @@ export default function AssistantWidget() {
         .filter((message) => message.role === "user" || message.id.startsWith("a"))
         .slice(-8)
         .map(({ role, content: text }) => ({ role, content: text }));
-      const result = await ask({ data: { messages: history, assistant: assistant.id } });
+      const result = await ask({ data: { messages: history, assistant: assistant.id, lang } });
       setMessages((prev) => [
         ...prev,
         {
           id: `a${Date.now()}`,
           role: "assistant",
-          content:
-            result?.answer ||
-            "Je n'ai pas de réponse pour le moment. Vous pouvez écrire à l'équipe depuis la page (/contact).",
+          content: result?.answer || t("assistant.fallback"),
         },
       ]);
     } catch {
-      setError("La réponse n'a pas pu être générée. Réessayez dans un instant.");
+      setError(t("assistant.error"));
     } finally {
       setPending(false);
     }
@@ -328,7 +344,9 @@ export default function AssistantWidget() {
         assistant={assistant}
         messages={messages}
         pending={pending}
-        suggestions={assistant.suggestions}
+        suggestions={suggestions}
+        suggestionsLabel={t("assistant.suggestions")}
+        recordedLabel={t("assistant.recorded")}
         onSuggestion={send}
         scrollRef={scrollRef}
       />
@@ -339,7 +357,15 @@ export default function AssistantWidget() {
         </p>
       ) : null}
 
-      <AssistantComposer value={input} onChange={setInput} onSend={() => send()} pending={pending} inputRef={inputRef} />
+      <AssistantComposer
+        value={input}
+        onChange={setInput}
+        onSend={() => send()}
+        pending={pending}
+        inputRef={inputRef}
+        placeholder={t("assistant.placeholder")}
+        hint={t("assistant.enter")}
+      />
     </div>
   );
 }
