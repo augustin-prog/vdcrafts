@@ -15,8 +15,19 @@ import {
 } from "../controls";
 import { FONTS, ICON_SHAPES, MAPS, POINT_FIGURES } from "@/lib/editor/constants";
 import { uid } from "@/lib/editor/model";
+import ChartProps from "./ChartProps";
+import TableProps from "./TableProps";
+import TimelineProps from "./TimelineProps";
+import GraphProps from "./GraphProps";
 
-export default function TypeProps({ el, onChange, onStyle, territoryMode = "paint", onTerritoryModeChange }) {
+export default function TypeProps({
+  el,
+  onChange,
+  onStyle,
+  territoryMode = "paint",
+  onTerritoryModeChange,
+  onCreateChart,
+}) {
   const s = el.style;
 
   if (el.type === "text") {
@@ -242,69 +253,11 @@ export default function TypeProps({ el, onChange, onStyle, territoryMode = "pain
   }
 
   if (el.type === "chart") {
-    const chart = el.chart;
-    return (
-      <PanelSection title="Graphique">
-        <SelectField
-          label="Type"
-          value={chart.kind}
-          options={[
-            { value: "bar", label: "Barres" },
-            { value: "line", label: "Courbes" },
-            { value: "pie", label: "Secteurs" },
-            { value: "scatter", label: "Nuage de points" },
-          ]}
-          onChange={(v) => onChange({ chart: { ...chart, kind: v } })}
-        />
-        <TextField label="Titre" value={chart.title} onChange={(v) => onChange({ chart: { ...chart, title: v } })} />
-        <div className="grid grid-cols-2 gap-2">
-          <TextField label="Axe X" value={chart.xLabel} onChange={(v) => onChange({ chart: { ...chart, xLabel: v } })} />
-          <TextField label="Axe Y" value={chart.yLabel} onChange={(v) => onChange({ chart: { ...chart, yLabel: v } })} />
-        </div>
-        <ColorField label="Couleur" value={chart.color} onChange={(v) => onChange({ chart: { ...chart, color: v } })} />
-        <Row label="Données">
-          <div className="space-y-1">
-            {chart.data.map((d, i) => (
-              <div key={i} className="flex items-center gap-1">
-                <input
-                  value={d.label}
-                  onChange={(e) => {
-                    const data = chart.data.map((item, idx) => (idx === i ? { ...item, label: e.target.value } : item));
-                    onChange({ chart: { ...chart, data } });
-                  }}
-                  className="min-w-0 flex-1 rounded border border-border bg-background px-1.5 py-1 text-[11px]"
-                  placeholder="Étiquette"
-                />
-                <input
-                  type="number"
-                  value={d.value}
-                  onChange={(e) => {
-                    const data = chart.data.map((item, idx) => (idx === i ? { ...item, value: Number(e.target.value) } : item));
-                    onChange({ chart: { ...chart, data } });
-                  }}
-                  className="w-16 rounded border border-border bg-background px-1.5 py-1 text-[11px]"
-                />
-                <button
-                  type="button"
-                  onClick={() => onChange({ chart: { ...chart, data: chart.data.filter((_, idx) => idx !== i) } })}
-                  className="rounded p-1 text-muted-foreground hover:bg-destructive/10 hover:text-destructive"
-                >
-                  <Trash2 className="h-3 w-3" />
-                </button>
-              </div>
-            ))}
-            <SmallButton
-              icon={Plus}
-              variant="outline"
-              onClick={() => onChange({ chart: { ...chart, data: [...chart.data, { label: "Nouveau", value: 10 }] } })}
-              className="w-full"
-            >
-              Ajouter une valeur
-            </SmallButton>
-          </div>
-        </Row>
-      </PanelSection>
-    );
+    return <ChartProps el={el} onChange={onChange} />;
+  }
+
+  if (el.type === "graph") {
+    return <GraphProps el={el} onChange={onChange} />;
   }
 
   if (el.type === "legend") {
@@ -381,110 +334,11 @@ export default function TypeProps({ el, onChange, onStyle, territoryMode = "pain
   }
 
   if (el.type === "table") {
-    const table = el.table;
-    const cols = Math.max(1, ...table.rows.map((r) => r.length));
-    return (
-      <PanelSection title="Tableau">
-        <ToggleRow label="Première ligne d'en-tête" checked={table.header} onChange={(v) => onChange({ table: { ...table, header: v } })} />
-        <div className="space-y-1 overflow-x-auto">
-          {table.rows.map((row, ri) => (
-            <div key={ri} className="flex items-center gap-1">
-              {Array.from({ length: cols }).map((_, ci) => (
-                <input
-                  key={ci}
-                  value={row[ci] ?? ""}
-                  onChange={(e) => {
-                    const rows = table.rows.map((r, idx) => {
-                      if (idx !== ri) return r;
-                      const copy = [...r];
-                      copy[ci] = e.target.value;
-                      return copy;
-                    });
-                    onChange({ table: { ...table, rows } });
-                  }}
-                  className="min-w-0 flex-1 rounded border border-border bg-background px-1.5 py-1 text-[11px]"
-                />
-              ))}
-              <button
-                type="button"
-                onClick={() => onChange({ table: { ...table, rows: table.rows.filter((_, idx) => idx !== ri) } })}
-                className="rounded p-1 text-muted-foreground hover:text-destructive"
-              >
-                <Trash2 className="h-3 w-3" />
-              </button>
-            </div>
-          ))}
-        </div>
-        <div className="flex gap-1">
-          <SmallButton
-            icon={Plus}
-            variant="outline"
-            className="flex-1"
-            onClick={() => onChange({ table: { ...table, rows: [...table.rows, Array.from({ length: cols }, () => "")] } })}
-          >
-            Ligne
-          </SmallButton>
-          <SmallButton
-            icon={Plus}
-            variant="outline"
-            className="flex-1"
-            onClick={() => onChange({ table: { ...table, rows: table.rows.map((r) => [...r, ""]) } })}
-          >
-            Colonne
-          </SmallButton>
-        </div>
-      </PanelSection>
-    );
+    return <TableProps el={el} onChange={onChange} onCreateChart={onCreateChart} />;
   }
 
   if (el.type === "timeline") {
-    const timeline = el.timeline;
-    return (
-      <PanelSection title="Frise chronologique">
-        <TextField label="Titre" value={timeline.title} onChange={(v) => onChange({ timeline: { ...timeline, title: v } })} />
-        <div className="space-y-1">
-          {timeline.events.map((ev, i) => (
-            <div key={ev.id} className="flex items-center gap-1">
-              <input
-                value={ev.year}
-                onChange={(e) => {
-                  const events = timeline.events.map((it, idx) => (idx === i ? { ...it, year: e.target.value } : it));
-                  onChange({ timeline: { ...timeline, events } });
-                }}
-                className="w-14 rounded border border-border bg-background px-1.5 py-1 text-[11px] font-semibold"
-              />
-              <input
-                value={ev.label}
-                onChange={(e) => {
-                  const events = timeline.events.map((it, idx) => (idx === i ? { ...it, label: e.target.value } : it));
-                  onChange({ timeline: { ...timeline, events } });
-                }}
-                className="min-w-0 flex-1 rounded border border-border bg-background px-1.5 py-1 text-[11px]"
-              />
-              <button
-                type="button"
-                onClick={() => onChange({ timeline: { ...timeline, events: timeline.events.filter((_, idx) => idx !== i) } })}
-                className="rounded p-1 text-muted-foreground hover:text-destructive"
-              >
-                <Trash2 className="h-3 w-3" />
-              </button>
-            </div>
-          ))}
-          <SmallButton
-            icon={Plus}
-            variant="outline"
-            className="w-full"
-            onClick={() =>
-              onChange({
-                timeline: { ...timeline, events: [...timeline.events, { id: uid(), year: "2024", label: "Nouvel événement" }] },
-              })
-            }
-          >
-            Ajouter un repère
-          </SmallButton>
-        </div>
-      </PanelSection>
-    );
+    return <TimelineProps el={el} onChange={onChange} />;
   }
 
   if (el.type === "button") {

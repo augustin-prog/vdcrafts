@@ -3,7 +3,8 @@ import { toast } from "sonner";
 import { PanelSection, SmallButton, SelectField, TextField } from "./controls";
 import CommonProps from "./properties/CommonProps";
 import TypeProps from "./properties/TypeProps";
-import { elementLabel } from "@/lib/editor/model";
+import { createElement, elementLabel } from "@/lib/editor/model";
+import { chartDataFromTable } from "@/lib/editor/dataModel";
 
 const ALIGNMENTS = [
   ["left", "Gauche"],
@@ -37,6 +38,30 @@ export default function PropertiesPanel({ editor, territoryMode = "paint", onTer
 
   const ids = selectedElements.map((e) => e.id);
   const patch = (p) => updateElements(ids, p);
+
+  // Un graphique lié relit les données du tableau à chaque rendu.
+  const createLinkedChart = (table) => {
+    const source = selectedElements[0];
+    if (!source) return;
+    const data = chartDataFromTable(table);
+    const layerId = source.layerId || page.layers[page.layers.length - 1]?.id;
+    editor.addElement(
+      createElement("chart", {
+        layerId,
+        x: source.x + source.w + 32,
+        y: source.y,
+        w: Math.max(420, source.w),
+        h: Math.max(300, source.h),
+        chart: {
+          title: source.name || "Graphique",
+          categories: data.categories,
+          series: data.series,
+          sourceTableId: source.id,
+        },
+      }),
+    );
+    toast.success("Graphique lié au tableau");
+  };
 
   return (
     <div>
@@ -88,6 +113,7 @@ export default function PropertiesPanel({ editor, territoryMode = "paint", onTer
             onStyle={(s) => patch({ style: { ...el.style, ...s } })}
             territoryMode={territoryMode}
             onTerritoryModeChange={onTerritoryModeChange}
+            onCreateChart={createLinkedChart}
           />
           <PanelSection title="Réutiliser">
             <SmallButton

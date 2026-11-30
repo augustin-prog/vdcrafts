@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { createElement, rotatePoint, unionBounds } from "@/lib/editor/model";
+import { resolveChartElement } from "@/lib/editor/dataModel";
 import { animationStyleFor } from "@/lib/editor/runtime";
 import ElementRenderer from "./ElementRenderer";
 import CanvasScrollbars from "./CanvasScrollbars";
@@ -674,7 +675,7 @@ export default function EditorCanvas({
         text: "Votre texte",
       });
       s.onAddElement(el);
-      setEditing(el.id);
+      setEditing({ id: el.id, nodeId: null });
       return;
     }
     if (s.tool === "polygon") {
@@ -708,9 +709,23 @@ export default function EditorCanvas({
   const handleDoubleClick = (event, el) => {
     if (el.type === "text") {
       event.stopPropagation();
-      setEditing(el.id);
+      setEditing({ id: el.id, nodeId: null });
     }
   };
+
+  // Blocs d'un organigramme ou d'une carte mentale : sélection, glisser, texte.
+  const graphApiFor = (el) => ({
+    editable: tool === "select" && selection.includes(el.id) && !el.locked,
+    selectedNodeId: editing?.id === el.id ? editing.nodeId : null,
+    onEdit: (nodeId) => setEditing({ id: el.id, nodeId }),
+    onToggleCollapse: (nodeId) => {
+      const nodes = (el.graph?.nodes || []).map((node) =>
+        node.id === nodeId ? { ...node, collapsed: !node.collapsed } : node,
+      );
+      onUpdateElements([el.id], { graph: { ...el.graph, nodes } });
+    },
+    onChange: (graph) => onUpdateElements([el.id], { graph }),
+  });
 
   /* --------------------------------- render -------------------------------- */
 
@@ -721,7 +736,11 @@ export default function EditorCanvas({
   const handleSize = unit * 9;
   const selectedEls = page.elements.filter((el) => selection.includes(el.id));
   const single = selectedEls.length === 1 ? selectedEls[0] : null;
-  const editingEl = editing ? page.elements.find((el) => el.id === editing) : null;
+  const editingEl = editing ? page.elements.find((el) => el.id === editing.id) : null;
+  const editingNode =
+    editingEl?.type === "graph" && editing?.nodeId
+      ? (editingEl.graph?.nodes || []).find((node) => node.id === editing.nodeId)
+      : null;
 
   const toScreen = (x, y) => {
     if (!view) return { left: 0, top: 0 };
@@ -731,7 +750,9 @@ export default function EditorCanvas({
     return { left: (x - view.x) * scale + offsetX, top: (y - view.y) * scale + offsetY, scale };
   };
 
-  const editingPos = editingEl ? toScreen(editingEl.x, editingEl.y) : null;
+  const editingPos = editingEl
+    ? toScreen(editingEl.x + (editingNode?.x || 0), editingEl.y + (editingNode?.y || 0))
+    : null;
 
   return (
     <div ref={wrapRef} className="relative h-full w-full overflow-hidden bg-workspace">
@@ -776,6 +797,7 @@ export default function EditorCanvas({
             <g key={layer.id} opacity={layer.visible === false ? 0 : layer.opacity ?? 1} pointerEvents={layer.visible === false ? "none" : "auto"}>
               {page.elements
                 .filter((el) => el.layerId === layer.id)
+                .map((raw) => resolveChartElement(raw, page.elements))
                 .map((el) => (
                   <ElementRenderer
                     key={el.id}
@@ -785,6 +807,7 @@ export default function EditorCanvas({
                     onTerritoryClick={onTerritoryPaint}
                     onPointerDown={layer.locked ? undefined : handleElementPointerDown}
                     onDoubleClick={handleDoubleClick}
+                    graphApi={el.type === "graph" ? graphApiFor(el) : undefined}
                     animationStyle={
                       animation && animation.id === el.id && el.animations?.length
                         ? animationStyleFor(animation.animation, animation.key)
@@ -798,12 +821,14 @@ export default function EditorCanvas({
           {/* elements with unknown layer fallback */}
           {page.elements
             .filter((el) => !page.layers.some((l) => l.id === el.layerId))
+            .map((raw) => resolveChartElement(raw, page.elements))
             .map((el) => (
               <ElementRenderer
                 key={el.id}
                 el={el}
                 onPointerDown={handleElementPointerDown}
                 onDoubleClick={handleDoubleClick}
+                graphApi={el.type === "graph" ? graphApiFor(el) : undefined}
               />
             ))}
 
@@ -926,8 +951,17 @@ export default function EditorCanvas({
       {editingEl && editingPos ? (
         <textarea
           autoFocus
-          value={editingEl.text || ""}
-          onChange={(event) => onUpdateElements([editingEl.id], { text: event.target.value }, { history: false })}
+          value={editingNode ? editingNode.text || "" : editingEl.text || ""}
+          onChange={(event) => {
+            if (editingNode) {
+              const nodes = (editingEl.graph?.nodes || []).map((node) =>
+                node.id === editingNode.id ? { ...node, text: event.target.value } : node,
+              );
+              onUpdateElements([editingEl.id], { graph: { ...editingEl.graph, nodes } }, { history: false });
+            } else {
+              onUpdateElements([editingEl.id], { text: event.target.value }, { history: false });
+            }
+          }}
           onBlur={() => setEditing(null)}
           onKeyDown={(event) => {
             if (event.key === "Escape") setEditing(null);
@@ -936,12 +970,12 @@ export default function EditorCanvas({
           style={{
             left: editingPos.left,
             top: editingPos.top,
-            width: Math.max(80, editingEl.w * editingPos.scale),
-            minHeight: Math.max(30, editingEl.h * editingPos.scale),
-            fontSize: (editingEl.style.fontSize || 20) * editingPos.scale,
+            width: Math.max(80, (editingNode?.w || editingEl.w) * editingPos.scale),
+            minHeight: Math.max(30, (editingNode?.h || editingEl.h) * editingPos.scale),
+            fontSize: (editingNode ? 16 : editingEl.style.fontSize || 20) * editingPos.scale,
             fontFamily: editingEl.style.fontFamily,
-            fontWeight: editingEl.style.fontWeight,
-            textAlign: editingEl.style.align,
+            fontWeight: editingNode ? "600" : editingEl.style.fontWeight,
+            textAlign: editingNode ? "center" : editingEl.style.align,
             lineHeight: 1.25,
             }}
             />

@@ -7,6 +7,7 @@ import ChartFigure from "./figures/ChartFigure";
 import LegendFigure from "./figures/LegendFigure";
 import TableFigure from "./figures/TableFigure";
 import TimelineFigure from "./figures/TimelineFigure";
+import GraphFigure from "./figures/GraphFigure";
 import MapShape from "./MapShape";
 
 function TextBody({ el }) {
@@ -64,6 +65,7 @@ export default function ElementRenderer({
   onPointerDown,
   onDoubleClick,
   animationStyle,
+  graphApi,
 }) {
   if (!el || el.visible === false) return null;
 
@@ -207,6 +209,19 @@ export default function ElementRenderer({
       break;
     case "timeline":
       body = <TimelineFigure timeline={el.timeline} w={el.w} h={el.h} style={el.style} />;
+      hit = <rect width={el.w} height={el.h} fill="transparent" />;
+      break;
+    case "graph":
+      body = (
+        <GraphFigure
+          graph={el.graph}
+          w={el.w}
+          h={el.h}
+          style={el.style}
+          markerId={`gr-${el.id}`}
+          api={graphApi}
+        />
+      );
       hit = <rect width={el.w} height={el.h} fill="transparent" />;
       break;
     case "button":

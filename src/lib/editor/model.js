@@ -71,6 +71,7 @@ const TYPE_NAMES = {
   timeline: "Frise",
   button: "Bouton",
   icon: "Icône",
+  graph: "Organigramme",
 };
 
 export function createElement(type, props = {}) {
@@ -171,14 +172,18 @@ export function createElement(type, props = {}) {
         chart: {
           kind: "bar",
           title: "Titre du graphique",
+          subtitle: "",
           xLabel: "",
           yLabel: "",
           unit: "",
-          data: [
-            { label: "A", value: 12 },
-            { label: "B", value: 24 },
-            { label: "C", value: 18 },
-            { label: "D", value: 30 },
+          decimals: 1,
+          legend: true,
+          grid: true,
+          showValues: false,
+          animate: false,
+          categories: ["A", "B", "C", "D"],
+          series: [
+            { id: "s0", name: "Série 1", color: "#2475ED", values: [12, 24, 18, 30] },
           ],
           color: "#1d4ed8",
           ...(props.chart || {}),
@@ -209,11 +214,19 @@ export function createElement(type, props = {}) {
         h: props.h ?? 200,
         table: {
           header: true,
+          borders: true,
+          stripe: true,
           rows: [
             ["Colonne A", "Colonne B"],
             ["Valeur 1", "Valeur 2"],
             ["Valeur 3", "Valeur 4"],
           ],
+          aligns: [],
+          widths: [],
+          formats: [],
+          merges: [],
+          footer: [],
+          cellFills: {},
           ...(props.table || {}),
         },
         style: { ...base.style, fill: "#ffffff", stroke: "#dbe3ee", strokeWidth: 1, fontSize: 15 },
@@ -225,11 +238,17 @@ export function createElement(type, props = {}) {
         h: props.h ?? 220,
         timeline: {
           title: "Frise chronologique",
+          orientation: "horizontal",
+          scale: "proportional",
+          unit: "auto",
+          showDescriptions: false,
+          animate: false,
+          categories: [],
           events: [
-            { id: uid(), year: "1789", label: "Révolution française" },
-            { id: uid(), year: "1848", label: "Printemps des peuples" },
-            { id: uid(), year: "1914", label: "Première Guerre mondiale" },
-            { id: uid(), year: "1945", label: "Fin de la Seconde Guerre" },
+            { id: uid(), start: "1789", label: "Révolution française", description: "" },
+            { id: uid(), start: "1848", label: "Printemps des peuples", description: "" },
+            { id: uid(), start: "1914", label: "Première Guerre mondiale", description: "" },
+            { id: uid(), start: "1945", label: "Fin de la Seconde Guerre", description: "" },
           ],
           ...(props.timeline || {}),
         },
@@ -260,6 +279,48 @@ export function createElement(type, props = {}) {
         icon: props.icon || "tree",
         style: { ...base.style, fill: "#2f8f4e", stroke: "#0b1b33", strokeWidth: 1.2 },
       };
+    case "graph": {
+      const kind = props.kind || "org";
+      const width = props.w ?? 720;
+      const height = props.h ?? 440;
+      const nodeW = kind === "mind" ? 150 : 168;
+      const nodeH = kind === "mind" ? 46 : 56;
+      const root = {
+        id: uid(),
+        text: kind === "mind" ? "Idée centrale" : "Bloc principal",
+        parentId: null,
+        x: Math.round(width / 2 - nodeW / 2),
+        y: kind === "mind" ? Math.round(height / 2 - nodeH / 2) : 24,
+        w: nodeW,
+        h: nodeH,
+        fill: kind === "mind" ? "#2475ED" : "#ffffff",
+        textColor: kind === "mind" ? "#ffffff" : "#0b1b33",
+        shape: kind === "mind" ? "pill" : "rect",
+        note: "",
+        image: "",
+        link: "",
+        edgeLabel: "",
+        collapsed: false,
+      };
+      return {
+        ...base,
+        name: kind === "mind" ? "Carte mentale" : "Organigramme",
+        w: width,
+        h: height,
+        graph: {
+          kind,
+          direction: "vertical",
+          edgeStyle: "orthogonal",
+          arrow: true,
+          edgeColor: "#7f95b3",
+          edgeWidth: 1.8,
+          showLevelColors: kind === "mind",
+          nodes: [root],
+          ...(props.graph || {}),
+        },
+        style: { ...base.style, fill: "transparent", stroke: "transparent", strokeWidth: 0 },
+      };
+    }
     default:
       return base;
   }
@@ -332,14 +393,36 @@ export function cloneElement(el, offset = 20) {
     y: el.y + offset,
     style: { ...el.style },
     map: el.map ? { ...el.map, fills: { ...el.map.fills }, hidden: [...el.map.hidden] } : undefined,
-    chart: el.chart ? { ...el.chart, data: el.chart.data.map((d) => ({ ...d })) } : undefined,
+    chart: el.chart
+      ? {
+          ...el.chart,
+          categories: el.chart.categories ? [...el.chart.categories] : undefined,
+          data: el.chart.data ? el.chart.data.map((d) => ({ ...d })) : undefined,
+          series: el.chart.series
+            ? el.chart.series.map((s) => ({ ...s, values: Array.isArray(s.values) ? [...s.values] : [] }))
+            : undefined,
+        }
+      : undefined,
     legend: el.legend
       ? { ...el.legend, items: el.legend.items.map((i) => ({ ...i, id: uid() })) }
       : undefined,
-    table: el.table ? { ...el.table, rows: el.table.rows.map((r) => [...r]) } : undefined,
-    timeline: el.timeline
-      ? { ...el.timeline, events: el.timeline.events.map((e) => ({ ...e, id: uid() })) }
+    table: el.table
+      ? {
+          ...el.table,
+          rows: el.table.rows.map((r) => [...r]),
+          merges: (el.table.merges || []).map((m) => ({ ...m })),
+          cellFills: { ...(el.table.cellFills || {}) },
+          footer: [...(el.table.footer || [])],
+        }
       : undefined,
+    timeline: el.timeline
+      ? {
+          ...el.timeline,
+          categories: (el.timeline.categories || []).map((c) => ({ ...c })),
+          events: el.timeline.events.map((e) => ({ ...e, id: uid() })),
+        }
+      : undefined,
+    graph: el.graph ? { ...el.graph, nodes: el.graph.nodes.map((n) => ({ ...n })) } : undefined,
     points: el.points ? el.points.map((p) => ({ ...p })) : undefined,
     interactions: [],
     animations: el.animations ? el.animations.map((a) => ({ ...a, id: uid() })) : [],

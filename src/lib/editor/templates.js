@@ -1,4 +1,5 @@
 import { createDoc, createElement, createLayer, uid } from "./model";
+import { addChild, layoutGraph } from "./graphModel";
 
 function buildDoc({ width = 1280, height = 720, layers, elements }) {
   const doc = createDoc({ width, height });
@@ -400,6 +401,95 @@ export const TEMPLATES = [
         ],
       });
     },
+  },
+  {
+    id: "orgchart",
+    title: "Organigramme",
+    description: "Blocs reliés : ajoutez des sous-blocs, déplacez-les, réorganisez d'un clic.",
+    category: "Schémas",
+    subject: "",
+    cover: "#12CBE8",
+    build: () =>
+      buildDoc({
+        layers: ["Organigramme"],
+        elements: ([layer]) => {
+          const graphEl = createElement("graph", { layerId: layer, kind: "org", x: 60, y: 150, w: 760, h: 400 });
+          let graph = graphEl.graph;
+          const rootId = graph.nodes[0].id;
+          ["Pôle 1", "Pôle 2", "Pôle 3"].forEach((label) => {
+            graph = addChild(graph, rootId, { text: label });
+          });
+          graphEl.graph = layoutGraph(graph, { width: 760, height: 400 });
+          return [
+            createElement("text", {
+              layerId: layer,
+              x: 60,
+              y: 56,
+              w: 700,
+              h: 50,
+              text: "Organigramme",
+              style: { fontSize: 30, fontWeight: "800" },
+            }),
+            graphEl,
+          ];
+        },
+      }),
+  },
+  {
+    id: "data",
+    title: "Tableau et graphique",
+    description: "Un tableau de données et son graphique lié, mis à jour ensemble.",
+    category: "Schémas",
+    subject: "",
+    cover: "#28C98B",
+    build: () =>
+      buildDoc({
+        layers: ["Données"],
+        elements: ([layer]) => {
+          const table = createElement("table", {
+            layerId: layer,
+            x: 56,
+            y: 160,
+            w: 420,
+            h: 240,
+            table: {
+              header: true,
+              rows: [
+                ["Mois", "Ventes"],
+                ["Janvier", "120"],
+                ["Février", "180"],
+                ["Mars", "150"],
+              ],
+            },
+          });
+          const chart = createElement("chart", {
+            layerId: layer,
+            x: 512,
+            y: 140,
+            w: 660,
+            h: 430,
+            chart: {
+              title: "Ventes par mois",
+              categories: ["Janvier", "Février", "Mars"],
+              series: [{ id: "s0", name: "Ventes", color: "#2475ED", values: [120, 180, 150] }],
+              sourceTableId: table.id,
+            },
+          });
+          return [
+            createElement("text", {
+              layerId: layer,
+              x: 56,
+              y: 56,
+              w: 900,
+              h: 50,
+              text: "Tableau et graphique",
+              style: { fontSize: 30, fontWeight: "800" },
+            }),
+            table,
+            chart,
+          ];
+        },
+      }),
   },
 ];
 

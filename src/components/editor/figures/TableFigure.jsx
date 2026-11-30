@@ -1,42 +1,133 @@
-export default function TableFigure({ table, w, h, style }) {
-  const rows = table.rows || [];
-  const cols = Math.max(1, ...rows.map((r) => r.length));
+import { formatNumber, parseNumber } from "@/lib/editor/dataModel";
+import { cellKey, ensureTable, footerRows, mergeMap, tableCols } from "@/lib/editor/tableModel";
+
+function displayValue(value, format, decimals) {
+  if (format === "text") return String(value ?? "");
+  const numeric = parseNumber(value).value;
+  if (numeric === null) return String(value ?? "");
+  const text = formatNumber(numeric, { decimals, trim: true });
+  return format === "percent" ? `${text} %` : text;
+}
+
+export default function TableFigure({ table: raw, w, h, style = {} }) {
+  const table = ensureTable(raw);
+  const cols = tableCols(table);
+  const footer = footerRows(table);
+  const rowCount = table.rows.length + footer.length;
+  const rowH = h / Math.max(rowCount, 1);
+
+  const weights = Array.from({ length: cols }, (_, i) => Math.max(0.25, Number(table.widths[i]) || 1));
+  const totalWeight = weights.reduce((a, b) => a + b, 0) || 1;
+  const colW = weights.map((weight) => (weight / totalWeight) * w);
+  const colX = [];
+  let cursor = 0;
+  colW.forEach((width) => {
+    colX.push(cursor);
+    cursor += width;
+  });
+
+  const { origin, covered } = mergeMap(table);
+  const border = table.borderColor || style.stroke || "#dbe3ee";
   const ink = style.textColor || "#0b1b33";
-  const cellW = w / cols;
-  const cellH = h / Math.max(rows.length, 1);
-  const fontSize = Math.max(9, Math.min(16, cellW / 8));
-  const border = style.stroke || "#dbe3ee";
+  const fontSize = table.fontSize || Math.max(8, Math.min(16, rowH * 0.4));
+  const padding = Math.max(4, Math.min(12, colW[0] * 0.08 || 8));
+  const decimals = table.decimals ?? 1;
+
+  const cellText = (row, col) => displayValue(row[col], table.formats[col] || "text", decimals);
+  const alignment = (col, isHeader) => {
+    if (table.aligns[col]) return table.aligns[col];
+    if (isHeader) return "left";
+    const format = table.formats[col] || "text";
+    return format === "text" ? "left" : "right";
+  };
+  const anchor = (align) => (align === "center" ? "middle" : align === "right" ? "end" : "start");
+  const textX = (x, width, align) => (align === "center" ? x + width / 2 : align === "right" ? x + width - padding : x + padding);
+
+  const spanWidth = (col, span) => colW.slice(col, col + span).reduce((a, b) => a + b, 0);
 
   return (
     <g>
       <rect width={w} height={h} fill={style.fill || "#ffffff"} />
-      {rows.map((row, ri) => (
-        <g key={ri}>
-          {Array.from({ length: cols }).map((_, ci) => (
-            <g key={ci}>
-              <rect
-                x={ci * cellW}
-                y={ri * cellH}
-                width={cellW}
-                height={cellH}
-                fill={table.header && ri === 0 ? "rgba(29,78,216,0.08)" : "transparent"}
-                stroke={border}
-                strokeWidth="1"
-              />
-              <text
-                x={ci * cellW + 10}
-                y={ri * cellH + cellH / 2 + fontSize * 0.35}
-                fontSize={fontSize}
-                fontWeight={table.header && ri === 0 ? "700" : "500"}
-                fill={ink}
-                fontFamily="Manrope, sans-serif"
-              >
-                {row[ci] ?? ""}
-              </text>
-            </g>
-          ))}
-        </g>
-      ))}
+      {table.rows.map((row, ri) => {
+        const isHeader = table.header && ri === 0;
+        return (
+          <g key={`r${ri}`}>
+            {Array.from({ length: cols }).map((_, ci) => {
+              const key = cellKey(ri, ci);
+              if (covered.has(key)) return null;
+              const merge = origin.get(key);
+              const cs = merge?.cs || 1;
+              const rs = merge?.rs || 1;
+              const x = colX[ci];
+              const width = spanWidth(ci, cs);
+              const height = rowH * rs;
+              const align = alignment(ci, isHeader);
+              const fill = isHeader
+                ? table.headerFill
+                : table.cellFills[key] || (table.stripe && ri % 2 === 1 ? "rgba(15,23,42,0.035)" : "transparent");
+              return (
+                <g key={key}>
+                  <rect x={x} y={ri * rowH} width={width} height={height} fill={fill} />
+                  {table.borders !== false ? (
+                    <rect
+                      x={x}
+                      y={ri * rowH}
+                      width={width}
+                      height={height}
+                      fill="none"
+                      stroke={border}
+                      strokeWidth="1"
+                    />
+                  ) : null}
+                  <text
+                    x={textX(x, width, align)}
+                    y={ri * rowH + height / 2 + fontSize * 0.34}
+                    textAnchor={anchor(align)}
+                    fontSize={fontSize}
+                    fontWeight={isHeader ? "700" : "500"}
+                    fill={isHeader && table.headerTextColor ? table.headerTextColor : ink}
+                    fontFamily={style.fontFamily || "Manrope, sans-serif"}
+                  >
+                    {cellText(row, ci)}
+                  </text>
+                </g>
+              );
+            })}
+          </g>
+        );
+      })}
+
+      {footer.map((line, fi) => {
+        const ri = table.rows.length + fi;
+        return (
+          <g key={`f${line.op}`}>
+            {Array.from({ length: cols }).map((_, ci) => {
+              const x = colX[ci];
+              const value = ci === 0 ? line.label : line.values[ci];
+              const align = ci === 0 ? "left" : "right";
+              return (
+                <g key={`fc${ci}`}>
+                  <rect x={x} y={ri * rowH} width={colW[ci]} height={rowH} fill="rgba(36,117,237,0.06)" />
+                  {table.borders !== false ? (
+                    <rect x={x} y={ri * rowH} width={colW[ci]} height={rowH} fill="none" stroke={border} strokeWidth="1" />
+                  ) : null}
+                  <text
+                    x={textX(x, colW[ci], align)}
+                    y={ri * rowH + rowH / 2 + fontSize * 0.34}
+                    textAnchor={anchor(align)}
+                    fontSize={fontSize}
+                    fontWeight="700"
+                    fill={ink}
+                    fontFamily={style.fontFamily || "Manrope, sans-serif"}
+                  >
+                    {typeof value === "number" ? formatNumber(value, { decimals, trim: true }) : value}
+                  </text>
+                </g>
+              );
+            })}
+          </g>
+        );
+      })}
     </g>
   );
 }

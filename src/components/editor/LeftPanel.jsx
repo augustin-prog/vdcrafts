@@ -36,12 +36,15 @@ import {
   Layers,
   ChevronRight,
   Search,
+  Network,
+  Brain,
 } from "lucide-react";
 import { toast } from "sonner";
 import { base44 } from "@/api/base44Client";
 import { MAPS, POINT_FIGURES, LINE_FIGURES, SURFACE_FIGURES, ICON_SHAPES, SHAPE_TOOLS } from "@/lib/editor/constants";
 import { createElement } from "@/lib/editor/model";
-import { parseCSV, readFileAsDataUrl, readFileAsText } from "@/lib/editor/exporters";
+import { chartFromMatrix, parseMatrix } from "@/lib/editor/dataModel";
+import { readFileAsDataUrl, readFileAsText } from "@/lib/editor/exporters";
 import { cn } from "@/lib/utils";
 
 const TOOLS = [
@@ -224,7 +227,16 @@ export default function LeftPanel({ editor, onImportProject, onOpenRightTab, lev
   };
 
   const addBlock = (type, props = {}) => {
-    const size = type === "legend" ? { w: 280, h: 230 } : type === "timeline" ? { w: 700, h: 220 } : { w: 460, h: 320 };
+    const size =
+      type === "legend"
+        ? { w: 280, h: 230 }
+        : type === "timeline"
+          ? { w: 720, h: 260 }
+          : type === "graph"
+            ? { w: 760, h: 460 }
+            : type === "table"
+              ? { w: 480, h: 280 }
+              : { w: 460, h: 320 };
     const pos = center(size.w, size.h);
     addElement(createElement(type, { layerId, x: pos.x, y: pos.y, w: size.w, h: size.h, ...props }));
   };
@@ -258,14 +270,19 @@ export default function LeftPanel({ editor, onImportProject, onOpenRightTab, lev
         toast.success("Fond de carte GeoJSON importé");
       } else if (importKind === "csv") {
         const text = await readFileAsText(file);
-        const data = parseCSV(text);
-        if (!data.length) throw new Error("Aucune donnée détectée");
+        const data = chartFromMatrix(parseMatrix(text));
+        if (!data) throw new Error("Aucune donnée détectée");
         const size = { w: 520, h: 360 };
         const pos = center(size.w, size.h);
         const el = createElement("chart", { layerId, x: pos.x, y: pos.y, w: size.w, h: size.h });
-        el.chart = { ...el.chart, data, title: file.name.replace(/\.csv/i, "") };
+        el.chart = {
+          ...el.chart,
+          categories: data.categories,
+          series: data.series,
+          title: file.name.replace(/\.csv/i, ""),
+        };
         addElement(el);
-        toast.success(`${data.length} valeurs importées`);
+        toast.success(`${data.categories.length} colonnes importées`);
       } else if (importKind === "project") {
         const text = await readFileAsText(file);
         const parsed = JSON.parse(text);
@@ -456,6 +473,8 @@ export default function LeftPanel({ editor, onImportProject, onOpenRightTab, lev
                   { icon: ChartPie, label: "Secteurs", onClick: () => addBlock("chart", { chart: { ...createElement("chart").chart, kind: "pie" } }) },
                   { icon: Table, label: "Tableau", onClick: () => addBlock("table") },
                   { icon: Timer, label: "Frise", onClick: () => addBlock("timeline") },
+                  { icon: Network, label: "Organigramme", onClick: () => addBlock("graph", { kind: "org" }) },
+                  { icon: Brain, label: "Carte mentale", onClick: () => addBlock("graph", { kind: "mind" }) },
                   { icon: Shapes, label: "Forme", onClick: () => addPoint({ kind: "rect", label: "Rectangle" }) },
                 ].map((b) => (
                   <button

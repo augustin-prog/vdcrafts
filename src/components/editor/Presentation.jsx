@@ -16,6 +16,7 @@ import {
   Maximize2,
 } from "lucide-react";
 import { createElement, rotatePoint } from "@/lib/editor/model";
+import { resolveChartElement } from "@/lib/editor/dataModel";
 import { animationStyleFor, createRuntime, resolveRuntimeElements, runActions, runtimeFromStep } from "@/lib/editor/runtime";
 import ElementRenderer from "./ElementRenderer";
 import { cn } from "@/lib/utils";
@@ -117,7 +118,10 @@ export default function Presentation({ doc, title, onExit, onSaveChanges }) {
   const steps = page.steps || [];
   const step = stepIndex > 0 ? steps[stepIndex - 1] : null;
 
-  const elements = useMemo(() => resolveRuntimeElements(page, runtime), [page, runtime]);
+  const elements = useMemo(
+    () => resolveRuntimeElements(page, runtime).map((el) => resolveChartElement(el, page.elements)),
+    [page, runtime],
+  );
   elementsRef.current = elements;
   const visibleLayers = page.layers.filter((l) => !(runtime.layerHidden[l.id] ?? l.visible === false));
 
