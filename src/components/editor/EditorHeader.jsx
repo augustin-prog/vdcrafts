@@ -17,6 +17,7 @@ import {
   Upload,
   ChevronDown,
   CircleAlert,
+  Hand,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { LogoMark } from "@/components/brand/Logo";
@@ -89,6 +90,8 @@ export default function EditorHeader({
   onZoomTo,
   onZoomToSelection,
   onRecenter,
+  tool,
+  onToolChange,
   hasSelection,
   grid,
   snap,
@@ -155,6 +158,16 @@ export default function EditorHeader({
       ) : null}
 
       <span className="mx-1 hidden h-5 w-px bg-border sm:block" />
+
+      {/* Outil main bien visible : déplacer la vue (ou barre espace). */}
+      <IconButton
+        icon={Hand}
+        label={tool === "pan" ? "Revenir à la sélection" : "Main — déplacer la vue"}
+        onClick={() => onToolChange?.(tool === "pan" ? "select" : "pan")}
+        active={tool === "pan"}
+        accent
+        className="bg-brand-cyan/10"
+      />
 
       <div className="hidden items-center gap-0.5 sm:flex">
         <IconButton icon={Undo2} label="Annuler (Ctrl+Z)" onClick={onUndo} disabled={!canUndo} />

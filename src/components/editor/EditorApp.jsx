@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
-import { Link2, Copy, Check } from "lucide-react";
+import { Link2, Copy, Check, MapPin, X, Trash2 } from "lucide-react";
 import { base44 } from "@/api/base44Client";
 import { useEditor } from "@/lib/editor/useEditor";
 import { createShareToken } from "@/lib/shareToken";
@@ -20,6 +20,8 @@ export default function EditorApp({ project, localMode = false, onSave, onBack, 
   const [shareOpen, setShareOpen] = useState(false);
   const [preview, setPreview] = useState(null);
   const [territoryMode, setTerritoryMode] = useState("paint");
+  // Territoire cliqué sur une carte : nom + identifiant, pour le retirer d'un clic.
+  const [territory, setTerritory] = useState(null);
   const [leftOpen, setLeftOpen] = useState(true);
   const [rightOpen, setRightOpen] = useState(true);
   const [bottomOpen, setBottomOpen] = useState(true);
@@ -106,6 +108,22 @@ export default function EditorApp({ project, localMode = false, onSave, onBack, 
 
   const { doc, page, selection, setSelection, setTool, updateElements, deleteElements, duplicateElements, copySelection, paste, undo, redo, groupSelection, ungroupSelection, commit, pageIndex, setPageIndex, addPage, duplicatePage, deletePage, renamePage, captureStep, applyStep, deleteStep, stepIndex, saveStyle, deleteStyle } = editor;
 
+  // Retire un seul territoire du fond de carte. Le fond d'origine n'est jamais
+  // modifié : l'identifiant est seulement mémorisé dans `map.hidden`, donc
+  // l'action est réversible (Suppr, Ctrl+Z, « Tout réafficher »).
+  const hideTerritory = useCallback(
+    (elId, gid) => {
+      const el = page.elements.find((e) => e.id === elId);
+      if (!el) return;
+      const map = { ...el.map, fills: { ...(el.map?.fills || {}) } };
+      map.hidden = Array.from(new Set([...(el.map?.hidden || []), gid]));
+      delete map.fills[gid];
+      updateElements([elId], { map });
+      setTerritory(null);
+    },
+    [page.elements, updateElements],
+  );
+
   /* ------------------------------ raccourcis ------------------------------- */
 
   useEffect(() => {
@@ -138,7 +156,10 @@ export default function EditorApp({ project, localMode = false, onSave, onBack, 
         if (event.shiftKey) ungroupSelection();
         else groupSelection();
       } else if (event.key === "Delete" || event.key === "Backspace") {
-        if (selection.length) {
+        if (territory) {
+          event.preventDefault();
+          hideTerritory(territory.elId, territory.gid);
+        } else if (selection.length) {
           event.preventDefault();
           deleteElements(selection);
         }
@@ -157,7 +178,7 @@ export default function EditorApp({ project, localMode = false, onSave, onBack, 
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [presenting, redo, undo, copySelection, paste, selection, duplicateElements, setSelection, page.elements, groupSelection, ungroupSelection, deleteElements, updateElements, setTool]);
+  }, [presenting, redo, undo, copySelection, paste, selection, duplicateElements, setSelection, page.elements, groupSelection, ungroupSelection, deleteElements, updateElements, setTool, territory, hideTerritory]);
 
   /* -------------------------------- exports -------------------------------- */
 
@@ -202,17 +223,19 @@ export default function EditorApp({ project, localMode = false, onSave, onBack, 
     }
   };
 
-  const handleTerritoryPaint = (elId, gid, mode) => {
+  const handleTerritoryPaint = (elId, gid, mode, name) => {
     const el = page.elements.find((e) => e.id === elId);
     if (!el) return;
-    const map = { ...el.map, fills: { ...(el.map?.fills || {}) } };
+    setTerritory({ elId, gid, name: name || "Territoire" });
     if (mode === "hide") {
-      map.hidden = Array.from(new Set([...(el.map?.hidden || []), gid]));
-      delete map.fills[gid];
-    } else if (mode === "erase") {
+      hideTerritory(elId, gid);
+      return;
+    }
+    const map = { ...el.map, fills: { ...(el.map?.fills || {}) } };
+    if (mode === "erase") {
       delete map.fills[gid];
     } else {
-      map.fills[gid] = el.style.fill && el.style.fill !== "transparent" ? el.style.fill : "#1d4ed8";
+      map.fills[gid] = el.style.fill && el.style.fill !== "transparent" ? el.style.fill : "#2475ED";
     }
     updateElements([elId], { map });
   };
@@ -270,6 +293,8 @@ export default function EditorApp({ project, localMode = false, onSave, onBack, 
         onZoomTo={(percent) => canvasApi.current?.zoomTo(percent)}
         onZoomToSelection={() => canvasApi.current?.zoomToSelection()}
         onRecenter={() => canvasApi.current?.center()}
+        tool={editor.tool}
+        onToolChange={setTool}
         hasSelection={selection.length > 0}
         grid={doc.settings.grid}
         snap={doc.settings.snap}
@@ -308,7 +333,33 @@ export default function EditorApp({ project, localMode = false, onSave, onBack, 
           </aside>
         ) : null}
 
-        <main className="flex min-w-0 flex-1 flex-col bg-workspace">
+        <main className="relative flex min-w-0 flex-1 flex-col bg-workspace">
+          {territory && selection.includes(territory.elId) ? (
+            <div
+              title="Touche Suppr pour retirer ce territoire"
+              className="animate-ui-pop absolute left-1/2 top-2 z-20 flex max-w-[94%] -translate-x-1/2 items-center gap-2 rounded-full border border-border bg-card px-2.5 py-1.5 shadow-pop"
+            >
+              <MapPin className="h-3.5 w-3.5 shrink-0 text-brand-cyan-ink" />
+              <span className="min-w-0 truncate text-[11.5px] font-semibold text-foreground">
+                {territory.name}
+              </span>
+              <button
+                type="button"
+                onClick={() => hideTerritory(territory.elId, territory.gid)}
+                className="flex shrink-0 items-center gap-1 rounded-full bg-destructive/10 px-2 py-1 text-[11px] font-semibold text-destructive transition-colors hover:bg-destructive/15"
+              >
+                <Trash2 className="h-3 w-3" /> Retirer
+              </button>
+              <button
+                type="button"
+                onClick={() => setTerritory(null)}
+                aria-label="Fermer"
+                className="shrink-0 rounded-full p-1 text-muted-foreground transition-colors hover:bg-muted"
+              >
+                <X className="h-3 w-3" />
+              </button>
+            </div>
+          ) : null}
           <div className="min-h-0 flex-1">
             <EditorCanvas
               doc={doc}

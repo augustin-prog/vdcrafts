@@ -5,18 +5,30 @@ import { templateById } from "@/lib/editor/templates";
 
 export const Route = createFileRoute("/demo")({
   ssr: false,
-  head: () => ({ meta: [{ title: "Démo — VDCraft" }] }),
+  validateSearch: (search) => ({
+    template: typeof search.template === "string" ? search.template : undefined,
+    map: typeof search.map === "string" ? search.map : undefined,
+  }),
+  head: () => ({ meta: [{ title: "Essai libre — VDCraft" }] }),
   component: DemoPage,
 });
 
+/**
+ * Éditeur invité : chaque entrée ouvre le support ou l'outil demandé
+ * (`?template=blank|world|france|europe|geo-sketch|history|interactive|…`
+ * et `?map=` pour le fond de la carte à animer), sans authentification.
+ */
 function DemoPage() {
   const navigate = useNavigate();
+  const { template: templateParam, map } = Route.useSearch();
+  const template = templateById(templateParam || "geo-sketch");
+
   const project = useMemo(
     () => ({
-      title: "Démo — Croquis de géographie",
-      content: templateById("geo-sketch").build(),
+      title: template.title,
+      content: template.build({ mapId: map }),
     }),
-    [],
+    [template, map],
   );
 
   return (

@@ -113,7 +113,7 @@ export default function MapShape({ el, paintMode, territoryMode = "paint", onTer
                 ? (event) => {
                     event.stopPropagation();
                     const mode = territoryMode === "hide" ? "hide" : event.altKey ? "erase" : "paint";
-                    onTerritoryClick?.(el.id, gid, mode);
+                    onTerritoryClick?.(el.id, gid, mode, feature.name);
                   }
                 : undefined
             }

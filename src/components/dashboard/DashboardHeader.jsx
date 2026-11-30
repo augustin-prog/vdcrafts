@@ -29,10 +29,16 @@ export default function DashboardHeader({ query, onQueryChange }) {
           <LayoutGrid className="h-3.5 w-3.5" /> Mes supports
         </Link>
         <Link
+          to="/"
+          className="flex items-center gap-1.5 rounded-md px-2.5 py-1.5 text-[12px] font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+        >
+          <Home className="h-3.5 w-3.5" /> Page d'accueil
+        </Link>
+        <Link
           to="/demo"
           className="rounded-md px-2.5 py-1.5 text-[12px] font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
         >
-          Démo
+          Essai libre
         </Link>
       </nav>
 

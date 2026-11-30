@@ -5,6 +5,7 @@ import { toast } from "sonner";
 import { base44 } from "@/api/base44Client";
 import ThemeToggle from "@/components/ui/theme-toggle";
 import Logo from "@/components/brand/Logo";
+import AssistantPreferences from "@/components/assistant/AssistantPreferences";
 import { useAuth } from "@/lib/AuthContext";
 
 export const Route = createFileRoute("/_authed/profile")({
@@ -90,6 +91,8 @@ function ProfilePage() {
             </button>
           </div>
         </section>
+
+        <AssistantPreferences />
 
         <section className="mt-4 flex items-center justify-between rounded-xl border border-border bg-card p-4 shadow-card">
           <div>

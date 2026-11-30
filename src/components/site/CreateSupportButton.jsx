@@ -6,7 +6,7 @@ import { useAuth } from "@/lib/AuthContext";
 
 /**
  * Bouton d'entrée vers la création.
- * - visiteur : « Créer mon premier support » mène à l'inscription ;
+ * - visiteur : ouvre directement l'éditeur (mode invité), sans inscription ;
  * - utilisateur connecté sans support : « Créer mon premier support » ouvre
  *   directement la création dans Mon espace ;
  * - utilisateur connecté avec au moins un support : « Créer un nouveau support ».
@@ -38,7 +38,7 @@ export default function CreateSupportButton({ className }) {
   const label = isLoadingAuth
     ? "Créer un support"
     : !isAuthenticated
-      ? "Créer mon premier support"
+      ? "Créer un support"
       : count === 0
         ? "Créer mon premier support"
         : count === null
@@ -47,7 +47,7 @@ export default function CreateSupportButton({ className }) {
 
   const go = () => {
     if (isAuthenticated) navigate({ to: "/dashboard", search: { create: "1" } });
-    else navigate({ to: "/register" });
+    else navigate({ to: "/demo", search: { template: "blank" } });
   };
 
   return (

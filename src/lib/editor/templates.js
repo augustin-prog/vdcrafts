@@ -30,6 +30,13 @@ function arrow(layerId, x1, y1, x2, y2, props = {}) {
   });
 }
 
+const BASE_MAP_LABELS = {
+  world: "Monde",
+  europe: "Europe",
+  "france-reg": "France — régions",
+  "france-dept": "France — départements",
+};
+
 export const TEMPLATES = [
   {
     id: "blank",
@@ -365,8 +372,11 @@ export const TEMPLATES = [
     category: "Interactif",
     subject: "Géographie",
     cover: "#1d4ed8",
-    build: () =>
-      buildDoc({
+    // Le fond de carte est choisi à la création (Monde, Europe, France…).
+    build: (options = {}) => {
+      const mapId = options.mapId || "france-dept";
+      const mapLabel = BASE_MAP_LABELS[mapId] || "France — départements";
+      return buildDoc({
         layers: ["Fond de carte"],
         elements: ([fond]) => [
           createElement("text", {
@@ -380,15 +390,16 @@ export const TEMPLATES = [
           }),
           createElement("map", {
             layerId: fond,
-            name: "Fond de carte — France",
-            mapId: "france-dept",
+            name: `Fond de carte — ${mapLabel}`,
+            mapId,
             x: 56,
             y: 92,
             w: 1168,
             h: 576,
           }),
         ],
-      }),
+      });
+    },
   },
 ];
 

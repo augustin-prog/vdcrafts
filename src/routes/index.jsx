@@ -150,7 +150,10 @@ function Home() {
               <span className="h-1.5 w-1.5 rounded-full bg-brand-cyan" />
               Éditeur pédagogique · sans code
             </span>
-            <h1 className="mt-5 text-[2.1rem] font-extrabold leading-[1.08] tracking-[-0.035em] text-foreground sm:text-[3rem]">
+            <p className="mt-5 text-[11px] font-bold uppercase tracking-[0.18em] text-brand-cyan-ink">
+              Where ideas come to life.
+            </p>
+            <h1 className="mt-2 text-[2.1rem] font-extrabold leading-[1.08] tracking-[-0.035em] text-foreground sm:text-[3rem]">
               Des cartes et des schémas
               <br className="hidden sm:block" /> qui s'animent en classe.
             </h1>

@@ -3,7 +3,7 @@ import { X, ArrowRight, Loader2, Check } from "lucide-react";
 import { toast } from "sonner";
 import { base44 } from "@/api/base44Client";
 import { TEMPLATES, templateById } from "@/lib/editor/templates";
-import { PAGE_PRESETS } from "@/lib/editor/constants";
+import { MAPS, PAGE_PRESETS } from "@/lib/editor/constants";
 import { Segmented } from "@/components/editor/controls";
 import { buildHistoricalDoc, buildImportedMapDoc } from "@/lib/editor/historicalDoc";
 import { historicalTitle } from "@/lib/editor/historicalMaps";
@@ -11,6 +11,15 @@ import { readFileAsText } from "@/lib/editor/exporters";
 import HistoricalMapPanel from "./HistoricalMapPanel";
 
 const CATEGORIES = ["Tous", "Essentiel", "Cartes", "Croquis", "Schémas", "Interactif"];
+
+// Conversion vers les pixels du canevas (96 ppp).
+const UNIT_FACTORS = { px: 1, cm: 37.7953, mm: 3.77953, in: 96 };
+const UNITS = [
+  { id: "px", label: "px" },
+  { id: "cm", label: "cm" },
+  { id: "mm", label: "mm" },
+  { id: "in", label: "pouces" },
+];
 
 const inputClass =
   "h-9 w-full rounded-md border border-border bg-background px-2.5 text-[12px] text-foreground outline-none transition-colors focus:border-primary focus:ring-2 focus:ring-primary/15";
@@ -29,6 +38,10 @@ export default function NewProjectDialog({ open, onClose, onCreated }) {
     folder: "",
     preset: "wide",
     orientation: "landscape",
+    unit: "px",
+    customW: 1600,
+    customH: 900,
+    mapId: "france-dept",
   });
 
   if (!open) return null;
@@ -36,12 +49,30 @@ export default function NewProjectDialog({ open, onClose, onCreated }) {
   const template = templateById(templateId);
   const filtered = TEMPLATES.filter((t) => category === "Tous" || t.category === category);
 
+  const toPx = (value, fallback) => {
+    const parsed = Number(String(value).replace(",", "."));
+    if (!Number.isFinite(parsed) || parsed <= 0) return fallback;
+    return Math.min(5000, Math.max(200, Math.round(parsed)));
+  };
+
+  // Taille de page : préréglage ou format libre (largeur, hauteur, unité),
+  // puis orientation paysage / portrait.
   const pageSize = () => {
-    const preset = PAGE_PRESETS.find((p) => p.id === form.preset) || PAGE_PRESETS[0];
     const portrait = form.orientation === "portrait";
+    let w;
+    let h;
+    if (form.preset === "custom") {
+      const factor = UNIT_FACTORS[form.unit] || 1;
+      w = toPx(Number(form.customW) * factor, 1600);
+      h = toPx(Number(form.customH) * factor, 900);
+    } else {
+      const preset = PAGE_PRESETS.find((p) => p.id === form.preset) || PAGE_PRESETS[0];
+      w = preset.width;
+      h = preset.height;
+    }
     return {
-      width: portrait ? Math.min(preset.width, preset.height) : Math.max(preset.width, preset.height),
-      height: portrait ? Math.max(preset.width, preset.height) : Math.min(preset.width, preset.height),
+      width: portrait ? Math.min(w, h) : Math.max(w, h),
+      height: portrait ? Math.max(w, h) : Math.min(w, h),
     };
   };
 
@@ -84,10 +115,16 @@ export default function NewProjectDialog({ open, onClose, onCreated }) {
         });
         title = histTitle;
       } else {
-        doc = template.build();
+        doc = template.build(templateId === "interactive" ? { mapId: form.mapId } : undefined);
         title = form.title.trim() || template.title;
       }
-      doc.settings = { ...doc.settings, width, height, orientation: form.orientation };
+      doc.settings = {
+        ...doc.settings,
+        width,
+        height,
+        orientation: form.orientation,
+        unit: form.preset === "custom" ? form.unit : "px",
+      };
       await save(doc, title, template.cover);
     } catch (err) {
       toast.error(err?.message || "La création a échoué");
@@ -269,7 +306,44 @@ export default function NewProjectDialog({ open, onClose, onCreated }) {
                       {p.label} — {p.width} × {p.height}
                     </option>
                   ))}
+                  <option value="custom">Format personnalisé</option>
                 </select>
+
+                {form.preset === "custom" ? (
+                  <div className="mt-2 grid grid-cols-[1fr_1fr_auto] gap-2">
+                    <input
+                      type="number"
+                      min="1"
+                      value={form.customW}
+                      onChange={(e) => setForm({ ...form, customW: e.target.value })}
+                      placeholder="Largeur"
+                      aria-label="Largeur du support"
+                      className={inputClass}
+                    />
+                    <input
+                      type="number"
+                      min="1"
+                      value={form.customH}
+                      onChange={(e) => setForm({ ...form, customH: e.target.value })}
+                      placeholder="Hauteur"
+                      aria-label="Hauteur du support"
+                      className={inputClass}
+                    />
+                    <select
+                      value={form.unit}
+                      onChange={(e) => setForm({ ...form, unit: e.target.value })}
+                      aria-label="Unité"
+                      className={`${inputClass} w-[86px]`}
+                    >
+                      {UNITS.map((u) => (
+                        <option key={u.id} value={u.id}>
+                          {u.label}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                ) : null}
+
                 <div className="mt-2">
                   <Segmented
                     value={form.orientation}
@@ -280,6 +354,26 @@ export default function NewProjectDialog({ open, onClose, onCreated }) {
                     ]}
                   />
                 </div>
+                <p className="mt-1.5 text-[10.5px] text-muted-foreground">
+                  Page finale : {pageSize().width} × {pageSize().height} px
+                </p>
+
+                {templateId === "interactive" ? (
+                  <div className="mt-2.5">
+                    <label className="mb-1 block text-[11px] font-medium text-muted-foreground">Fond de carte</label>
+                    <select
+                      value={form.mapId}
+                      onChange={(e) => setForm({ ...form, mapId: e.target.value })}
+                      className={inputClass}
+                    >
+                      {MAPS.map((m) => (
+                        <option key={m.id} value={m.id}>
+                          {m.label}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                ) : null}
               </div>
             </div>
           </div>

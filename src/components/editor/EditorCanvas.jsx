@@ -506,7 +506,8 @@ export default function EditorCanvas({
         y: box.y,
         w: Math.max(box.w, 4),
         h: Math.max(box.h, 4),
-        style: { fill: "#1d4ed8", fillOpacity: 0.28, stroke: "#1d4ed8", strokeWidth: 2 },
+        // Nouvelle forme : remplissage blanc, contour visible et modifiable.
+        style: { fill: "#ffffff", fillOpacity: 1, stroke: "#2475ED", strokeWidth: 2 },
       });
     }
     return null;
@@ -529,7 +530,7 @@ export default function EditorCanvas({
       h: Math.max(1, Math.max(...ys) - minY),
       points: points.map((p) => ({ x: p.x - minX, y: p.y - minY })),
       closed: true,
-      style: { fill: "#1d4ed8", fillOpacity: 0.25, stroke: "#1d4ed8", strokeWidth: 2 },
+      style: { fill: "#ffffff", fillOpacity: 0.85, stroke: "#2475ED", strokeWidth: 2 },
     });
     s.onAddElement(el);
   }, [polyPoints]);
@@ -646,9 +647,20 @@ export default function EditorCanvas({
     const start = toWorld(event.clientX, event.clientY, s.view);
     const layerId = s.page.layers[s.page.layers.length - 1]?.id;
 
+    // Sélection + déplacement dans un même outil : glisser sur une zone vide
+    // déplace la vue, Maj+glisser trace un cadre de sélection.
     if (s.tool === "select") {
       s.setSelection([]);
-      startDrag(event, { mode: "marquee", start });
+      if (event.shiftKey) {
+        startDrag(event, { mode: "marquee", start });
+      } else {
+        startDrag(event, {
+          mode: "pan",
+          clientX: event.clientX,
+          clientY: event.clientY,
+          startView: { ...s.view },
+        });
+      }
       return;
     }
     if (s.tool === "text") {
@@ -736,7 +748,7 @@ export default function EditorCanvas({
           viewBox={`${view.x} ${view.y} ${view.w} ${view.h}`}
           preserveAspectRatio="xMidYMid meet"
           onPointerDown={handleBackgroundPointerDown}
-          style={{ cursor: spaceDown || tool === "pan" ? "grab" : tool === "select" ? "default" : "crosshair" }}
+          style={{ cursor: spaceDown || tool === "pan" || tool === "select" ? "grab" : "crosshair" }}
         >
           <defs>
             <pattern id="gridPattern" width="40" height="40" patternUnits="userSpaceOnUse">
@@ -875,7 +887,7 @@ export default function EditorCanvas({
                       fill="#ffffff"
                       stroke="#2475ED"
                       strokeWidth={unit * 1.3}
-                      style={{ cursor: "grab" }}
+                      className="cursor-rotate"
                       onPointerDown={(event) => {
                         event.stopPropagation();
                         startDrag(event, { mode: "rotate", element: { ...single }, pushed: false });

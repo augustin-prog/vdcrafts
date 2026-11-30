@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { MoreHorizontal, Pencil, Copy, Trash2, Share2, ExternalLink, Layers } from "lucide-react";
 import ProjectPreview from "./ProjectPreview";
@@ -16,25 +16,52 @@ function timeAgo(date) {
   return new Date(date).toLocaleDateString("fr-FR");
 }
 
-function ActionsMenu({ project, onRename, onDuplicate, onDelete, onShare, align = "right" }) {
+const MENU_WIDTH = 176;
+const MENU_HEIGHT = 208;
+
+function ActionsMenu({ project, onRename, onDuplicate, onDelete, onShare }) {
   const [open, setOpen] = useState(false);
+  const [pos, setPos] = useState({ top: 0, left: 0 });
+  const buttonRef = useRef(null);
+
+  // Menu positionné en coordonnées écran et borné à la fenêtre : il reste
+  // entièrement visible et cliquable même sur la dernière carte, en grille
+  // comme en liste (le débordement de la carte ne le coupe plus).
+  const toggle = () => {
+    if (open) {
+      setOpen(false);
+      return;
+    }
+    const rect = buttonRef.current?.getBoundingClientRect();
+    if (!rect) return;
+    const left = Math.min(Math.max(8, rect.right - MENU_WIDTH), window.innerWidth - MENU_WIDTH - 8);
+    const below = rect.bottom + 4;
+    const top =
+      below + MENU_HEIGHT > window.innerHeight - 8
+        ? Math.max(8, rect.top - MENU_HEIGHT - 4)
+        : below;
+    setPos({ top, left });
+    setOpen(true);
+  };
+
   return (
-    <div className="relative">
+    <div className="relative shrink-0">
       <button
+        ref={buttonRef}
         type="button"
-        onClick={() => setOpen((v) => !v)}
+        onClick={toggle}
         className="rounded-md p-1 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
         aria-label="Actions du support"
+        aria-expanded={open}
       >
         <MoreHorizontal className="h-4 w-4" />
       </button>
       {open ? (
         <>
-          <div className="fixed inset-0 z-10" onClick={() => setOpen(false)} />
+          <div className="fixed inset-0 z-40" onClick={() => setOpen(false)} />
           <div
-            className={`animate-ui-pop absolute top-full z-20 mt-1 w-44 rounded-lg border border-border bg-popover p-1 shadow-pop ${
-              align === "right" ? "right-0" : "left-0"
-            }`}
+            style={{ top: pos.top, left: pos.left, width: MENU_WIDTH }}
+            className="animate-ui-pop fixed z-50 max-h-[70vh] overflow-y-auto rounded-lg border border-border bg-popover p-1 shadow-pop"
           >
             <Link
               to="/editor/$projectId"

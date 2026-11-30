@@ -13,15 +13,24 @@ import AssistantComposer from "./AssistantComposer";
 import AssistantLogo from "./AssistantLogo";
 import AssistantMessages from "./AssistantMessages";
 import AssistantSettings from "./AssistantSettings";
+import { DEFAULT_PREFS, MESSAGES_KEY, MEMORY_KEY, PREFS_EVENT, readPrefs } from "@/lib/assistant/preferences";
+
+const BUBBLE_POS_KEY = "vdcraft-assistant-pos";
 
 export default function AssistantWidget() {
   const [open, setOpen] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [assistantId, setAssistantId] = useState(DEFAULT_ASSISTANT);
+  const [prefs, setPrefs] = useState(DEFAULT_PREFS);
+  const memoryRef = useRef([]);
   const [messages, setMessages] = useState([]);
   const [input, setInput] = useState("");
   const [pending, setPending] = useState(false);
   const [error, setError] = useState("");
+  // Position mémorisée de la bulle (déplaçable à la souris et au toucher).
+  const [bubblePos, setBubblePos] = useState(null);
+  const dragRef = useRef(null);
+  const draggedRef = useRef(false);
   const inputRef = useRef(null);
   const scrollRef = useRef(null);
   const ask = useServerFn(askAssistant);
@@ -32,15 +41,127 @@ export default function AssistantWidget() {
   const panelPosition = raised ? "sm:bottom-[200px] sm:right-6" : "sm:bottom-24 sm:right-6";
   const assistant = resolveAssistant(assistantId);
 
-  // Choix de l'assistant mémorisé : lu après le montage pour rester identique au rendu serveur.
+  // Position de la bulle : lue après le montage (le serveur ne la connaît pas).
   useEffect(() => {
+    const clampToScreen = (x, y, size) => ({
+      x: Math.min(Math.max(8, x), Math.max(8, window.innerWidth - size.w - 8)),
+      y: Math.min(Math.max(8, y), Math.max(8, window.innerHeight - size.h - 8)),
+    });
     try {
-      const stored = window.localStorage.getItem(ASSISTANT_STORAGE_KEY);
-      if (stored) setAssistantId(stored);
+      const stored = window.localStorage.getItem(BUBBLE_POS_KEY);
+      if (stored) {
+        const parsed = JSON.parse(stored);
+        if (Number.isFinite(parsed?.x) && Number.isFinite(parsed?.y)) {
+          setBubblePos(clampToScreen(parsed.x, parsed.y, { w: 120, h: 44 }));
+        }
+      }
     } catch {
-      /* stockage indisponible : on garde l'assistant par défaut */
+      /* stockage indisponible : position par défaut */
     }
+    const onResize = () => {
+      setBubblePos((current) => (current ? clampToScreen(current.x, current.y, { w: 120, h: 44 }) : current));
+    };
+    window.addEventListener("resize", onResize);
+    return () => window.removeEventListener("resize", onResize);
   }, []);
+
+  const startBubbleDrag = (event) => {
+    if (event.pointerType === "mouse" && event.button !== 0) return;
+    const rect = event.currentTarget.getBoundingClientRect();
+    dragRef.current = {
+      dx: event.clientX - rect.left,
+      dy: event.clientY - rect.top,
+      w: rect.width,
+      h: rect.height,
+      startX: event.clientX,
+      startY: event.clientY,
+      moved: false,
+    };
+    event.currentTarget.setPointerCapture?.(event.pointerId);
+  };
+
+  const moveBubble = (event) => {
+    const drag = dragRef.current;
+    if (!drag) return;
+    if (Math.hypot(event.clientX - drag.startX, event.clientY - drag.startY) > 4) drag.moved = true;
+    if (!drag.moved) return;
+    const maxX = Math.max(8, window.innerWidth - drag.w - 8);
+    const maxY = Math.max(8, window.innerHeight - drag.h - 8);
+    setBubblePos({
+      x: Math.min(Math.max(8, event.clientX - drag.dx), maxX),
+      y: Math.min(Math.max(8, event.clientY - drag.dy), maxY),
+    });
+  };
+
+  const endBubbleDrag = () => {
+    const drag = dragRef.current;
+    dragRef.current = null;
+    if (!drag?.moved) return;
+    draggedRef.current = true;
+    setBubblePos((current) => {
+      if (current) {
+        try {
+          window.localStorage.setItem(BUBBLE_POS_KEY, JSON.stringify(current));
+        } catch {
+          /* stockage indisponible : la position vaut pour la session */
+        }
+      }
+      return current;
+    });
+    setTimeout(() => {
+      draggedRef.current = false;
+    }, 300);
+  };
+
+  // Préférences et conversation : lues après le montage pour rester identiques au rendu serveur.
+  useEffect(() => {
+    const sync = () => {
+      const next = readPrefs();
+      setPrefs(next);
+      let identity = next.identity;
+      if (identity === "free") {
+        try {
+          identity = window.localStorage.getItem(ASSISTANT_STORAGE_KEY) || DEFAULT_ASSISTANT;
+        } catch {
+          identity = DEFAULT_ASSISTANT;
+        }
+      }
+      setAssistantId(resolveAssistant(identity).id);
+      try {
+        const saved = window.localStorage.getItem(MESSAGES_KEY);
+        setMessages(next.history && saved ? JSON.parse(saved) : []);
+        const memory = window.localStorage.getItem(MEMORY_KEY);
+        memoryRef.current = next.memory && memory ? JSON.parse(memory) : [];
+      } catch {
+        /* stockage indisponible : conversation en cours seulement */
+      }
+    };
+    sync();
+    window.addEventListener(PREFS_EVENT, sync);
+    return () => window.removeEventListener(PREFS_EVENT, sync);
+  }, []);
+
+  // Historique conservé uniquement si la préférence est activée.
+  useEffect(() => {
+    if (!prefs.history) return;
+    try {
+      window.localStorage.setItem(MESSAGES_KEY, JSON.stringify(messages.slice(-20)));
+    } catch {
+      /* stockage indisponible */
+    }
+  }, [messages, prefs.history]);
+
+  // Mémoire : la dernière conversation nourrit la suivante, si elle est activée.
+  useEffect(() => {
+    if (open || !prefs.memory) return;
+    try {
+      if (messages.some((message) => message.role === "user")) {
+        window.localStorage.setItem(MEMORY_KEY, JSON.stringify(messages.slice(-6)));
+      }
+    } catch {
+      /* stockage indisponible */
+    }
+  }, [open, messages, prefs.memory]);
 
   useEffect(() => {
     if (!open) return undefined;
@@ -75,14 +196,19 @@ export default function AssistantWidget() {
     if (next.id === assistant.id) return;
     setAssistantId(next.id);
     setError("");
-    setMessages((prev) => {
-      if (!prev.length) return [{ id: `welcome-${next.id}`, role: "assistant", content: next.welcome }];
-      const started = prev.some((message) => message.role === "user");
-      if (started) return prev;
-      const [first, ...rest] = prev;
-      if (first.role !== "assistant") return prev;
-      return [{ id: `welcome-${next.id}`, role: "assistant", content: next.welcome }, ...rest];
-    });
+    // Sans la préférence d'historique, la conversation ne suit pas le changement.
+    if (!prefs.history) {
+      setMessages([{ id: `welcome-${next.id}`, role: "assistant", content: next.welcome }]);
+    } else {
+      setMessages((prev) => {
+        if (!prev.length) return [{ id: `welcome-${next.id}`, role: "assistant", content: next.welcome }];
+        const started = prev.some((message) => message.role === "user");
+        if (started) return prev;
+        const [first, ...rest] = prev;
+        if (first.role !== "assistant") return prev;
+        return [{ id: `welcome-${next.id}`, role: "assistant", content: next.welcome }, ...rest];
+      });
+    }
     try {
       window.localStorage.setItem(ASSISTANT_STORAGE_KEY, next.id);
     } catch {
@@ -102,7 +228,10 @@ export default function AssistantWidget() {
     setPending(true);
 
     try {
-      const history = withQuestion
+      const base = messages.some((message) => message.role === "user")
+        ? withQuestion
+        : [...memoryRef.current, ...withQuestion];
+      const history = base
         .filter((message) => message.role === "user" || message.id.startsWith("a"))
         .slice(-8)
         .map(({ role, content: text }) => ({ role, content: text }));
@@ -128,11 +257,20 @@ export default function AssistantWidget() {
     return (
       <button
         type="button"
-        onClick={() => setOpen(true)}
-        aria-label={assistant.openLabel}
+        onClick={() => {
+          if (draggedRef.current) return;
+          setOpen(true);
+        }}
+        onPointerDown={startBubbleDrag}
+        onPointerMove={moveBubble}
+        onPointerUp={endBubbleDrag}
+        onPointerCancel={endBubbleDrag}
+        aria-label={`${assistant.openLabel} (déplaçable)`}
+        title="Déplacer la bulle en la faisant glisser"
+        style={bubblePos ? { left: bubblePos.x, top: bubblePos.y } : undefined}
         className={cn(
-          "fixed z-40 inline-flex items-center gap-2 rounded-full border border-border bg-card py-1.5 pl-1.5 pr-4 text-[12.5px] font-semibold text-foreground shadow-float transition-transform hover:-translate-y-0.5",
-          bubblePosition,
+          "fixed z-40 inline-flex touch-none select-none items-center gap-2 rounded-full border border-border bg-card py-1.5 pl-1.5 pr-4 text-[12.5px] font-semibold text-foreground shadow-float transition-transform hover:-translate-y-0.5",
+          bubblePos ? "cursor-grab" : `${bubblePosition} cursor-grab`,
         )}
       >
         <AssistantLogo assistant={assistant} size={28} />

@@ -148,7 +148,7 @@ export default function LeftPanel({ editor, onImportProject, onOpenRightTab }) {
         y: pos.y,
         w: size,
         h: size,
-        style: { fill: "#1d4ed8", stroke: "#0b1b33", strokeWidth: 1.5 },
+        style: { fill: "#ffffff", stroke: "#2475ED", strokeWidth: 1.5 },
       }),
     );
   };

@@ -164,7 +164,7 @@ function Dashboard() {
 
       <div className="mx-auto flex w-full max-w-[1440px] gap-6 px-3 py-5 sm:px-5">
         <aside className="hidden w-56 shrink-0 lg:block">
-          <div className="sticky top-[4.5rem]">
+          <div className="thin-scrollbar sticky top-[4.5rem] max-h-[calc(100vh-6rem)] overflow-y-auto pr-1">
             <nav className="space-y-0.5">
               <button type="button" onClick={() => setFilter({ type: "all", value: "" })} className={navItem(filter.type === "all")}>
                 <LayoutGrid className="h-3.5 w-3.5" /> Tous les supports
@@ -180,7 +180,7 @@ function Dashboard() {
             {folders.length ? (
               <div className="mt-5">
                 <p className="px-2 pb-1.5 text-[10px] font-bold uppercase tracking-[0.12em] text-muted-foreground">Dossiers</p>
-                <div className="space-y-0.5">
+                <div className="thin-scrollbar max-h-52 space-y-0.5 overflow-y-auto pr-1">
                   {folders.map((folder) => (
                     <button
                       key={folder}
@@ -199,7 +199,7 @@ function Dashboard() {
             {subjects.length ? (
               <div className="mt-5">
                 <p className="px-2 pb-1.5 text-[10px] font-bold uppercase tracking-[0.12em] text-muted-foreground">Matières</p>
-                <div className="space-y-0.5">
+                <div className="thin-scrollbar max-h-52 space-y-0.5 overflow-y-auto pr-1">
                   {subjects.map((subject) => (
                     <button
                       key={subject}
