@@ -19,9 +19,11 @@ import ChartProps from "./ChartProps";
 import TableProps from "./TableProps";
 import TimelineProps from "./TimelineProps";
 import GraphProps from "./GraphProps";
+import QuizProps from "./QuizProps";
 
 export default function TypeProps({
   el,
+  pages = [],
   onChange,
   onStyle,
   territoryMode = "paint",
@@ -258,6 +260,10 @@ export default function TypeProps({
 
   if (el.type === "graph") {
     return <GraphProps el={el} onChange={onChange} />;
+  }
+
+  if (el.type === "quiz") {
+    return <QuizProps el={el} onChange={onChange} pages={pages} />;
   }
 
   if (el.type === "legend") {

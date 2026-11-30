@@ -1,7 +1,8 @@
-import { Plus, Trash2, Zap } from "lucide-react";
+import { ArrowDown, ArrowUp, Copy, Plus, Power, Trash2, Zap } from "lucide-react";
 import { PanelSection, SelectField, TextField, NumberField, ColorField, SmallButton, Segmented } from "./controls";
 import { ACTIONS, TRIGGERS } from "@/lib/editor/constants";
 import { elementLabel, uid } from "@/lib/editor/model";
+import { cn } from "@/lib/utils";
 
 function actionDef(type) {
   return ACTIONS.find((a) => a.value === type) || ACTIONS[0];
@@ -50,16 +51,76 @@ export default function InteractionsPanel({ editor }) {
       </PanelSection>
 
       {interactions.map((interaction, index) => (
-        <div key={interaction.id} className="border-b border-border px-3 py-3">
+        <div
+          key={interaction.id}
+          className={cn("border-b border-border px-3 py-3", interaction.disabled && "bg-muted/40 opacity-70")}
+        >
           <div className="mb-2 flex items-center justify-between">
             <span className="text-[10px] font-bold uppercase tracking-wider text-primary">Interaction {index + 1}</span>
-            <button
-              type="button"
-              onClick={() => setInteractions(interactions.filter((_, i) => i !== index))}
-              className="rounded p-1 text-muted-foreground hover:bg-destructive/10 hover:text-destructive"
-            >
-              <Trash2 className="h-3 w-3" />
-            </button>
+            <div className="flex items-center gap-0.5">
+              <button
+                type="button"
+                onClick={() =>
+                  setInteractions(
+                    interactions.map((it, i) => (i === index ? { ...it, disabled: !it.disabled } : it)),
+                  )
+                }
+                className={cn(
+                  "rounded p-1 hover:bg-muted",
+                  interaction.disabled ? "text-muted-foreground" : "text-brand-green",
+                )}
+                title={interaction.disabled ? "Réactiver" : "Désactiver"}
+              >
+                <Power className="h-3 w-3" />
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  const copy = { ...interaction, id: uid(), actions: interaction.actions.map((a) => ({ ...a, id: uid() })) };
+                  const list = [...interactions];
+                  list.splice(index + 1, 0, copy);
+                  setInteractions(list);
+                }}
+                className="rounded p-1 text-muted-foreground hover:bg-muted hover:text-foreground"
+                title="Dupliquer"
+              >
+                <Copy className="h-3 w-3" />
+              </button>
+              <button
+                type="button"
+                disabled={index === 0}
+                onClick={() => {
+                  const list = [...interactions];
+                  [list[index - 1], list[index]] = [list[index], list[index - 1]];
+                  setInteractions(list);
+                }}
+                className="rounded p-1 text-muted-foreground hover:bg-muted hover:text-foreground disabled:opacity-25"
+                title="Monter"
+              >
+                <ArrowUp className="h-3 w-3" />
+              </button>
+              <button
+                type="button"
+                disabled={index === interactions.length - 1}
+                onClick={() => {
+                  const list = [...interactions];
+                  [list[index + 1], list[index]] = [list[index], list[index + 1]];
+                  setInteractions(list);
+                }}
+                className="rounded p-1 text-muted-foreground hover:bg-muted hover:text-foreground disabled:opacity-25"
+                title="Descendre"
+              >
+                <ArrowDown className="h-3 w-3" />
+              </button>
+              <button
+                type="button"
+                onClick={() => setInteractions(interactions.filter((_, i) => i !== index))}
+                className="rounded p-1 text-muted-foreground hover:bg-destructive/10 hover:text-destructive"
+                title="Supprimer"
+              >
+                <Trash2 className="h-3 w-3" />
+              </button>
+            </div>
           </div>
 
           <SelectField
@@ -150,18 +211,73 @@ export default function InteractionsPanel({ editor }) {
                         onChange={(v) => updateAction({ type: v, target: undefined, targets: [], value: undefined })}
                       />
                     </div>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        const list = interactions.map((it, i) =>
-                          i === index ? { ...it, actions: it.actions.filter((_, j) => j !== ai) } : it,
-                        );
-                        setInteractions(list);
-                      }}
-                      className="mt-1 rounded p-1 text-muted-foreground hover:text-destructive"
-                    >
-                      <Trash2 className="h-3 w-3" />
-                    </button>
+                    <div className="mt-0.5 flex flex-col items-center">
+                      <button
+                        type="button"
+                        disabled={ai === 0}
+                        onClick={() =>
+                          setInteractions(
+                            interactions.map((it, i) => {
+                              if (i !== index) return it;
+                              const list = [...it.actions];
+                              [list[ai - 1], list[ai]] = [list[ai], list[ai - 1]];
+                              return { ...it, actions: list };
+                            }),
+                          )
+                        }
+                        className="rounded p-0.5 text-muted-foreground hover:text-foreground disabled:opacity-25"
+                        title="Monter l'action"
+                      >
+                        <ArrowUp className="h-2.5 w-2.5" />
+                      </button>
+                      <button
+                        type="button"
+                        disabled={ai === interaction.actions.length - 1}
+                        onClick={() =>
+                          setInteractions(
+                            interactions.map((it, i) => {
+                              if (i !== index) return it;
+                              const list = [...it.actions];
+                              [list[ai + 1], list[ai]] = [list[ai], list[ai + 1]];
+                              return { ...it, actions: list };
+                            }),
+                          )
+                        }
+                        className="rounded p-0.5 text-muted-foreground hover:text-foreground disabled:opacity-25"
+                        title="Descendre l'action"
+                      >
+                        <ArrowDown className="h-2.5 w-2.5" />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setInteractions(
+                            interactions.map((it, i) =>
+                              i === index
+                                ? { ...it, actions: [...it.actions.slice(0, ai + 1), { ...action, id: uid() }, ...it.actions.slice(ai + 1)] }
+                                : it,
+                            ),
+                          )
+                        }
+                        className="rounded p-0.5 text-muted-foreground hover:text-foreground"
+                        title="Dupliquer l'action"
+                      >
+                        <Copy className="h-2.5 w-2.5" />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const list = interactions.map((it, i) =>
+                            i === index ? { ...it, actions: it.actions.filter((_, j) => j !== ai) } : it,
+                          );
+                          setInteractions(list);
+                        }}
+                        className="rounded p-0.5 text-muted-foreground hover:text-destructive"
+                        title="Supprimer l'action"
+                      >
+                        <Trash2 className="h-2.5 w-2.5" />
+                      </button>
+                    </div>
                   </div>
 
                   {isMulti ? (

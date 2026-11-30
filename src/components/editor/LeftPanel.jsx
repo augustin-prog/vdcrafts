@@ -38,6 +38,7 @@ import {
   Search,
   Network,
   Brain,
+  ListChecks,
 } from "lucide-react";
 import { toast } from "sonner";
 import { base44 } from "@/api/base44Client";
@@ -228,7 +229,9 @@ export default function LeftPanel({ editor, onImportProject, onOpenRightTab, lev
 
   const addBlock = (type, props = {}) => {
     const size =
-      type === "legend"
+      type === "quiz"
+        ? { w: 560, h: 380 }
+        : type === "legend"
         ? { w: 280, h: 230 }
         : type === "timeline"
           ? { w: 720, h: 260 }
@@ -475,6 +478,7 @@ export default function LeftPanel({ editor, onImportProject, onOpenRightTab, lev
                   { icon: Timer, label: "Frise", onClick: () => addBlock("timeline") },
                   { icon: Network, label: "Organigramme", onClick: () => addBlock("graph", { kind: "org" }) },
                   { icon: Brain, label: "Carte mentale", onClick: () => addBlock("graph", { kind: "mind" }) },
+                  { icon: ListChecks, label: "QCM", onClick: () => addBlock("quiz") },
                   { icon: Shapes, label: "Forme", onClick: () => addPoint({ kind: "rect", label: "Rectangle" }) },
                 ].map((b) => (
                   <button

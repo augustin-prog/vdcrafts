@@ -109,6 +109,7 @@ export default function PropertiesPanel({ editor, territoryMode = "paint", onTer
           <CommonProps el={el} onChange={patch} onStyle={(s) => patch({ style: { ...el.style, ...s } })} />
           <TypeProps
             el={el}
+            pages={editor.doc.pages}
             onChange={patch}
             onStyle={(s) => patch({ style: { ...el.style, ...s } })}
             territoryMode={territoryMode}

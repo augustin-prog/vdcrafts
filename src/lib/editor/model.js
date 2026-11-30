@@ -39,6 +39,10 @@ export function createPage(name = "Page 1", layers) {
     layers: layers || [createLayer("Calque 1")],
     elements: [],
     steps: [],
+    // Diapositive : notes du présentateur, transition d'arrivée et défilement automatique (0 = manuel).
+    notes: "",
+    transition: "none",
+    advance: 0,
   };
 }
 
@@ -72,6 +76,7 @@ const TYPE_NAMES = {
   button: "Bouton",
   icon: "Icône",
   graph: "Organigramme",
+  quiz: "QCM",
 };
 
 export function createElement(type, props = {}) {
@@ -279,6 +284,34 @@ export function createElement(type, props = {}) {
         icon: props.icon || "tree",
         style: { ...base.style, fill: "#2f8f4e", stroke: "#0b1b33", strokeWidth: 1.2 },
       };
+    case "quiz":
+      return {
+        ...base,
+        name: props.name || "QCM",
+        w: props.w ?? 560,
+        h: props.h ?? 380,
+        quiz: {
+          title: "Question",
+          showScore: true,
+          oneByOne: true,
+          gotoCorrect: null,
+          gotoWrong: null,
+          questions: [
+            {
+              id: uid(),
+              type: "single",
+              prompt: "Votre question",
+              options: ["Première proposition", "Deuxième proposition", "Troisième proposition"],
+              correct: [0],
+              answer: "",
+              points: 1,
+              explanation: "",
+            },
+          ],
+          ...(props.quiz || {}),
+        },
+        style: { ...base.style, fill: "#ffffff", stroke: "#dbe3ee", strokeWidth: 1.5, textColor: "#16233b" },
+      };
     case "graph": {
       const kind = props.kind || "org";
       const width = props.w ?? 720;
@@ -423,6 +456,17 @@ export function cloneElement(el, offset = 20) {
         }
       : undefined,
     graph: el.graph ? { ...el.graph, nodes: el.graph.nodes.map((n) => ({ ...n })) } : undefined,
+    quiz: el.quiz
+      ? {
+          ...el.quiz,
+          questions: (el.quiz.questions || []).map((q) => ({
+            ...q,
+            id: uid(),
+            options: [...(q.options || [])],
+            correct: [...(q.correct || [])],
+          })),
+        }
+      : undefined,
     points: el.points ? el.points.map((p) => ({ ...p })) : undefined,
     interactions: [],
     animations: el.animations ? el.animations.map((a) => ({ ...a, id: uid() })) : [],

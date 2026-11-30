@@ -411,6 +411,32 @@ export function useEditor({ initialDoc, onChange }) {
     [commit],
   );
 
+  // Réorganisation des diapositives : l'ordre des pages est celui du support.
+  const movePage = useCallback(
+    (index, direction) => {
+      const target = direction === "prev" ? index - 1 : index + 1;
+      if (index < 0 || target < 0 || target >= docRef.current.pages.length) return;
+      commit((prev) => {
+        const pages = [...prev.pages];
+        [pages[index], pages[target]] = [pages[target], pages[index]];
+        return { ...prev, pages };
+      });
+      setPageIndexState(target);
+    },
+    [commit],
+  );
+
+  // Réglages de diapositive : notes du présentateur, transition, défilement automatique.
+  const updatePageSettings = useCallback(
+    (index, patch) => {
+      commit((prev) => ({
+        ...prev,
+        pages: prev.pages.map((p, i) => (i === index ? { ...p, ...patch } : p)),
+      }));
+    },
+    [commit],
+  );
+
   /* --------------------------------- steps -------------------------------- */
 
   const captureStep = useCallback(
@@ -551,6 +577,8 @@ export function useEditor({ initialDoc, onChange }) {
     duplicatePage,
     deletePage,
     renamePage,
+    movePage,
+    updatePageSettings,
     captureStep,
     applyStep,
     deleteStep,

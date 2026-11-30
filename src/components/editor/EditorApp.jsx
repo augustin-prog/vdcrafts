@@ -433,7 +433,7 @@ export default function EditorApp({ project, localMode = false, onSave, onBack, 
               animation={preview}
             />
           </div>
-          {bottomOpen ? <BottomBar editor={editor} onPreview={(anim) => setPreview({ id: selection[0], animation: anim, key: Date.now() })} /> : null}
+          {bottomOpen ? <BottomBar editor={editor} onPreview={(anim, id) => setPreview({ id: id || selection[0], animation: anim, key: Date.now() })} /> : null}
         </main>
 
         {rightOpen ? (
@@ -444,7 +444,7 @@ export default function EditorApp({ project, localMode = false, onSave, onBack, 
               territoryMode={territoryMode}
               onTerritoryModeChange={setTerritoryMode}
               onTabChange={setRightTab}
-              onPreview={(anim) => setPreview({ id: selection[0], animation: anim, key: Date.now() })}
+              onPreview={(anim, id) => setPreview({ id: id || selection[0], animation: anim, key: Date.now() })}
             />
           </aside>
         ) : null}

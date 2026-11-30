@@ -8,6 +8,7 @@ import LegendFigure from "./figures/LegendFigure";
 import TableFigure from "./figures/TableFigure";
 import TimelineFigure from "./figures/TimelineFigure";
 import GraphFigure from "./figures/GraphFigure";
+import QuizFigure from "./figures/QuizFigure";
 import MapShape from "./MapShape";
 
 function TextBody({ el }) {
@@ -222,6 +223,10 @@ export default function ElementRenderer({
           api={graphApi}
         />
       );
+      hit = <rect width={el.w} height={el.h} fill="transparent" />;
+      break;
+    case "quiz":
+      body = <QuizFigure el={el} />;
       hit = <rect width={el.w} height={el.h} fill="transparent" />;
       break;
     case "button":

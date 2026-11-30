@@ -1,14 +1,15 @@
 import { useState } from "react";
-import { Plus, Copy, Trash2, BookmarkPlus, ChevronDown, ChevronUp, Layers } from "lucide-react";
+import { Plus, Copy, Trash2, BookmarkPlus, ChevronDown, ChevronUp, ChevronLeft, ChevronRight, Layers } from "lucide-react";
 import { Segmented, SmallButton } from "./controls";
 import AnimationsPanel from "./AnimationsPanel";
 import ProjectPreview from "@/components/dashboard/ProjectPreview";
+import { PAGE_TRANSITIONS } from "@/lib/editor/constants";
 import { cn } from "@/lib/utils";
 
 export default function BottomBar({ editor, onPreview }) {
   const [tab, setTab] = useState("pages");
   const [open, setOpen] = useState(true);
-  const { doc, page, pageIndex, setPageIndex, addPage, duplicatePage, deletePage, renamePage, captureStep, applyStep, deleteStep, stepIndex } = editor;
+  const { doc, page, pageIndex, setPageIndex, addPage, duplicatePage, deletePage, renamePage, movePage, updatePageSettings, captureStep, applyStep, deleteStep, stepIndex } = editor;
 
   if (!open) {
     return (
@@ -58,63 +59,125 @@ export default function BottomBar({ editor, onPreview }) {
 
       <div className="min-h-0 flex-1 overflow-hidden">
         {tab === "pages" ? (
-          <div className="thin-scrollbar flex h-full items-center gap-2 overflow-x-auto px-2 py-2">
-            {doc.pages.map((p, i) => (
-              <div
-                key={p.id}
-                className={cn(
-                  "group relative flex h-full w-[168px] shrink-0 flex-col overflow-hidden rounded-lg border bg-background transition-colors",
-                  i === pageIndex
-                    ? "border-primary ring-1 ring-primary/25"
-                    : "border-border hover:border-primary/35",
-                )}
-              >
-                <button type="button" onClick={() => setPageIndex(i)} className="flex-1 p-1.5 text-left">
-                  <div className="relative flex h-[88px] items-center justify-center overflow-hidden rounded border border-border bg-white">
-                    <ProjectPreview
-                      doc={{ pages: [p], settings: doc.settings }}
-                      className="h-full w-full"
+          <div className="flex h-full min-h-0">
+            <div className="thin-scrollbar flex min-w-0 flex-1 items-center gap-2 overflow-x-auto px-2 py-2">
+              {doc.pages.map((p, i) => (
+                <div
+                  key={p.id}
+                  className={cn(
+                    "group relative flex h-full w-[168px] shrink-0 flex-col overflow-hidden rounded-lg border bg-background transition-colors",
+                    i === pageIndex ? "border-primary ring-1 ring-primary/25" : "border-border hover:border-primary/35",
+                  )}
+                >
+                  <button type="button" onClick={() => setPageIndex(i)} className="flex-1 p-1.5 text-left">
+                    <div className="relative flex h-[88px] items-center justify-center overflow-hidden rounded border border-border bg-white">
+                      <ProjectPreview doc={{ pages: [p], settings: doc.settings }} className="h-full w-full" />
+                      {p.notes ? (
+                        <span className="absolute bottom-0.5 left-0.5 rounded bg-foreground/70 px-1 text-[7.5px] font-bold uppercase text-background">
+                          notes
+                        </span>
+                      ) : null}
+                    </div>
+                  </button>
+                  <div className="flex items-center gap-0.5 border-t border-border px-1 py-0.5">
+                    <span className="ml-0.5 flex h-3.5 w-3.5 shrink-0 items-center justify-center rounded bg-muted text-[8px] font-bold text-muted-foreground">
+                      {i + 1}
+                    </span>
+                    <input
+                      value={p.name}
+                      onChange={(e) => renamePage(i, e.target.value)}
+                      aria-label={`Nom de la diapositive ${i + 1}`}
+                      className="min-w-0 flex-1 bg-transparent px-1 text-[10px] font-semibold text-foreground outline-none"
                     />
+                    <button
+                      type="button"
+                      onClick={() => movePage(i, "prev")}
+                      disabled={i === 0}
+                      title="Déplacer avant"
+                      className="rounded p-0.5 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground disabled:opacity-25"
+                    >
+                      <ChevronLeft className="h-2.5 w-2.5" />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => movePage(i, "next")}
+                      disabled={i === doc.pages.length - 1}
+                      title="Déplacer après"
+                      className="rounded p-0.5 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground disabled:opacity-25"
+                    >
+                      <ChevronRight className="h-2.5 w-2.5" />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => duplicatePage(i)}
+                      title="Dupliquer la diapositive"
+                      className="rounded p-1 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+                    >
+                      <Copy className="h-2.5 w-2.5" />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => deletePage(i)}
+                      title="Supprimer la diapositive"
+                      disabled={doc.pages.length <= 1}
+                      className="rounded p-1 text-muted-foreground transition-colors hover:bg-destructive/10 hover:text-destructive disabled:opacity-30"
+                    >
+                      <Trash2 className="h-2.5 w-2.5" />
+                    </button>
                   </div>
-                </button>
-                <div className="flex items-center gap-0.5 border-t border-border px-1 py-0.5">
-                  <span className="ml-0.5 flex h-3.5 w-3.5 shrink-0 items-center justify-center rounded bg-muted text-[8px] font-bold text-muted-foreground">
-                    {i + 1}
-                  </span>
-                  <input
-                    value={p.name}
-                    onChange={(e) => renamePage(i, e.target.value)}
-                    aria-label={`Nom de la page ${i + 1}`}
-                    className="min-w-0 flex-1 bg-transparent px-1 text-[10px] font-semibold text-foreground outline-none"
-                  />
-                  <button
-                    type="button"
-                    onClick={() => duplicatePage(i)}
-                    title="Dupliquer la page"
-                    className="rounded p-1 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
-                  >
-                    <Copy className="h-2.5 w-2.5" />
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => deletePage(i)}
-                    title="Supprimer la page"
-                    disabled={doc.pages.length <= 1}
-                    className="rounded p-1 text-muted-foreground transition-colors hover:bg-destructive/10 hover:text-destructive disabled:opacity-30"
-                  >
-                    <Trash2 className="h-2.5 w-2.5" />
-                  </button>
                 </div>
+              ))}
+              <button
+                type="button"
+                onClick={addPage}
+                className="flex h-full w-[116px] shrink-0 flex-col items-center justify-center gap-1 rounded-lg border border-dashed border-border text-[10px] font-semibold text-muted-foreground transition-colors hover:border-primary/40 hover:bg-accent hover:text-primary"
+              >
+                <Plus className="h-4 w-4" />
+                Nouvelle diapositive
+              </button>
+            </div>
+
+            <div className="w-[212px] shrink-0 space-y-1.5 border-l border-border px-2 py-2">
+              <p className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
+                Diapositive {pageIndex + 1}
+              </p>
+              <textarea
+                value={page.notes || ""}
+                onChange={(e) => updatePageSettings(pageIndex, { notes: e.target.value })}
+                rows={2}
+                placeholder="Notes du présentateur"
+                aria-label="Notes du présentateur"
+                className="w-full resize-none rounded border border-border bg-background px-1.5 py-1 text-[10px] leading-snug outline-none focus:border-primary"
+              />
+              <div className="flex items-center gap-1">
+                <span className="w-[54px] shrink-0 text-[9.5px] font-semibold text-muted-foreground">Transition</span>
+                <select
+                  value={page.transition || "none"}
+                  onChange={(e) => updatePageSettings(pageIndex, { transition: e.target.value })}
+                  aria-label="Transition de la diapositive"
+                  className="h-6 min-w-0 flex-1 rounded border border-border bg-background px-1 text-[10px] outline-none focus:border-primary"
+                >
+                  {PAGE_TRANSITIONS.map((t) => (
+                    <option key={t.value} value={t.value}>
+                      {t.label}
+                    </option>
+                  ))}
+                </select>
               </div>
-            ))}
-            <button
-              type="button"
-              onClick={addPage}
-              className="flex h-full w-[116px] shrink-0 flex-col items-center justify-center gap-1 rounded-lg border border-dashed border-border text-[10px] font-semibold text-muted-foreground transition-colors hover:border-primary/40 hover:bg-accent hover:text-primary"
-            >
-              <Plus className="h-4 w-4" />
-              Nouvelle page
-            </button>
+              <div className="flex items-center gap-1">
+                <span className="w-[54px] shrink-0 text-[9.5px] font-semibold text-muted-foreground">Auto (s)</span>
+                <input
+                  type="number"
+                  min={0}
+                  step={1}
+                  value={page.advance ?? 0}
+                  onChange={(e) => updatePageSettings(pageIndex, { advance: Math.max(0, Number(e.target.value) || 0) })}
+                  aria-label="Défilement automatique en secondes"
+                  className="h-6 w-14 rounded border border-border bg-background px-1 text-[10px] outline-none focus:border-primary"
+                />
+                <span className="text-[9px] text-muted-foreground">0 = manuel</span>
+              </div>
+            </div>
           </div>
         ) : null}
 

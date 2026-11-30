@@ -14,8 +14,15 @@ import {
   EyeOff,
   Layers,
   Maximize2,
+  Play,
+  Pause,
+  Timer,
+  FileText,
+  Maximize,
+  Minimize,
 } from "lucide-react";
 import { createElement, rotatePoint } from "@/lib/editor/model";
+import QuizPlayer from "./quiz/QuizPlayer";
 import { resolveChartElement } from "@/lib/editor/dataModel";
 import { animationStyleFor, createRuntime, resolveRuntimeElements, runActions, runtimeFromStep } from "@/lib/editor/runtime";
 import ElementRenderer from "./ElementRenderer";
@@ -77,6 +84,10 @@ export default function Presentation({ doc, title, onExit, onSaveChanges }) {
   const [animating, setAnimating] = useState(null);
   const [showLayers, setShowLayers] = useState(false);
   const [chrome, setChrome] = useState(true);
+  const [auto, setAuto] = useState(false);
+  const [elapsed, setElapsed] = useState(0);
+  const [showNotes, setShowNotes] = useState(false);
+  const [fullscreen, setFullscreen] = useState(false);
 
   const wrapRef = useRef(null);
   const svgRef = useRef(null);
@@ -117,6 +128,42 @@ export default function Presentation({ doc, title, onExit, onSaveChanges }) {
   const page = doc.pages[Math.min(pageIndex, doc.pages.length - 1)];
   const steps = page.steps || [];
   const step = stepIndex > 0 ? steps[stepIndex - 1] : null;
+
+  // Chronomètre de séance et plein écran.
+  useEffect(() => {
+    const id = setInterval(() => setElapsed((value) => value + 1), 1000);
+    return () => clearInterval(id);
+  }, []);
+
+  useEffect(() => {
+    const onChange = () => setFullscreen(Boolean(document.fullscreenElement));
+    document.addEventListener("fullscreenchange", onChange);
+    return () => document.removeEventListener("fullscreenchange", onChange);
+  }, []);
+
+  const toggleFullscreen = () => {
+    if (document.fullscreenElement) document.exitFullscreen?.();
+    else wrapRef.current?.requestFullscreen?.();
+  };
+
+  const clock = `${String(Math.floor(elapsed / 60)).padStart(2, "0")}:${String(elapsed % 60).padStart(2, "0")}`;
+
+  // Défilement automatique : la durée est réglée diapositive par diapositive (0 = manuel).
+  useEffect(() => {
+    if (!auto || popup) return undefined;
+    const delay = Number(page.advance || 0) * 1000;
+    if (delay <= 0) return undefined;
+    const id = setTimeout(() => {
+      if (stepIndex < steps.length) setStepIndex(stepIndex + 1);
+      else if (pageIndex < doc.pages.length - 1) {
+        setPageIndex(pageIndex + 1);
+        setStepIndex(0);
+      } else {
+        setAuto(false);
+      }
+    }, delay);
+    return () => clearTimeout(id);
+  }, [auto, popup, page.advance, pageIndex, stepIndex, steps.length, doc.pages.length]);
 
   const elements = useMemo(
     () => resolveRuntimeElements(page, runtime).map((el) => resolveChartElement(el, page.elements)),
@@ -219,6 +266,7 @@ export default function Presentation({ doc, title, onExit, onSaveChanges }) {
     const delayed = [];
     currentPage.elements.forEach((el) => {
       (el.interactions || []).forEach((interaction) => {
+        if (interaction.disabled) return;
         if (interaction.trigger === "delay") delayed.push(interaction);
         if (interaction.trigger === "step" && stepIndex > 0) {
           const wanted = interaction.step === undefined || interaction.step === null ? null : Number(interaction.step);
@@ -258,7 +306,7 @@ export default function Presentation({ doc, title, onExit, onSaveChanges }) {
 
   const fire = useCallback(
     (interactions, trigger) => {
-      const list = (interactions || []).filter((i) => i.trigger === trigger);
+      const list = (interactions || []).filter((i) => i.trigger === trigger && !i.disabled);
       if (!list.length) return false;
       let current = runtimeRef.current;
       let nav = null;
@@ -312,6 +360,7 @@ export default function Presentation({ doc, title, onExit, onSaveChanges }) {
       if (!pressed) return;
       page.elements.forEach((el) => {
         (el.interactions || []).forEach((interaction) => {
+          if (interaction.disabled) return;
           if (interaction.trigger === "key" && normalizeKey(interaction.key) === pressed) {
             fire([interaction], "key");
           }
@@ -438,6 +487,23 @@ export default function Presentation({ doc, title, onExit, onSaveChanges }) {
     setDirty(false);
   };
 
+  const transitionClass =
+    page.transition && page.transition !== "none" ? `page-transition page-transition-${page.transition}` : "";
+
+  const toScreenBox = (el) => {
+    if (!view) return null;
+    const scale = Math.min(rect.width / view.w, rect.height / view.h);
+    const offsetX = (rect.width - view.w * scale) / 2;
+    const offsetY = (rect.height - view.h * scale) / 2;
+    return {
+      left: (el.x - view.x) * scale + offsetX,
+      top: (el.y - view.y) * scale + offsetY,
+      width: el.w * scale,
+      height: el.h * scale,
+      scale,
+    };
+  };
+
   // Un seul rendu par élément : mêmes déclencheurs pour tous, quel que soit le calque.
   const renderElement = (el) => (
     <g
@@ -458,7 +524,8 @@ export default function Presentation({ doc, title, onExit, onSaveChanges }) {
           animating?.id === el.id
             ? animationStyleFor(animating.animation)
             : el.animations?.length
-              ? animationStyleFor(el.animations[0], `${stepIndex}-${animationTick}`)
+              ? animationStyleFor(
+                  el.animations.find((anim) => anim.trigger !== "manual") || null, `${stepIndex}-${animationTick}`)
               : undefined
         }
       />
@@ -469,16 +536,49 @@ export default function Presentation({ doc, title, onExit, onSaveChanges }) {
     <div ref={wrapRef} className="fixed inset-0 z-50 flex flex-col bg-[#101827]">
       <div
         className={cn(
-          "absolute inset-x-0 top-0 z-30 flex items-center gap-3 px-4 py-2.5 text-white/80 transition-opacity duration-200",
+          "absolute inset-x-0 top-0 z-30 flex items-center gap-2 px-4 py-2.5 text-white/80 transition-opacity duration-200",
           chrome ? "opacity-100" : "pointer-events-none opacity-0",
         )}
         style={{ background: "linear-gradient(to bottom, rgba(11,18,32,0.94), rgba(11,18,32,0))" }}
       >
-        <span className="text-[10px] font-bold uppercase tracking-[0.16em] text-white/35">Présentation</span>
-        <span className="truncate text-[12.5px] font-semibold text-white/90">{title}</span>
+        <span className="hidden text-[10px] font-bold uppercase tracking-[0.16em] text-white/35 md:inline">Présentation</span>
+        <span className="min-w-0 truncate text-[12.5px] font-semibold text-white/90">{title}</span>
         <span className="ml-auto text-[11px] tabular-nums text-white/45">
           {page.name} · étape {stepIndex + 1}/{steps.length + 1}
         </span>
+        <span className="hidden items-center gap-1 text-[11px] tabular-nums text-white/45 sm:flex">
+          <Timer className="h-3 w-3" /> {clock}
+        </span>
+        <button
+          type="button"
+          onClick={() => setAuto((value) => !value)}
+          className={cn(
+            "rounded-md p-1.5 transition-colors",
+            auto ? "bg-brand-green/25 text-brand-green" : "text-white/60 hover:bg-white/10 hover:text-white",
+          )}
+          title={auto ? "Arrêter le défilement automatique" : "Défilement automatique (durée réglée par diapositive)"}
+        >
+          {auto ? <Pause className="h-3.5 w-3.5" /> : <Play className="h-3.5 w-3.5" />}
+        </button>
+        <button
+          type="button"
+          onClick={() => setShowNotes((value) => !value)}
+          className={cn(
+            "rounded-md p-1.5 transition-colors",
+            showNotes ? "bg-white/20 text-white" : "text-white/60 hover:bg-white/10 hover:text-white",
+          )}
+          title="Notes du présentateur"
+        >
+          <FileText className="h-3.5 w-3.5" />
+        </button>
+        <button
+          type="button"
+          onClick={toggleFullscreen}
+          className="rounded-md p-1.5 text-white/60 transition-colors hover:bg-white/10 hover:text-white"
+          title={fullscreen ? "Quitter le plein écran" : "Plein écran"}
+        >
+          {fullscreen ? <Minimize className="h-3.5 w-3.5" /> : <Maximize className="h-3.5 w-3.5" />}
+        </button>
         {dirty ? (
           <button
             type="button"
@@ -504,8 +604,9 @@ export default function Presentation({ doc, title, onExit, onSaveChanges }) {
       <div className="relative min-h-0 flex-1">
         {view ? (
           <svg
+            key={`page-${pageIndex}`}
             ref={svgRef}
-            className="h-full w-full touch-none"
+            className={cn("h-full w-full touch-none", transitionClass)}
             viewBox={`${view.x} ${view.y} ${view.w} ${view.h}`}
             preserveAspectRatio="xMidYMid meet"
             onPointerDown={backgroundDown}
@@ -522,17 +623,44 @@ export default function Presentation({ doc, title, onExit, onSaveChanges }) {
             />
             {visibleLayers.map((layer) => (
               <g key={layer.id} opacity={layer.opacity ?? 1}>
-                {elements.filter((el) => el.layerId === layer.id && el.visible !== false).map(renderElement)}
+                {elements
+                  .filter((el) => el.layerId === layer.id && el.visible !== false && el.type !== "quiz")
+                  .map(renderElement)}
               </g>
             ))}
             {elements
-              .filter((el) => !page.layers.some((l) => l.id === el.layerId) && el.visible !== false)
+              .filter((el) => !page.layers.some((l) => l.id === el.layerId) && el.visible !== false && el.type !== "quiz")
               .map(renderElement)}
             {runtime.extra.map((el) => (
               <ElementRenderer key={el.id} el={el} />
             ))}
           </svg>
         ) : null}
+
+        {view
+          ? elements
+              .filter(
+                (el) =>
+                  el.type === "quiz" && el.visible !== false && visibleLayers.some((layer) => layer.id === el.layerId),
+              )
+              .map((el) => {
+                const box = toScreenBox(el);
+                if (!box) return null;
+                return (
+                  <div
+                    key={el.id}
+                    className="absolute"
+                    style={{ left: box.left, top: box.top, width: box.width, height: box.height }}
+                  >
+                    <QuizPlayer
+                      quiz={el.quiz}
+                      scale={box.scale}
+                      onNavigate={(target) => applyNav({ pageIndex: target })}
+                    />
+                  </div>
+                );
+              })
+          : null}
 
         {showLayers ? (
           <div className="absolute right-3 top-3 w-52 rounded-lg border border-white/10 bg-[#101b2e] p-2 text-white shadow-2xl">
@@ -557,6 +685,17 @@ export default function Presentation({ doc, title, onExit, onSaveChanges }) {
                 </button>
               );
             })}
+          </div>
+        ) : null}
+
+        {showNotes ? (
+          <div className="absolute bottom-20 left-1/2 z-20 w-[min(560px,90%)] -translate-x-1/2 rounded-xl border border-white/10 bg-[#111C2E]/95 p-3 text-white/80 shadow-float backdrop-blur">
+            <p className="mb-1 text-[9.5px] font-bold uppercase tracking-[0.14em] text-white/40">
+              Notes du présentateur
+            </p>
+            <p className="max-h-40 overflow-y-auto whitespace-pre-wrap text-[12px] leading-relaxed">
+              {page.notes || "Aucune note pour cette diapositive."}
+            </p>
           </div>
         ) : null}
 

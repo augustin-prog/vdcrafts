@@ -6,6 +6,10 @@ export const PAGE_PRESETS = [
   { id: "a4l", label: "A4 paysage", width: 1123, height: 794 },
   { id: "a4p", label: "A4 portrait", width: 794, height: 1123 },
   { id: "square", label: "Carré", width: 1000, height: 1000 },
+  { id: "post", label: "Post 1:1", width: 1080, height: 1080 },
+  { id: "story", label: "Story 9:16", width: 1080, height: 1920 },
+  { id: "banner", label: "Bannière", width: 1200, height: 628 },
+  { id: "poster", label: "Affiche A2", width: 1191, height: 1684 },
 ];
 
 export const PALETTE = [
@@ -148,6 +152,29 @@ export const ANIMATIONS = [
   { value: "blink", label: "Clignotement" },
   { value: "draw", label: "Dessin progressif" },
   { value: "pulse", label: "Pulsation" },
+  { value: "colorShift", label: "Changement de couleur" },
+  { value: "slideUp", label: "Montée" },
+  { value: "zoomOut", label: "Recul" },
+];
+
+export const ANIMATION_TRIGGERS = [
+  { value: "auto", label: "À l'arrivée sur l'étape" },
+  { value: "manual", label: "Manuel (via une interaction)" },
+];
+
+export const PAGE_TRANSITIONS = [
+  { value: "none", label: "Aucune" },
+  { value: "fade", label: "Fondu" },
+  { value: "slide", label: "Glissement" },
+  { value: "zoom", label: "Zoom" },
+  { value: "rise", label: "Montée" },
+];
+
+export const QUIZ_TYPES = [
+  { value: "single", label: "Choix unique" },
+  { value: "multiple", label: "Choix multiple" },
+  { value: "truefalse", label: "Vrai / Faux" },
+  { value: "short", label: "Réponse courte" },
 ];
 
 export const EASINGS = [

@@ -1,163 +1,302 @@
-import { Play, Plus, Trash2 } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { Pause, Play, Plus, RotateCcw, Repeat, Trash2 } from "lucide-react";
 import { PanelSection, SelectField, NumberField, SmallButton, Row } from "./controls";
-import { ANIMATIONS, EASINGS } from "@/lib/editor/constants";
-import { uid } from "@/lib/editor/model";
+import { ANIMATIONS, ANIMATION_TRIGGERS, EASINGS } from "@/lib/editor/constants";
+import { elementLabel, uid } from "@/lib/editor/model";
+import { cn } from "@/lib/utils";
+
+const labelOf = (kind) => ANIMATIONS.find((a) => a.value === kind)?.label || kind;
 
 export default function AnimationsPanel({ editor, onPreview }) {
-  const { selectedElements, updateElements } = editor;
+  const { selectedElements, updateElements, page, setSelection } = editor;
   const el = selectedElements.length === 1 ? selectedElements[0] : null;
+  const [playing, setPlaying] = useState(false);
+  const [time, setTime] = useState(0);
+  const [repeat, setRepeat] = useState(false);
+  const firedRef = useRef(new Set());
+  const startRef = useRef(0);
 
-  if (!el) {
-    return (
-      <div className="flex h-full items-center justify-center px-4 text-center text-[11px] text-muted-foreground">
-        Sélectionnez un élément pour créer ses animations, puis lisez la séquence.
-      </div>
-    );
-  }
-
-  const animations = el.animations || [];
-  const setAnimations = (list) => updateElements([el.id], { animations: list });
-  const maxEnd = Math.max(
+  const tracks = page.elements
+    .filter((element) => (element.animations || []).length)
+    .map((element) => ({ id: element.id, label: elementLabel(element), animations: element.animations }));
+  const total = Math.max(
     1000,
-    ...animations.map((a) => (a.delay || 0) + (a.duration || 800)),
+    ...tracks.flatMap((track) => track.animations.map((a) => (a.delay || 0) + (a.duration || 800))),
   );
+  const tracksRef = useRef(tracks);
+  tracksRef.current = tracks;
+  const previewRef = useRef(onPreview);
+  previewRef.current = onPreview;
+
+  // Lecture de la séquence : chaque animation part à son délai, sur son propre objet.
+  useEffect(() => {
+    if (!playing) return undefined;
+    startRef.current = performance.now();
+    firedRef.current = new Set();
+    let raf = 0;
+    const loop = (now) => {
+      let t = now - startRef.current;
+      if (t >= total) {
+        if (repeat) {
+          startRef.current = now;
+          firedRef.current = new Set();
+          t = 0;
+        } else {
+          setTime(total);
+          setPlaying(false);
+          return;
+        }
+      }
+      setTime(t);
+      tracksRef.current.forEach((track) => {
+        track.animations.forEach((anim) => {
+          const key = `${track.id}-${anim.id}`;
+          if (!firedRef.current.has(key) && t >= (anim.delay || 0)) {
+            firedRef.current.add(key);
+            previewRef.current?.(anim, track.id);
+          }
+        });
+      });
+      raf = requestAnimationFrame(loop);
+    };
+    raf = requestAnimationFrame(loop);
+    return () => cancelAnimationFrame(raf);
+  }, [playing, total, repeat]);
+
+  const animations = el?.animations || [];
+  const setAnimations = (list) => el && updateElements([el.id], { animations: list });
+  const patchAnim = (index, patch) =>
+    setAnimations(animations.map((a, i) => (i === index ? { ...a, ...patch } : a)));
 
   return (
-    <div className="flex h-full min-h-0">
-      <div className="w-56 shrink-0 overflow-y-auto border-r border-border">
-        <PanelSection
-          title={`Animations (${animations.length})`}
-          action={
-            <SmallButton
-              icon={Plus}
-              onClick={() =>
-                setAnimations([
-                  ...animations,
-                  { id: uid(), kind: "fadeIn", duration: 800, delay: 0, repeat: 1, easing: "ease", trigger: "manual" },
-                ])
-              }
-            >
-              Ajouter
-            </SmallButton>
-          }
-        >
-          <p className="text-[10px] leading-relaxed text-muted-foreground">
-            Chaque animation possède sa durée et son délai : la piste ci-contre les place dans le temps.
-          </p>
-        </PanelSection>
-        <div className="divide-y divide-border">
-          {animations.map((anim, i) => (
-            <div key={anim.id} className="space-y-1.5 px-3 py-2">
-              <div className="flex items-center gap-1">
-                <select
-                  value={anim.kind}
-                  onChange={(e) => setAnimations(animations.map((a, idx) => (idx === i ? { ...a, kind: e.target.value } : a)))}
-                  className="min-w-0 flex-1 rounded border border-border bg-background px-1.5 py-1 text-[11px] font-semibold"
-                >
-                  {ANIMATIONS.map((a) => (
-                    <option key={a.value} value={a.value}>
-                      {a.label}
-                    </option>
-                  ))}
-                </select>
+    <div className="flex h-full min-h-0 flex-col">
+      <div className="flex min-h-0 flex-1">
+        <div className="thin-scrollbar w-56 shrink-0 overflow-y-auto border-r border-border">
+          {el ? (
+            <>
+              <PanelSection
+                title={`Animations (${animations.length})`}
+                action={
+                  <SmallButton
+                    icon={Plus}
+                    onClick={() =>
+                      setAnimations([
+                        ...animations,
+                        { id: uid(), kind: "fadeIn", duration: 800, delay: 0, repeat: 1, easing: "ease", trigger: "auto" },
+                      ])
+                    }
+                  >
+                    Ajouter
+                  </SmallButton>
+                }
+              >
+                <p className="text-[10px] leading-relaxed text-muted-foreground">
+                  Effet, durée, délai et déclencheur : l'aperçu se lance immédiatement sur la zone de travail.
+                </p>
+              </PanelSection>
+              <div className="divide-y divide-border">
+                {animations.map((anim, i) => (
+                  <div key={anim.id} className="space-y-1.5 px-3 py-2">
+                    <div className="flex items-center gap-1">
+                      <select
+                        value={anim.kind}
+                        onChange={(e) => patchAnim(i, { kind: e.target.value })}
+                        className="min-w-0 flex-1 rounded border border-border bg-background px-1.5 py-1 text-[11px] font-semibold"
+                      >
+                        {ANIMATIONS.map((a) => (
+                          <option key={a.value} value={a.value}>
+                            {a.label}
+                          </option>
+                        ))}
+                      </select>
+                      <button
+                        type="button"
+                        onClick={() => onPreview?.(anim, el.id)}
+                        className="rounded p-1 text-primary hover:bg-primary/10"
+                        title="Prévisualiser"
+                      >
+                        <Play className="h-3 w-3" />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setAnimations(animations.filter((_, idx) => idx !== i))}
+                        className="rounded p-1 text-muted-foreground hover:text-destructive"
+                        title="Supprimer"
+                      >
+                        <Trash2 className="h-3 w-3" />
+                      </button>
+                    </div>
+                    <SelectField
+                      label="Déclencheur"
+                      value={anim.trigger || "auto"}
+                      options={ANIMATION_TRIGGERS}
+                      onChange={(v) => patchAnim(i, { trigger: v })}
+                    />
+                    <div className="grid grid-cols-2 gap-1">
+                      <NumberField
+                        label="Durée (ms)"
+                        step={100}
+                        min={100}
+                        value={anim.duration}
+                        onChange={(v) => patchAnim(i, { duration: v })}
+                      />
+                      <NumberField
+                        label="Délai (ms)"
+                        step={100}
+                        min={0}
+                        value={anim.delay || 0}
+                        onChange={(v) => patchAnim(i, { delay: v })}
+                      />
+                    </div>
+                    <div className="grid grid-cols-2 gap-1">
+                      <SelectField
+                        label="Fluidité"
+                        value={anim.easing || "ease"}
+                        options={EASINGS}
+                        onChange={(v) => patchAnim(i, { easing: v })}
+                      />
+                      <SelectField
+                        label="Répétition"
+                        value={String(anim.repeat ?? 1)}
+                        options={[
+                          { value: "1", label: "1 fois" },
+                          { value: "2", label: "2 fois" },
+                          { value: "3", label: "3 fois" },
+                          { value: "infinite", label: "En boucle" },
+                        ]}
+                        onChange={(v) => patchAnim(i, { repeat: v === "infinite" ? "infinite" : Number(v) })}
+                      />
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </>
+          ) : (
+            <div className="px-4 py-6 text-center text-[11px] leading-relaxed text-muted-foreground">
+              Sélectionnez un objet pour créer ses animations. La piste ci-contre montre tous les objets animés de la
+              diapositive.
+            </div>
+          )}
+        </div>
+
+        <div className="thin-scrollbar min-w-0 flex-1 overflow-y-auto p-3">
+          <Row label="Piste chronologique">
+            <div className="min-w-0 rounded-md border border-border bg-muted/30 p-2">
+              <div className="mb-2 flex items-center gap-1.5">
                 <button
                   type="button"
-                  onClick={() => onPreview?.(anim)}
-                  className="rounded p-1 text-primary hover:bg-primary/10"
-                  title="Prévisualiser"
+                  onClick={() => {
+                    setTime(0);
+                    setPlaying(true);
+                  }}
+                  className="rounded-md bg-primary p-1.5 text-primary-foreground hover:opacity-90"
+                  title="Lire la séquence"
                 >
                   <Play className="h-3 w-3" />
                 </button>
                 <button
                   type="button"
-                  onClick={() => setAnimations(animations.filter((_, idx) => idx !== i))}
-                  className="rounded p-1 text-muted-foreground hover:text-destructive"
+                  onClick={() => setPlaying(false)}
+                  className="rounded-md border border-border p-1.5 text-muted-foreground hover:bg-muted"
+                  title="Pause"
                 >
-                  <Trash2 className="h-3 w-3" />
+                  <Pause className="h-3 w-3" />
                 </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setPlaying(false);
+                    setTime(0);
+                  }}
+                  className="rounded-md border border-border p-1.5 text-muted-foreground hover:bg-muted"
+                  title="Revenir au début"
+                >
+                  <RotateCcw className="h-3 w-3" />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setRepeat((v) => !v)}
+                  className={cn(
+                    "rounded-md border p-1.5",
+                    repeat ? "border-primary bg-primary/10 text-primary" : "border-border text-muted-foreground hover:bg-muted",
+                  )}
+                  title="Répéter la séquence"
+                >
+                  <Repeat className="h-3 w-3" />
+                </button>
+                <span className="ml-auto text-[10px] font-semibold tabular-nums text-muted-foreground">
+                  {(time / 1000).toFixed(1)} s / {(total / 1000).toFixed(1)} s
+                </span>
               </div>
-              <div className="grid grid-cols-2 gap-1">
-                <NumberField
-                  label="Durée (ms)"
-                  step={100}
-                  min={100}
-                  value={anim.duration}
-                  onChange={(v) => setAnimations(animations.map((a, idx) => (idx === i ? { ...a, duration: v } : a)))}
-                />
-                <NumberField
-                  label="Délai (ms)"
-                  step={100}
-                  min={0}
-                  value={anim.delay || 0}
-                  onChange={(v) => setAnimations(animations.map((a, idx) => (idx === i ? { ...a, delay: v } : a)))}
-                />
-              </div>
-              <div className="grid grid-cols-2 gap-1">
-                <SelectField
-                  label="Fluidité"
-                  value={anim.easing || "ease"}
-                  options={EASINGS}
-                  onChange={(v) => setAnimations(animations.map((a, idx) => (idx === i ? { ...a, easing: v } : a)))}
-                />
-                <SelectField
-                  label="Répétition"
-                  value={String(anim.repeat ?? 1)}
-                  options={[
-                    { value: "1", label: "1 fois" },
-                    { value: "2", label: "2 fois" },
-                    { value: "3", label: "3 fois" },
-                    { value: "infinite", label: "En boucle" },
-                  ]}
-                  onChange={(v) =>
-                    setAnimations(animations.map((a, idx) => (idx === i ? { ...a, repeat: v === "infinite" ? "infinite" : Number(v) } : a)))
-                  }
-                />
-              </div>
-            </div>
-          ))}
-        </div>
-      </div>
 
-      <div className="min-w-0 flex-1 overflow-x-auto p-3">
-        <Row label="Piste chronologique">
-          <div className="relative min-w-[320px] rounded-md border border-border bg-muted/30 p-2">
-            <div className="mb-1 flex justify-between text-[9px] text-muted-foreground">
-              <span>0 s</span>
-              <span>{(maxEnd / 1000).toFixed(1)} s</span>
-            </div>
-            <div className="relative h-6 rounded bg-background">
-              {[0, 0.25, 0.5, 0.75, 1].map((t) => (
-                <div key={t} className="absolute top-0 h-full w-px bg-border" style={{ left: `${t * 100}%` }} />
-              ))}
-            </div>
-            <div className="mt-1 space-y-1">
-              {animations.map((anim) => {
-                const left = ((anim.delay || 0) / maxEnd) * 100;
-                const width = Math.max(3, ((anim.duration || 800) / maxEnd) * 100);
-                return (
-                  <div key={anim.id} className="relative h-5 rounded bg-background">
-                    <div
-                      className="absolute top-0 flex h-full items-center overflow-hidden rounded bg-primary/80 px-1 text-[9px] font-semibold text-primary-foreground"
-                      style={{ left: `${left}%`, width: `${Math.min(width, 100 - left)}%` }}
-                      title={`${ANIMATIONS.find((a) => a.value === anim.kind)?.label} — ${anim.duration} ms`}
+              <input
+                type="range"
+                min={0}
+                max={total}
+                step={10}
+                value={Math.min(time, total)}
+                onChange={(e) => {
+                  setPlaying(false);
+                  setTime(Number(e.target.value));
+                }}
+                aria-label="Position dans la séquence"
+                className="mb-2 w-full"
+              />
+
+              <div className="relative space-y-1">
+                <div
+                  className="pointer-events-none absolute inset-y-0 z-10 w-px bg-brand-cyan"
+                  style={{ left: `${Math.min(100, (time / total) * 100)}%` }}
+                />
+                {tracks.map((track) => (
+                  <div key={track.id} className="relative">
+                    <button
+                      type="button"
+                      onClick={() => setSelection([track.id])}
+                      className={cn(
+                        "mb-0.5 block max-w-full truncate text-left text-[9.5px] font-semibold",
+                        el?.id === track.id ? "text-primary" : "text-muted-foreground hover:text-foreground",
+                      )}
                     >
-                      {ANIMATIONS.find((a) => a.value === anim.kind)?.label}
+                      {track.label}
+                    </button>
+                    <div className="relative h-5 rounded bg-background">
+                      {track.animations.map((anim) => {
+                        const left = Math.min(100, ((anim.delay || 0) / total) * 100);
+                        const width = Math.max(4, Math.min(100 - left, ((anim.duration || 800) / total) * 100));
+                        return (
+                          <button
+                            key={anim.id}
+                            type="button"
+                            onClick={() => {
+                              setSelection([track.id]);
+                              onPreview?.(anim, track.id);
+                            }}
+                            className="absolute top-0 flex h-full items-center overflow-hidden rounded bg-primary/80 px-1 text-[9px] font-semibold text-primary-foreground hover:bg-primary"
+                            style={{ left: `${left}%`, width: `${width}%` }}
+                            title={`${labelOf(anim.kind)} · ${anim.duration} ms · délai ${anim.delay || 0} ms`}
+                          >
+                            <span className="truncate">{labelOf(anim.kind)}</span>
+                          </button>
+                        );
+                      })}
                     </div>
                   </div>
-                );
-              })}
-              {!animations.length ? (
-                <p className="py-3 text-center text-[10px] text-muted-foreground">
-                  Ajoutez une animation pour la voir apparaître sur la piste.
-                </p>
-              ) : null}
+                ))}
+                {!tracks.length ? (
+                  <p className="py-3 text-center text-[10px] text-muted-foreground">
+                    Aucune animation sur cette diapositive.
+                  </p>
+                ) : null}
+              </div>
             </div>
-          </div>
-        </Row>
-        <p className="mt-2 text-[10px] leading-relaxed text-muted-foreground">
-          Les animations se déclenchent en mode présentation : automatiquement à l'arrivée sur l'étape, ou via une
-          interaction « Lancer une animation ».
-        </p>
+          </Row>
+          <p className="mt-2 text-[10px] leading-relaxed text-muted-foreground">
+            La piste place chaque animation dans le temps : cliquez sur une barre pour la prévisualiser. Les animations
+            « à l'arrivée sur l'étape » partent seules en présentation, les autres attendent une interaction
+            « Lancer une animation ».
+          </p>
+        </div>
       </div>
     </div>
   );
