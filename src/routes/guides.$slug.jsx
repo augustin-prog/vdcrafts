@@ -1,0 +1,112 @@
+import { createFileRoute, Link, notFound } from "@tanstack/react-router";
+import { ArrowLeft, ArrowRight, Check } from "lucide-react";
+import PageShell from "@/components/site/PageShell";
+import TryButton from "@/components/site/TryButton";
+import { GUIDES, guideBySlug } from "@/lib/guides";
+import { useLang } from "@/lib/i18n/LanguageContext";
+
+export const Route = createFileRoute("/guides/$slug")({
+  loader: ({ params }) => {
+    const guide = guideBySlug(params.slug);
+    if (!guide) throw notFound();
+    return { guide };
+  },
+  head: ({ loaderData }) => {
+    const guide = loaderData?.guide;
+    if (!guide) return { meta: [{ title: "Guide — VDCraft" }] };
+    return {
+      meta: [
+        { title: `${guide.title.fr} — guide VDCraft` },
+        { name: "description", content: guide.intro.fr },
+        { property: "og:title", content: `${guide.title.fr} — guide VDCraft` },
+        { property: "og:description", content: guide.intro.fr },
+        { property: "og:url", content: `https://vdcraft.base44.app/guides/${guide.slug}` },
+      ],
+      links: [{ rel: "canonical", href: `https://vdcraft.base44.app/guides/${guide.slug}` }],
+    };
+  },
+  component: GuidePage,
+});
+
+const ACCENTS = ["bg-brand-blue", "bg-brand-cyan", "bg-brand-green", "bg-brand-violet"];
+
+function GuidePage() {
+  const { guide } = Route.useLoaderData();
+  const { lang, tx } = useLang();
+  const index = GUIDES.findIndex((item) => item.slug === guide.slug);
+  const previous = GUIDES[index - 1];
+  const next = GUIDES[index + 1];
+
+  return (
+    <PageShell
+      eyebrow={lang === "en" ? "Guide" : "Guide"}
+      title={tx(guide.title)}
+      intro={tx(guide.intro)}
+      wide
+      aside={
+        <Link to="/aide" className="mt-4 inline-flex items-center gap-1.5 text-[12px] font-semibold text-primary hover:underline">
+          <ArrowLeft className="h-3.5 w-3.5" /> {lang === "en" ? "All guides and FAQ" : "Tous les guides et la FAQ"}
+        </Link>
+      }
+    >
+      {/* Illustration : les étapes du guide, reliées */}
+      <div className="rounded-xl border border-border bg-card p-4 shadow-card">
+        <div className="flex flex-wrap items-center gap-2">
+          {guide.steps.map((step, stepIndex) => (
+            <div key={tx(step.fr ? { fr: step.fr[0], en: step.en[0] } : { fr: "", en: "" })} className="flex items-center gap-2">
+              <span className={`flex h-7 w-7 items-center justify-center rounded-full text-[11px] font-bold text-white ${ACCENTS[stepIndex % ACCENTS.length]}`}>
+                {stepIndex + 1}
+              </span>
+              <span className="text-[11.5px] font-semibold text-foreground">{lang === "en" ? step.en[0] : step.fr[0]}</span>
+              {stepIndex < guide.steps.length - 1 ? <span className="hidden h-px w-6 bg-border sm:block" /> : null}
+            </div>
+          ))}
+        </div>
+      </div>
+
+      <div className="mt-6 space-y-3">
+        {guide.steps.map((step, stepIndex) => {
+          const [title, text] = lang === "en" ? step.en : step.fr;
+          return (
+            <article key={title} className="rounded-xl border border-border bg-card p-5 shadow-card">
+              <div className="flex items-start gap-3">
+                <span className={`mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-[11px] font-bold text-white ${ACCENTS[stepIndex % ACCENTS.length]}`}>
+                  {stepIndex + 1}
+                </span>
+                <div>
+                  <h2 className="text-[14px] font-bold tracking-tight text-foreground">{title}</h2>
+                  <p className="mt-1.5 text-[12.5px] leading-relaxed text-muted-foreground">{text}</p>
+                </div>
+              </div>
+            </article>
+          );
+        })}
+      </div>
+
+      <div className="mt-6 flex flex-wrap items-center gap-3 rounded-xl border border-brand-green/30 bg-brand-green/5 p-4">
+        <Check className="h-4 w-4 shrink-0 text-brand-green-ink" strokeWidth={3} />
+        <p className="min-w-0 flex-1 text-[12px] text-foreground/80">
+          {lang === "en"
+            ? "Every step uses tools that are available today. The template opens blank, with an editable title only."
+            : "Chaque étape utilise des outils disponibles aujourd'hui. Le modèle s'ouvre vierge, avec un seul titre modifiable."}
+        </p>
+        <TryButton className="h-9 px-3.5 text-[12px]" />
+      </div>
+
+      <nav className="mt-8 flex flex-wrap items-center justify-between gap-3 border-t border-border pt-5">
+        {previous ? (
+          <Link to="/guides/$slug" params={{ slug: previous.slug }} className="inline-flex items-center gap-1.5 text-[12px] font-semibold text-muted-foreground hover:text-foreground">
+            <ArrowLeft className="h-3.5 w-3.5" /> {tx(previous.title)}
+          </Link>
+        ) : (
+          <span />
+        )}
+        {next ? (
+          <Link to="/guides/$slug" params={{ slug: next.slug }} className="inline-flex items-center gap-1.5 text-[12px] font-semibold text-primary hover:underline">
+            {tx(next.title)} <ArrowRight className="h-3.5 w-3.5" />
+          </Link>
+        ) : null}
+      </nav>
+    </PageShell>
+  );
+}

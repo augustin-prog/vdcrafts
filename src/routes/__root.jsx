@@ -5,6 +5,7 @@ import { NotFound } from "@/components/NotFound";
 import { Toaster } from "@/components/ui/sonner";
 import AssistantWidget from "@/components/assistant/AssistantWidget";
 import { AuthProvider } from "@/lib/AuthContext";
+import { LanguageProvider } from "@/lib/i18n/LanguageContext";
 import { Base44Scripts } from "base44:document";
 import appCss from "@/index.css?url";
 
@@ -39,11 +40,13 @@ export const Route = createRootRoute({
 function RootComponent() {
   return (
     <ThemeProvider attribute="class" defaultTheme="light" enableSystem={false} disableTransitionOnChange>
-      <AuthProvider>
-        <Outlet />
-        <AssistantWidget />
-        <Toaster />
-      </AuthProvider>
+      <LanguageProvider>
+        <AuthProvider>
+          <Outlet />
+          <AssistantWidget />
+          <Toaster />
+        </AuthProvider>
+      </LanguageProvider>
     </ThemeProvider>
   );
 }
