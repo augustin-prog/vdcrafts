@@ -17,7 +17,7 @@ const ALIGNMENTS = [
 ];
 
 export default function PropertiesPanel({ editor, territoryMode = "paint", onTerritoryModeChange }) {
-  const { selectedElements, page, updateElements, deleteElements, duplicateElements, reorder, align, groupSelection, ungroupSelection, toggleLock, saveStyle, moveElementToLayer } = editor;
+  const { selectedElements, page, updateElements, deleteElements, duplicateElements, reorder, align, distribute, groupSelection, ungroupSelection, toggleLock, saveStyle, moveElementToLayer } = editor;
   const el = selectedElements.length === 1 ? selectedElements[0] : null;
 
   if (!selectedElements.length) {
@@ -112,6 +112,15 @@ export default function PropertiesPanel({ editor, territoryMode = "paint", onTer
                 {label}
               </SmallButton>
             ))}
+          </div>
+          <p className="pt-2 text-[11px] text-muted-foreground">Répartir équitablement :</p>
+          <div className="grid grid-cols-2 gap-1">
+            <SmallButton variant="outline" onClick={() => distribute(ids, "x")}>
+              Espacement horizontal
+            </SmallButton>
+            <SmallButton variant="outline" onClick={() => distribute(ids, "y")}>
+              Espacement vertical
+            </SmallButton>
           </div>
           <div className="grid grid-cols-2 gap-1 pt-1">
             <SmallButton icon={Group} variant="outline" onClick={groupSelection}>

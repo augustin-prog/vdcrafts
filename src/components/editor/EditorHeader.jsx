@@ -18,6 +18,8 @@ import {
   ChevronDown,
   CircleAlert,
   Hand,
+  GraduationCap,
+  Sparkles,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { LogoMark } from "@/components/brand/Logo";
@@ -109,6 +111,8 @@ export default function EditorHeader({
   onToggleBottom,
   localMode,
   onSignup,
+  level = "avance",
+  onToggleLevel,
   backLabel = "Mes projets",
 }) {
   const [exportOpen, setExportOpen] = useState(false);
@@ -193,6 +197,17 @@ export default function EditorHeader({
       </div>
 
       <div className="ml-auto flex items-center gap-0.5">
+        <IconButton
+          icon={level === "avance" ? Sparkles : GraduationCap}
+          label={
+            level === "avance"
+              ? "Mode avancé : passer au mode débutant"
+              : "Mode débutant : passer au mode avancé"
+          }
+          onClick={onToggleLevel}
+          active={level === "debutant"}
+          className="h-7 w-7"
+        />
         <div className="hidden items-center gap-0.5 rounded-md border border-border p-0.5 md:flex">
           <IconButton icon={PanelLeft} label="Outils" onClick={onToggleLeft} active={leftOpen} className="h-6 w-6" />
           <IconButton icon={PanelRight} label="Propriétés" onClick={onToggleRight} active={rightOpen} className="h-6 w-6" />

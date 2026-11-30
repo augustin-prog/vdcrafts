@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { createElement, rotatePoint, unionBounds } from "@/lib/editor/model";
 import { animationStyleFor } from "@/lib/editor/runtime";
 import ElementRenderer from "./ElementRenderer";
+import CanvasScrollbars from "./CanvasScrollbars";
 
 const HANDLES = [
   ["nw", 0, 0],
@@ -942,9 +943,16 @@ export default function EditorCanvas({
             fontWeight: editingEl.style.fontWeight,
             textAlign: editingEl.style.align,
             lineHeight: 1.25,
-          }}
-        />
-      ) : null}
-    </div>
+            }}
+            />
+            ) : null}
+            <CanvasScrollbars
+            view={view}
+            setView={setView}
+            rect={rect}
+            width={doc.settings.width}
+            height={doc.settings.height}
+            />
+            </div>
   );
 }

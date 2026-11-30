@@ -18,6 +18,8 @@ export default function EditorApp({ project, localMode = false, onSave, onBack, 
   const [saveState, setSaveState] = useState(localMode ? "local" : "saved");
   const [presenting, setPresenting] = useState(false);
   const [shareOpen, setShareOpen] = useState(false);
+  const [exportPreview, setExportPreview] = useState(null);
+  const [level, setLevel] = useState("avance");
   const [preview, setPreview] = useState(null);
   const [territoryMode, setTerritoryMode] = useState("paint");
   // Territoire cliqué sur une carte : nom + identifiant, pour le retirer d'un clic.
@@ -182,7 +184,7 @@ export default function EditorApp({ project, localMode = false, onSave, onBack, 
 
   /* -------------------------------- exports -------------------------------- */
 
-  const handleExport = async (format) => {
+  const runExport = async (format) => {
     const svg = svgRef.current;
     if (!svg) return;
     const { width, height } = doc.settings;
@@ -206,6 +208,45 @@ export default function EditorApp({ project, localMode = false, onSave, onBack, 
     } catch {
       toast.error("Export impossible : vérifiez les images importées");
     }
+  };
+
+  // Aperçu avant export : la première page est rendue en image, puis confirmée.
+  const handleExport = async (format) => {
+    if (format === "json") {
+      runExport(format);
+      return;
+    }
+    const svg = svgRef.current;
+    if (!svg) return;
+    const { width, height } = doc.settings;
+    try {
+      const url = await exportRaster(svg, width, height, "png", 1);
+      setExportPreview({ format, url, width, height });
+    } catch {
+      toast.error("Aperçu impossible : vérifiez les images importées");
+    }
+  };
+
+  // Niveau de l'interface : débutant (outils essentiels) ou avancé (tout).
+  useEffect(() => {
+    try {
+      const stored = window.localStorage.getItem("vdcraft-editor-level");
+      if (stored === "debutant" || stored === "avance") setLevel(stored);
+    } catch {
+      /* stockage indisponible */
+    }
+  }, []);
+
+  const toggleLevel = () => {
+    setLevel((current) => {
+      const next = current === "avance" ? "debutant" : "avance";
+      try {
+        window.localStorage.setItem("vdcraft-editor-level", next);
+      } catch {
+        /* stockage indisponible */
+      }
+      return next;
+    });
   };
 
   const handleImportProject = async (file) => {
@@ -312,6 +353,8 @@ export default function EditorApp({ project, localMode = false, onSave, onBack, 
         onToggleBottom={() => setBottomOpen((v) => !v)}
         localMode={localMode}
         onSignup={onSignup}
+        level={level}
+        onToggleLevel={toggleLevel}
         backLabel={localMode ? "Accueil" : "Mes projets"}
       />
 
@@ -320,6 +363,7 @@ export default function EditorApp({ project, localMode = false, onSave, onBack, 
           <aside className="absolute inset-y-0 left-0 z-20 w-[296px] border-r border-border bg-card shadow-float lg:static lg:shadow-none">
             <LeftPanel
               editor={editor}
+              level={level}
               onOpenRightTab={(nextTab) => {
                 setRightTab(nextTab);
                 setRightOpen(true);
@@ -410,6 +454,54 @@ export default function EditorApp({ project, localMode = false, onSave, onBack, 
             toast.success("Les modifications de la séance sont enregistrées");
           }}
         />
+      ) : null}
+
+      {exportPreview ? (
+        <div
+          className="animate-ui-fade fixed inset-0 z-50 flex items-center justify-center bg-foreground/45 p-4 backdrop-blur-sm"
+          onClick={() => setExportPreview(null)}
+        >
+          <div
+            className="animate-ui-pop w-full max-w-lg rounded-xl border border-border bg-card p-5 shadow-float"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <h2 className="text-[14px] font-bold tracking-tight text-foreground">Aperçu avant export</h2>
+            <p className="mt-1 text-[11.5px] text-muted-foreground">
+              Page 1 sur {doc.pages.length} · {Math.round(exportPreview.width)} × {Math.round(exportPreview.height)} px
+            </p>
+            <div className="mt-3 max-h-[46vh] overflow-auto rounded-lg border border-border bg-workspace p-2">
+              <img
+                src={exportPreview.url}
+                alt="Aperçu du support"
+                className="mx-auto max-h-[42vh] w-auto rounded"
+              />
+            </div>
+            <p className="mt-2 text-[10.5px] leading-relaxed text-muted-foreground">
+              Les images et PDF sont statiques : les interactions et animations ne sont pas conservées. Le
+              fichier projet et le lien de présentation les conservent.
+            </p>
+            <div className="mt-4 flex justify-end gap-2">
+              <button
+                type="button"
+                onClick={() => setExportPreview(null)}
+                className="rounded-lg border border-border px-3 py-2 text-xs font-semibold hover:bg-muted"
+              >
+                Annuler
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  const format = exportPreview.format;
+                  setExportPreview(null);
+                  runExport(format);
+                }}
+                className="rounded-lg bg-primary px-3.5 py-2 text-xs font-bold text-primary-foreground"
+              >
+                Exporter
+              </button>
+            </div>
+          </div>
+        </div>
       ) : null}
 
       {shareOpen ? (

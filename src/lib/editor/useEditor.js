@@ -233,6 +233,35 @@ export function useEditor({ initialDoc, onChange }) {
     [page, doc.settings, updatePage],
   );
 
+  // Répartition équidistante : l'écart entre les bords de chaque objet est égal.
+  const distribute = useCallback(
+    (ids, axis) => {
+      const idSet = new Set(ids);
+      const selected = page.elements.filter((el) => idSet.has(el.id));
+      if (selected.length < 3) return;
+      const horizontal = axis === "x";
+      const sorted = [...selected].sort((a, b) => (horizontal ? a.x - b.x : a.y - b.y));
+      const first = sorted[0];
+      const last = sorted[sorted.length - 1];
+      const span = horizontal ? last.x + last.w - first.x : last.y + last.h - first.y;
+      const used = sorted.reduce((sum, el) => sum + (horizontal ? el.w : el.h), 0);
+      const gap = (span - used) / (sorted.length - 1);
+      let cursor = horizontal ? first.x : first.y;
+      const positions = new Map();
+      sorted.forEach((el) => {
+        positions.set(el.id, cursor);
+        cursor += (horizontal ? el.w : el.h) + gap;
+      });
+      updatePage((p) => ({
+        ...p,
+        elements: p.elements.map((el) =>
+          positions.has(el.id) ? { ...el, [axis]: positions.get(el.id) } : el,
+        ),
+      }));
+    },
+    [page, updatePage],
+  );
+
   const groupSelection = useCallback(() => {
     if (selection.length < 2) return;
     const gid = uid();
@@ -508,6 +537,7 @@ export function useEditor({ initialDoc, onChange }) {
     paste,
     reorder,
     align,
+    distribute,
     groupSelection,
     ungroupSelection,
     toggleLock,
