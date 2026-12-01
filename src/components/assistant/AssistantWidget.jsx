@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
-import { useRouterState } from "@tanstack/react-router";
+import { Link, useRouterState } from "@tanstack/react-router";
 import { Settings, X } from "lucide-react";
 import { askAssistant } from "@/lib/assistant-fns";
 import { cn } from "@/lib/utils";
@@ -29,6 +29,7 @@ export default function AssistantWidget() {
   const [input, setInput] = useState("");
   const [pending, setPending] = useState(false);
   const [error, setError] = useState("");
+  const [blocked, setBlocked] = useState(null);
   // Position mémorisée de la bulle (déplaçable à la souris et au toucher).
   const [bubblePos, setBubblePos] = useState(null);
   const dragRef = useRef(null);
@@ -231,6 +232,7 @@ export default function AssistantWidget() {
     setMessages(withQuestion);
     setInput("");
     setError("");
+    setBlocked(null);
     setSettingsOpen(false);
 
     // 1. Réponse enregistrée : correspondance locale, sans IA ni crédit.
@@ -262,6 +264,7 @@ export default function AssistantWidget() {
           content: result?.answer || t("assistant.fallback"),
         },
       ]);
+      setBlocked(result?.blocked || null);
     } catch {
       setError(t("assistant.error"));
     } finally {
@@ -355,6 +358,24 @@ export default function AssistantWidget() {
         <p role="alert" className="shrink-0 px-4 pb-2 text-[11.5px] text-destructive">
           {error}
         </p>
+      ) : null}
+
+      {blocked ? (
+        <div className="shrink-0 px-4 pb-2">
+          <Link
+            to={blocked === "guest" ? "/register" : "/tarifs"}
+            onClick={() => setOpen(false)}
+            className="inline-flex items-center gap-1 rounded-md border border-border px-2 py-1 text-[11px] font-semibold text-foreground hover:bg-accent"
+          >
+            {blocked === "guest"
+              ? lang === "en"
+                ? "Create a free account"
+                : "Créer un compte gratuit"
+              : lang === "en"
+                ? "See the plans"
+                : "Voir les offres"}
+          </Link>
+        </div>
       ) : null}
 
       <AssistantComposer

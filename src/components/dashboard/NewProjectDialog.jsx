@@ -1,7 +1,9 @@
 import { useEffect, useState } from "react";
+import { useServerFn } from "@tanstack/react-start";
 import { X, ArrowRight, Loader2, Check } from "lucide-react";
 import { toast } from "sonner";
 import { base44 } from "@/api/base44Client";
+import { checkProjectQuota } from "@/lib/billing-fns";
 import { TEMPLATES, templateById } from "@/lib/editor/templates";
 import { MAPS, PAGE_PRESETS } from "@/lib/editor/constants";
 import { Segmented } from "@/components/editor/controls";
@@ -25,6 +27,7 @@ const inputClass =
   "h-9 w-full rounded-md border border-border bg-background px-2.5 text-[12px] text-foreground outline-none transition-colors focus:border-primary focus:ring-2 focus:ring-primary/15";
 
 export default function NewProjectDialog({ open, onClose, onCreated, initialTemplate }) {
+  const checkQuota = useServerFn(checkProjectQuota);
   const [category, setCategory] = useState("Tous");
   const [templateId, setTemplateId] = useState("blank");
   const [busy, setBusy] = useState(false);
@@ -86,6 +89,14 @@ export default function NewProjectDialog({ open, onClose, onCreated, initialTemp
   };
 
   const save = async (doc, title, cover, overrides = {}) => {
+    // Quota vérifié côté serveur avant toute création en ligne.
+    const quota = await checkQuota();
+    if (!quota?.allowed) {
+      toast.error("Limite de supports atteinte", {
+        description: `L'offre ${quota?.plan || "Free"} permet ${quota?.limit ?? 0} supports en ligne. Vos supports restent accessibles, exportables et supprimables.`,
+      });
+      return;
+    }
     const created = await base44.entities.Project.create({
       title,
       description: overrides.description || template.description,

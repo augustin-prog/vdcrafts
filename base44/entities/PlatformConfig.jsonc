@@ -1,0 +1,42 @@
+{
+  "type": "object",
+  "name": "PlatformConfig",
+  "properties": {
+    "key": {
+      "type": "string"
+    },
+    "plans": {
+      "type": "object"
+    },
+    "ai": {
+      "type": "object"
+    },
+    "note": {
+      "type": "string"
+    },
+    "updated_by": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "key"
+  ],
+  "rls": {
+    "read": {},
+    "create": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "update": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}

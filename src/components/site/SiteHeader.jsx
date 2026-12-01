@@ -11,7 +11,7 @@ import { cn } from "@/lib/utils";
 
 export default function SiteHeader() {
   const { isAuthenticated, isLoadingAuth, navigateToLogin } = useAuth();
-  const { t } = useLang();
+  const { t, lang } = useLang();
   const [open, setOpen] = useState(false);
 
   const links = [
@@ -19,6 +19,7 @@ export default function SiteHeader() {
     { to: "/outils", label: t("nav.tools") },
     { to: "/modeles", label: t("nav.templates") },
     { to: "/decouvrir", label: t("nav.discover") },
+    { to: "/tarifs", label: lang === "en" ? "Pricing" : "Tarifs" },
     { to: "/aide", label: t("nav.help") },
     { to: "/a-propos", label: t("nav.about") },
   ];

@@ -1,0 +1,112 @@
+{
+  "type": "object",
+  "name": "Subscription",
+  "properties": {
+    "user_id": {
+      "type": "string"
+    },
+    "plan": {
+      "type": "string",
+      "enum": [
+        "free",
+        "plus"
+      ],
+      "enumColors": [
+        "gray",
+        "blue"
+      ],
+      "default": "free"
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "active",
+        "trialing",
+        "past_due",
+        "canceled",
+        "refunded",
+        "incomplete"
+      ],
+      "enumColors": [
+        "green",
+        "blue",
+        "yellow",
+        "gray",
+        "purple",
+        "gray"
+      ],
+      "default": "incomplete"
+    },
+    "provider": {
+      "type": "string"
+    },
+    "sandbox": {
+      "type": "boolean"
+    },
+    "price_cents": {
+      "type": "number"
+    },
+    "currency": {
+      "type": "string"
+    },
+    "current_period_start": {
+      "type": "string"
+    },
+    "current_period_end": {
+      "type": "string"
+    },
+    "cancel_at_period_end": {
+      "type": "boolean"
+    },
+    "started_at": {
+      "type": "string"
+    },
+    "canceled_at": {
+      "type": "string"
+    },
+    "checkout_id": {
+      "type": "string"
+    },
+    "payment_method": {
+      "type": "object"
+    },
+    "last_payment_status": {
+      "type": "string"
+    },
+    "notes": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "user_id"
+  ],
+  "rls": {
+    "read": {
+      "$or": [
+        {
+          "data.user_id": "{{user.id}}"
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      ]
+    },
+    "create": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "update": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}

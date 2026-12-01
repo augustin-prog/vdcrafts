@@ -1,8 +1,10 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { createFileRoute, useNavigate } from "@tanstack/react-router";
-import { Clock, LayoutGrid, List, Plus, Search, Sparkles, Star, Trash2, X } from "lucide-react";
+import { useServerFn } from "@tanstack/react-start";
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { Clock, LayoutGrid, List, Plus, Search, ShieldCheck, Sparkles, Star, Trash2, X } from "lucide-react";
 import { toast } from "sonner";
 import { base44 } from "@/api/base44Client";
+import { checkProjectQuota } from "@/lib/billing-fns";
 import { createShareToken } from "@/lib/shareToken";
 import { daysLeft, readTrashDays } from "@/lib/trash";
 import DashboardHeader from "@/components/dashboard/DashboardHeader";
@@ -10,6 +12,7 @@ import DashboardSidebar from "@/components/dashboard/DashboardSidebar";
 import ProjectCard from "@/components/dashboard/ProjectCard";
 import ProjectDialogs from "@/components/dashboard/ProjectDialogs";
 import NewProjectDialog from "@/components/dashboard/NewProjectDialog";
+import PlanUsageCard from "@/components/dashboard/PlanUsageCard";
 
 export const Route = createFileRoute("/_authed/dashboard")({
   // ?create=1 ouvre la création ; ?template=... présélectionne un modèle.
@@ -40,6 +43,7 @@ function Dashboard() {
   const [newOpen, setNewOpen] = useState(search.create === "1");
   const [retentionDays, setRetentionDays] = useState(30);
   const purging = useRef(false);
+  const checkQuota = useServerFn(checkProjectQuota);
 
   useEffect(() => setRetentionDays(readTrashDays()), []);
 
@@ -123,6 +127,13 @@ function Dashboard() {
 
   const duplicate = async (project) => {
     try {
+      const quota = await checkQuota();
+      if (!quota?.allowed) {
+        toast.error("Limite de supports atteinte", {
+          description: `L'offre ${quota?.plan || "Free"} permet ${quota?.limit ?? 0} supports en ligne. Vos supports restent accessibles, exportables et supprimables.`,
+        });
+        return;
+      }
       const copy = await base44.entities.Project.create({
         title: `${project.title} (copie)`,
         description: project.description,
@@ -310,15 +321,27 @@ function Dashboard() {
                 <LayoutGrid className="h-4 w-4" /> Revenir aux supports
               </button>
             ) : (
-              <button
-                type="button"
-                onClick={() => setNewOpen(true)}
-                className="flex h-9 items-center gap-1.5 rounded-md bg-primary px-3.5 text-[12.5px] font-semibold text-primary-foreground shadow-sm transition-colors hover:bg-primary/90"
-              >
-                <Plus className="h-4 w-4" /> {createLabel}
-              </button>
+              <div className="flex items-center gap-2">
+                {user?.role === "admin" ? (
+                  <Link
+                    to="/admin"
+                    className="flex h-9 items-center gap-1.5 rounded-md border border-border px-3 text-[12.5px] font-semibold text-foreground transition-colors hover:bg-accent"
+                  >
+                    <ShieldCheck className="h-4 w-4" /> Administration
+                  </Link>
+                ) : null}
+                <button
+                  type="button"
+                  onClick={() => setNewOpen(true)}
+                  className="flex h-9 items-center gap-1.5 rounded-md bg-primary px-3.5 text-[12.5px] font-semibold text-primary-foreground shadow-sm transition-colors hover:bg-primary/90"
+                >
+                  <Plus className="h-4 w-4" /> {createLabel}
+                </button>
+              </div>
             )}
           </div>
+
+          {mode === "active" ? <PlanUsageCard /> : null}
 
           {mode === "active" ? (
             <div className="mt-4 grid gap-2.5 sm:grid-cols-3">
