@@ -9,6 +9,10 @@ import TableFigure from "./figures/TableFigure";
 import TimelineFigure from "./figures/TimelineFigure";
 import GraphFigure from "./figures/GraphFigure";
 import QuizFigure from "./figures/QuizFigure";
+import ScienceFigure from "./figures/ScienceFigure";
+import GeometryFigure from "./figures/GeometryFigure";
+import SimulationFigure from "./figures/SimulationFigure";
+import FormulaFigure from "./figures/FormulaFigure";
 import MapShape from "./MapShape";
 
 function TextBody({ el }) {
@@ -67,6 +71,7 @@ export default function ElementRenderer({
   onDoubleClick,
   animationStyle,
   graphApi,
+  geometryApi,
 }) {
   if (!el || el.visible === false) return null;
 
@@ -227,6 +232,22 @@ export default function ElementRenderer({
       break;
     case "quiz":
       body = <QuizFigure el={el} />;
+      hit = <rect width={el.w} height={el.h} fill="transparent" />;
+      break;
+    case "science":
+      body = <ScienceFigure symbol={el.symbol} w={el.w} h={el.h} style={el.style} />;
+      hit = <rect width={el.w} height={el.h} fill="transparent" />;
+      break;
+    case "geometry":
+      body = <GeometryFigure el={el} w={el.w} h={el.h} style={el.style} api={geometryApi} />;
+      hit = <rect width={el.w} height={el.h} fill="transparent" />;
+      break;
+    case "sim":
+      body = <SimulationFigure el={el} w={el.w} h={el.h} style={el.style} />;
+      hit = <rect width={el.w} height={el.h} fill="transparent" />;
+      break;
+    case "formula":
+      body = <FormulaFigure formula={el.formula} w={el.w} h={el.h} style={el.style} />;
       hit = <rect width={el.w} height={el.h} fill="transparent" />;
       break;
     case "button":

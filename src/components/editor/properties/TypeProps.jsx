@@ -20,6 +20,10 @@ import TableProps from "./TableProps";
 import TimelineProps from "./TimelineProps";
 import GraphProps from "./GraphProps";
 import QuizProps from "./QuizProps";
+import ScienceProps from "./ScienceProps";
+import GeometryProps from "./GeometryProps";
+import SimulationProps from "./SimulationProps";
+import FormulaProps from "./FormulaProps";
 
 export default function TypeProps({
   el,
@@ -364,6 +368,22 @@ export default function TypeProps({
         <NumberField label="Taille du texte" value={s.fontSize} min={8} onChange={(v) => onStyle({ fontSize: v })} />
       </PanelSection>
     );
+  }
+
+  if (el.type === "science") {
+    return <ScienceProps el={el} onChange={onChange} onStyle={onStyle} />;
+  }
+
+  if (el.type === "geometry") {
+    return <GeometryProps el={el} onChange={onChange} />;
+  }
+
+  if (el.type === "sim") {
+    return <SimulationProps el={el} onChange={onChange} />;
+  }
+
+  if (el.type === "formula") {
+    return <FormulaProps el={el} onChange={onChange} onStyle={onStyle} />;
   }
 
   return null;

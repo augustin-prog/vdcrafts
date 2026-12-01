@@ -727,6 +727,12 @@ export default function EditorCanvas({
     onChange: (graph) => onUpdateElements([el.id], { graph }),
   });
 
+  // Points libres d'une construction géométrique : déplacement direct sur le support.
+  const geometryApiFor = (el) => ({
+    editable: tool === "select" && selection.includes(el.id) && !el.locked,
+    onChange: (geometry) => onUpdateElements([el.id], { geometry }),
+  });
+
   /* --------------------------------- render -------------------------------- */
 
   // Échelle réelle de la vue (px écran par unité du support) : les poignées et les
@@ -808,6 +814,7 @@ export default function EditorCanvas({
                     onPointerDown={layer.locked ? undefined : handleElementPointerDown}
                     onDoubleClick={handleDoubleClick}
                     graphApi={el.type === "graph" ? graphApiFor(el) : undefined}
+                    geometryApi={el.type === "geometry" ? geometryApiFor(el) : undefined}
                     animationStyle={
                       animation && animation.id === el.id && el.animations?.length
                         ? animationStyleFor(animation.animation, animation.key)
@@ -829,6 +836,7 @@ export default function EditorCanvas({
                 onPointerDown={handleElementPointerDown}
                 onDoubleClick={handleDoubleClick}
                 graphApi={el.type === "graph" ? graphApiFor(el) : undefined}
+                geometryApi={el.type === "geometry" ? geometryApiFor(el) : undefined}
               />
             ))}
 

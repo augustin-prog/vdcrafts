@@ -39,12 +39,17 @@ import {
   Network,
   Brain,
   ListChecks,
+  FlaskConical,
+  Atom,
+  Ruler,
+  Sigma,
 } from "lucide-react";
 import { toast } from "sonner";
 import { base44 } from "@/api/base44Client";
 import { MAPS, POINT_FIGURES, LINE_FIGURES, SURFACE_FIGURES, ICON_SHAPES, SHAPE_TOOLS } from "@/lib/editor/constants";
 import { createElement } from "@/lib/editor/model";
 import { chartFromMatrix, parseMatrix } from "@/lib/editor/dataModel";
+import { SCIENCE_CATEGORIES, searchScienceSymbols } from "@/lib/editor/scienceSymbols";
 import { readFileAsDataUrl, readFileAsText } from "@/lib/editor/exporters";
 import { cn } from "@/lib/utils";
 
@@ -79,6 +84,7 @@ const RAIL = [
   { id: "tools", label: "Outils", icon: MousePointer2 },
   { id: "library", label: "Éléments", icon: Shapes },
   { id: "maps", label: "Cartes", icon: MapIcon },
+  { id: "science", label: "Sciences", icon: FlaskConical },
 ];
 
 const GLYPHS = {
@@ -135,6 +141,8 @@ export default function LeftPanel({ editor, onImportProject, onOpenRightTab, lev
   const fileRef = useRef(null);
   const [importKind, setImportKind] = useState("image");
   const [query, setQuery] = useState("");
+  const [scienceQuery, setScienceQuery] = useState("");
+  const [scienceCat, setScienceCat] = useState("all");
 
   const layerId = page.layers[page.layers.length - 1]?.id;
   const center = (w, h) => ({
@@ -244,6 +252,42 @@ export default function LeftPanel({ editor, onImportProject, onOpenRightTab, lev
     addElement(createElement(type, { layerId, x: pos.x, y: pos.y, w: size.w, h: size.h, ...props }));
   };
 
+  const addScience = (symbol) => {
+    const size = 140;
+    const pos = center(size, size);
+    addElement(
+      createElement("science", {
+        layerId,
+        symbol: symbol.id,
+        name: symbol.label,
+        x: pos.x,
+        y: pos.y,
+        w: size,
+        h: size,
+      }),
+    );
+  };
+
+  const addSimulation = (kind) => {
+    const size = { w: 760, h: 480 };
+    const pos = center(size.w, size.h);
+    addElement(createElement("sim", { layerId, sim: { kind }, x: pos.x, y: pos.y, w: size.w, h: size.h }));
+  };
+
+  const addGeometry = () => {
+    const size = { w: 640, h: 440 };
+    const pos = center(size.w, size.h);
+    addElement(createElement("geometry", { layerId, x: pos.x, y: pos.y, w: size.w, h: size.h }));
+  };
+
+  const addFormula = () => {
+    const size = { w: 340, h: 96 };
+    const pos = center(size.w, size.h);
+    addElement(createElement("formula", { layerId, x: pos.x, y: pos.y, w: size.w, h: size.h }));
+  };
+
+  const scienceResults = searchScienceSymbols(scienceQuery, scienceCat);
+
   const handleFile = async (file) => {
     if (!file) return;
     try {
@@ -344,7 +388,7 @@ export default function LeftPanel({ editor, onImportProject, onOpenRightTab, lev
       <div className="flex min-w-0 flex-1 flex-col">
         <div className="flex h-9 shrink-0 items-center border-b border-border px-3">
           <span className="text-[11px] font-bold uppercase tracking-[0.1em] text-foreground">
-            {tab === "tools" ? "Outils" : tab === "library" ? "Éléments" : "Cartes"}
+            {tab === "tools" ? "Outils" : tab === "library" ? "Éléments" : tab === "science" ? "Sciences" : "Cartes"}
           </span>
         </div>
 
@@ -609,6 +653,112 @@ export default function LeftPanel({ editor, onImportProject, onOpenRightTab, lev
                 <FileText className="h-3.5 w-3.5" />
                 Importer un GeoJSON
               </button>
+            </div>
+          ) : null}
+
+          {tab === "science" ? (
+            <div>
+              <div className="sticky top-0 z-10 -mx-1 bg-card/95 px-1 pb-1 pt-2 backdrop-blur">
+                <div className="flex items-center gap-1.5 rounded-md border border-border px-2">
+                  <Search className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
+                  <input
+                    value={scienceQuery}
+                    onChange={(e) => setScienceQuery(e.target.value)}
+                    placeholder="Rechercher un symbole"
+                    aria-label="Rechercher un symbole scientifique"
+                    className="h-7 min-w-0 flex-1 bg-transparent text-[11.5px] outline-none"
+                  />
+                  {scienceQuery ? (
+                    <button
+                      type="button"
+                      onClick={() => setScienceQuery("")}
+                      aria-label="Effacer la recherche"
+                      className="text-muted-foreground transition-colors hover:text-foreground"
+                    >
+                      <X className="h-3 w-3" />
+                    </button>
+                  ) : null}
+                </div>
+                <div className="mt-1.5 flex flex-wrap gap-1">
+                  {[{ id: "all", label: "Tout" }, ...SCIENCE_CATEGORIES].map((category) => (
+                    <button
+                      key={category.id}
+                      type="button"
+                      onClick={() => setScienceCat(category.id)}
+                      aria-pressed={scienceCat === category.id}
+                      className={cn(
+                        "rounded-full border px-2 py-0.5 text-[9.5px] font-semibold transition-colors",
+                        scienceCat === category.id
+                          ? "border-brand-cyan/40 bg-brand-cyan/12 text-brand-cyan-ink"
+                          : "border-border text-muted-foreground hover:bg-muted",
+                      )}
+                    >
+                      {category.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              <SectionTitle>Symboles</SectionTitle>
+              <div className="grid grid-cols-2 gap-1">
+                {scienceResults.map((symbol) => (
+                  <button
+                    key={symbol.id}
+                    type="button"
+                    onClick={() => addScience(symbol)}
+                    title={symbol.label}
+                    className="rounded-md border border-border bg-card px-1.5 py-1.5 text-left text-[10px] font-medium leading-tight text-foreground/80 transition-colors hover:border-primary/35 hover:bg-accent"
+                  >
+                    {symbol.label}
+                  </button>
+                ))}
+              </div>
+              {!scienceResults.length ? (
+                <p className="px-1 py-2 text-[11px] text-muted-foreground">Aucun symbole ne correspond.</p>
+              ) : null}
+
+              <SectionTitle>Simulations</SectionTitle>
+              <div className="space-y-0.5">
+                {[
+                  { kind: "lens", label: "Lentille mince", icon: Atom },
+                  { kind: "motion", label: "Mouvement rectiligne", icon: ArrowRight },
+                  { kind: "circuit", label: "Circuit électrique", icon: Zap },
+                ].map((sim) => (
+                  <button
+                    key={sim.kind}
+                    type="button"
+                    onClick={() => addSimulation(sim.kind)}
+                    className="flex w-full items-center gap-2 rounded-md px-1.5 py-1.5 text-left text-[11px] font-medium text-foreground/80 transition-colors hover:bg-muted hover:text-foreground"
+                  >
+                    <sim.icon className="h-3.5 w-3.5 shrink-0 text-primary" strokeWidth={1.9} />
+                    {sim.label}
+                  </button>
+                ))}
+              </div>
+
+              <SectionTitle>Géométrie et maths</SectionTitle>
+              <div className="space-y-0.5">
+                <button
+                  type="button"
+                  onClick={addGeometry}
+                  className="flex w-full items-center gap-2 rounded-md px-1.5 py-1.5 text-left text-[11px] font-medium text-foreground/80 transition-colors hover:bg-muted hover:text-foreground"
+                >
+                  <Ruler className="h-3.5 w-3.5 shrink-0 text-primary" strokeWidth={1.9} />
+                  Construction géométrique
+                </button>
+                <button
+                  type="button"
+                  onClick={addFormula}
+                  className="flex w-full items-center gap-2 rounded-md px-1.5 py-1.5 text-left text-[11px] font-medium text-foreground/80 transition-colors hover:bg-muted hover:text-foreground"
+                >
+                  <Sigma className="h-3.5 w-3.5 shrink-0 text-primary" strokeWidth={1.9} />
+                  Formule mathématique
+                </button>
+              </div>
+
+              <p className="mt-2 px-1 text-[9.5px] leading-relaxed text-muted-foreground">
+                Symboles vectoriels originaux, calculs déterministes sans IA. Tout reste modifiable et exportable.
+              </p>
             </div>
           ) : null}
         </div>

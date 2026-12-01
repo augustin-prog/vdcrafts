@@ -1,3 +1,6 @@
+import { GEO_DEFAULTS } from "./geometry";
+import { SIM_DEFAULTS } from "./simulations";
+
 export const uid = () => `e${Math.random().toString(36).slice(2, 10)}`;
 
 export const PAGE_PRESETS = [
@@ -77,6 +80,10 @@ const TYPE_NAMES = {
   icon: "Icône",
   graph: "Organigramme",
   quiz: "QCM",
+  science: "Symbole scientifique",
+  geometry: "Construction géométrique",
+  sim: "Simulation",
+  formula: "Formule",
 };
 
 export function createElement(type, props = {}) {
@@ -354,6 +361,55 @@ export function createElement(type, props = {}) {
         style: { ...base.style, fill: "transparent", stroke: "transparent", strokeWidth: 0 },
       };
     }
+    case "science":
+      return {
+        ...base,
+        name: props.name || "Symbole",
+        w: props.w ?? 140,
+        h: props.h ?? 140,
+        symbol: props.symbol || "lentille-convergente",
+        style: { ...base.style, fill: "#12CBE8", stroke: "#17243C", strokeWidth: 1.5 },
+      };
+    case "geometry":
+      return {
+        ...base,
+        name: props.name || "Construction géométrique",
+        w: props.w ?? 640,
+        h: props.h ?? 440,
+        geometry: {
+          ...GEO_DEFAULTS,
+          ...(props.geometry || {}),
+          points: (props.geometry?.points || GEO_DEFAULTS.points).map((p) => ({ ...p })),
+          objects: (props.geometry?.objects || GEO_DEFAULTS.objects).map((o) => ({ ...o })),
+          curves: (props.geometry?.curves || []).map((c) => ({ ...c })),
+        },
+        style: { ...base.style, fill: "#2475ED", stroke: "#17243C", strokeWidth: 1.5, accent: "#2475ED" },
+      };
+    case "sim":
+      return {
+        ...base,
+        name: props.name || "Simulation",
+        w: props.w ?? 760,
+        h: props.h ?? 480,
+        sim: { ...SIM_DEFAULTS[props.sim?.kind || "lens"], ...(props.sim || {}) },
+        style: { ...base.style, fill: "#ffffff", stroke: "#17243C", strokeWidth: 1.5, accent: "#2475ED" },
+      };
+    case "formula":
+      return {
+        ...base,
+        name: props.name || "Formule",
+        w: props.w ?? 340,
+        h: props.h ?? 96,
+        formula: { expr: "\\frac{a}{b} = c", align: "center", ...(props.formula || {}) },
+        style: {
+          ...base.style,
+          fill: "transparent",
+          stroke: "transparent",
+          strokeWidth: 0,
+          fontSize: 30,
+          textColor: "#17243C",
+        },
+      };
     default:
       return base;
   }
@@ -468,6 +524,19 @@ export function cloneElement(el, offset = 20) {
         }
       : undefined,
     points: el.points ? el.points.map((p) => ({ ...p })) : undefined,
+    geometry: el.geometry
+      ? {
+          ...el.geometry,
+          points: (el.geometry.points || []).map((p) => ({ ...p })),
+          objects: (el.geometry.objects || []).map((o) => ({
+            ...o,
+            points: o.points ? [...o.points] : undefined,
+          })),
+          curves: (el.geometry.curves || []).map((c) => ({ ...c })),
+        }
+      : undefined,
+    sim: el.sim ? { ...el.sim } : undefined,
+    formula: el.formula ? { ...el.formula } : undefined,
     interactions: [],
     animations: el.animations ? el.animations.map((a) => ({ ...a, id: uid() })) : [],
   };
