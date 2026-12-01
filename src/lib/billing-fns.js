@@ -8,6 +8,7 @@ import {
   periodKey,
   projectCount,
   sanitizeAi,
+  sanitizeBilling,
   sanitizePlans,
 } from "@/lib/billing/entitlements.server";
 
@@ -24,6 +25,17 @@ const asList = (page) => (Array.isArray(page) ? page : page?.items || []);
 const forbidden = () => Object.assign(new Error("Forbidden"), { status: 403 });
 
 const conflict = (message) => Object.assign(new Error(message), { status: 409 });
+
+/**
+ * Le parcours de paiement simulé est un interrupteur serveur. Fermé par
+ * l'administrateur, il n'accorde plus aucune offre : ni nouvelle activation,
+ * ni abonnement de test déjà enregistré (voir resolvePlan).
+ */
+const assertSandboxEnabled = (config) => {
+  if (config?.billing?.sandbox_checkout_enabled === false) {
+    throw Object.assign(new Error("Le paiement test est désactivé"), { status: 403 });
+  }
+};
 
 const assertAdmin = (context) => {
   if (context.user?.role !== "admin") throw forbidden();
@@ -80,6 +92,7 @@ export const startSandboxSubscription = createServerFn({ method: "POST" })
   .handler(async ({ context }) => {
     const base44 = context.getBase44();
     const config = await loadConfig(base44);
+    assertSandboxEnabled(config);
     const plan = config.plans.plus;
     const existing = await getSubscription(base44, context.user.id);
     const checkoutId = `sbx_${crypto.randomUUID()}`;
@@ -112,6 +125,8 @@ export const confirmSandboxPayment = createServerFn({ method: "POST" })
   .validator(z.object({ checkout_id: z.string().min(8).max(80) }))
   .handler(async ({ data, context }) => {
     const base44 = context.getBase44();
+    const config = await loadConfig(base44);
+    assertSandboxEnabled(config);
     const subscription = await getSubscription(base44, context.user.id);
     if (!subscription || !subscription.checkout_id || subscription.checkout_id !== data.checkout_id) {
       throw conflict("Paiement de test introuvable");
@@ -274,7 +289,7 @@ export const adminGetOverview = createServerFn({ method: "POST" })
       counters: asList(counters),
       invoices: asList(invoiceTotal),
       events: asList(events),
-      config: { plans: config.plans, ai: config.ai, updated_at: config.updated_at },
+      config: { plans: config.plans, ai: config.ai, billing: config.billing, updated_at: config.updated_at },
       stats: {
         project_total: projectTotal,
         storage: { sampled: sample.length, total_projects: projectTotal, estimated_bytes: estimatedBytes },
@@ -284,25 +299,31 @@ export const adminGetOverview = createServerFn({ method: "POST" })
 
 export const adminUpdateConfig = createServerFn({ method: "POST" })
   .middleware([requireUser])
-  .validator(z.object({ plans: z.any().optional(), ai: z.any().optional() }))
+  .validator(
+    z.object({ plans: z.any().optional(), ai: z.any().optional(), billing: z.any().optional() }),
+  )
   .handler(async ({ data, context }) => {
     assertAdmin(context);
     const base44 = context.getBase44();
-    const plans = sanitizePlans(data.plans);
-    const ai = sanitizeAi(data.ai);
     const existing = await base44.asServiceRole.entities.PlatformConfig.filter(
       { key: "quotas" },
       { limit: 1 },
     ).then(asList);
 
-    const payload = { key: "quotas", plans, ai, updated_by: context.user.id };
+    const plans = sanitizePlans(data.plans);
+    const ai = sanitizeAi(data.ai);
+    // Un appel qui ne parle pas du paiement test ne doit pas le réactiver.
+    const billing =
+      data.billing === undefined ? sanitizeBilling(existing[0]?.billing) : sanitizeBilling(data.billing);
+
+    const payload = { key: "quotas", plans, ai, billing, updated_by: context.user.id };
     if (existing[0]) {
       await base44.asServiceRole.entities.PlatformConfig.update(existing[0].id, payload);
     } else {
       await base44.asServiceRole.entities.PlatformConfig.create(payload);
     }
 
-    return { plans, ai };
+    return { plans, ai, billing };
   });
 
 export const adminSetUserPlan = createServerFn({ method: "POST" })
@@ -325,7 +346,7 @@ export const adminSetUserPlan = createServerFn({ method: "POST" })
       user_id: data.user_id,
       plan: data.plan,
       status: data.status,
-      provider: existing?.provider || "manual",
+      provider: "manual",
       sandbox: true,
       price_cents: data.plan === "plus" ? config.plans.plus.price_cents : 0,
       currency: config.plans.plus.currency,
@@ -371,6 +392,7 @@ export const getPublicPlans = createServerFn({ method: "GET" }).handler(async ({
       enabled: config.ai.enabled,
       global_monthly_budget_credits: config.ai.global_monthly_budget_credits,
     },
+    billing: { sandbox_checkout_enabled: config.billing.sandbox_checkout_enabled },
     updated_at: config.updated_at,
   };
 });

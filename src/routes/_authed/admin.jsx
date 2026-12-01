@@ -63,10 +63,10 @@ function AdminPage() {
     return map;
   }, [data]);
 
-  const saveQuotas = async ({ plans, ai }) => {
+  const saveQuotas = async ({ plans, ai, billing }) => {
     setBusy("config");
     try {
-      await updateConfig({ data: { plans, ai } });
+      await updateConfig({ data: { plans, ai, billing } });
       toast.success(L("Quotas enregistrés", "Quotas saved"));
       await reload();
     } catch (err) {

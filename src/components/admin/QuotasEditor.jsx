@@ -27,10 +27,12 @@ export default function QuotasEditor({ config, onSave, busy, lang = "fr" }) {
   const L = (fr, en) => (lang === "en" ? en : fr);
   const [plans, setPlans] = useState(config.plans);
   const [ai, setAi] = useState(config.ai);
+  const [billing, setBilling] = useState(config.billing || { sandbox_checkout_enabled: true });
 
   useEffect(() => {
     setPlans(config.plans);
     setAi(config.ai);
+    setBilling(config.billing || { sandbox_checkout_enabled: true });
   }, [config]);
 
   const setQuota = (planId, field, value) => {
@@ -186,9 +188,30 @@ export default function QuotasEditor({ config, onSave, busy, lang = "fr" }) {
         ))}
       </div>
 
+      <p className="mt-3 text-[10px] font-bold uppercase tracking-[0.12em] text-muted-foreground">
+        {L("Paiement test", "Test payment")}
+      </p>
+      <label className="mt-1.5 flex items-start gap-2 text-[11px] text-foreground">
+        <input
+          type="checkbox"
+          checked={Boolean(billing.sandbox_checkout_enabled)}
+          onChange={(event) => setBilling({ ...billing, sandbox_checkout_enabled: event.target.checked })}
+          className="mt-0.5 h-3.5 w-3.5 accent-[hsl(var(--primary))]"
+        />
+        <span>
+          {L("Autoriser l'activation simulée de l'offre Plus", "Allow simulated Plus activation")}
+          <span className="mt-0.5 block text-[10px] leading-relaxed text-muted-foreground">
+            {L(
+              "À décocher avant toute commercialisation : plus aucune offre Plus n'est alors accordée sans vérification du prestataire, y compris pour les abonnements de test existants.",
+              "Uncheck before any commercial launch: no Plus plan is then granted without provider verification, including existing test subscriptions.",
+            )}
+          </span>
+        </span>
+      </label>
+
       <button
         type="button"
-        onClick={() => onSave({ plans, ai })}
+        onClick={() => onSave({ plans, ai, billing })}
         disabled={busy}
         className={cn(
           "mt-3 inline-flex h-8 items-center gap-1.5 rounded-md bg-primary px-3 text-[11.5px] font-semibold text-primary-foreground disabled:opacity-60",

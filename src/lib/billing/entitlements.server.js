@@ -1,4 +1,4 @@
-import { DEFAULT_AI, DEFAULT_PLANS, PLAN_IDS, effectiveLimit } from "./plans";
+import { DEFAULT_AI, DEFAULT_BILLING, DEFAULT_PLANS, PLAN_IDS, effectiveLimit } from "./plans";
 
 /**
  * Cœur des droits et des quotas, exécuté uniquement côté serveur.
@@ -68,6 +68,13 @@ export function sanitizeAi(raw) {
   };
 }
 
+export function sanitizeBilling(raw) {
+  const source = raw && typeof raw === "object" ? raw : {};
+  return {
+    sandbox_checkout_enabled: bool(source.sandbox_checkout_enabled, DEFAULT_BILLING.sandbox_checkout_enabled),
+  };
+}
+
 const asList = (page) => (Array.isArray(page) ? page : page?.items || []);
 
 export async function loadConfig(base44) {
@@ -77,6 +84,7 @@ export async function loadConfig(base44) {
     record,
     plans: sanitizePlans(record?.plans),
     ai: sanitizeAi(record?.ai),
+    billing: sanitizeBilling(record?.billing),
     updated_at: record?.updated_date || null,
   };
 }
@@ -89,11 +97,14 @@ export const minuteKey = (date = new Date()) => date.toISOString().slice(0, 16);
  * Une période échue (résiliation programmée ou renouvellement non confirmé)
  * ramène aussi à Free : les quotas Plus ne restent pas ouverts indéfiniment.
  */
-export function resolvePlan(subscription, now = Date.now()) {
+export function resolvePlan(subscription, { sandboxEnabled = true, now = Date.now() } = {}) {
   if (!subscription) return "free";
   const status = String(subscription.status || "");
   if (status !== "active" && status !== "trialing") return "free";
   if (subscription.plan !== "plus") return "free";
+  // Un abonnement de test n'accorde l'offre que tant que le paiement simulé est
+  // ouvert. Un droit posé par un administrateur reste valable.
+  if (subscription.sandbox === true && !sandboxEnabled && subscription.provider !== "manual") return "free";
   const end = subscription.current_period_end ? new Date(subscription.current_period_end).getTime() : null;
   if (Number.isFinite(end) && end < now) return "free";
   return "plus";
@@ -154,7 +165,7 @@ function publicSubscription(subscription) {
 export async function buildEntitlements(base44, userId) {
   const config = await loadConfig(base44);
   const subscription = await getSubscription(base44, userId);
-  const planId = resolvePlan(subscription);
+  const planId = resolvePlan(subscription, { sandboxEnabled: config.billing.sandbox_checkout_enabled });
   const plan = config.plans[planId];
   const period = periodKey();
 
@@ -217,7 +228,7 @@ export async function aiDecision(base44, { userId, config }) {
   if (!config.ai.enabled) return { allowed: false, reason: "disabled" };
 
   const subscription = await getSubscription(base44, userId);
-  const planId = resolvePlan(subscription);
+  const planId = resolvePlan(subscription, { sandboxEnabled: config.billing.sandbox_checkout_enabled });
   const plan = config.plans[planId];
   const limit = Number(plan.quotas.ai_generations_per_month || 0);
   const period = periodKey();

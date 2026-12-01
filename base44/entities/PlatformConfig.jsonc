@@ -11,6 +11,9 @@
     "ai": {
       "type": "object"
     },
+    "billing": {
+      "type": "object"
+    },
     "note": {
       "type": "string"
     },

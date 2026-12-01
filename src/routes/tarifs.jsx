@@ -36,6 +36,9 @@ function PricingPage() {
 
   const L = (fr, en) => (lang === "en" ? en : fr);
   const plans = data?.plans || DEFAULT_PLANS;
+  // Le paiement simulé peut être coupé par l'administrateur : l'offre Plus n'est
+  // alors plus activable et n'accorde plus aucun droit.
+  const sandboxOpen = data?.billing?.sandbox_checkout_enabled !== false;
   const plusPrice = formatPrice(plans.plus.price_cents, plans.plus.currency, lang);
   const n = (value) => (isUnlimited(value) ? L("sans quota", "no cap") : String(value));
 
@@ -197,8 +200,15 @@ function PricingPage() {
             "Paiement simulé en mode test. Aucun débit, aucune carte réelle. L'abonnement se résilie à tout moment.",
             "Simulated payment in test mode. No charge, no real card. Cancel anytime.",
           )}
-          cta={isAuthenticated ? L("Tester l'abonnement", "Test the subscription") : L("Se connecter pour tester", "Sign in to test")}
+          cta={
+            !sandboxOpen
+              ? L("Bientôt disponible", "Coming soon")
+              : isAuthenticated
+                ? L("Tester l'abonnement", "Test the subscription")
+                : L("Se connecter pour tester", "Sign in to test")
+          }
           onChoose={() => {
+            if (!sandboxOpen) return;
             if (!isAuthenticated) {
               navigateToLogin();
               return;

@@ -2,8 +2,8 @@ import { useEffect, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { X, ArrowRight, Loader2, Check } from "lucide-react";
 import { toast } from "sonner";
-import { base44 } from "@/api/base44Client";
 import { checkProjectQuota } from "@/lib/billing-fns";
+import { createProject } from "@/lib/project-fns";
 import { TEMPLATES, templateById } from "@/lib/editor/templates";
 import { MAPS, PAGE_PRESETS } from "@/lib/editor/constants";
 import { Segmented } from "@/components/editor/controls";
@@ -28,6 +28,7 @@ const inputClass =
 
 export default function NewProjectDialog({ open, onClose, onCreated, initialTemplate }) {
   const checkQuota = useServerFn(checkProjectQuota);
+  const createProjectFn = useServerFn(createProject);
   const [category, setCategory] = useState("Tous");
   const [templateId, setTemplateId] = useState("blank");
   const [busy, setBusy] = useState(false);
@@ -89,7 +90,7 @@ export default function NewProjectDialog({ open, onClose, onCreated, initialTemp
   };
 
   const save = async (doc, title, cover, overrides = {}) => {
-    // Quota vérifié côté serveur avant toute création en ligne.
+    // Message immédiat pour l'utilisateur ; le serveur revalide et décide.
     const quota = await checkQuota();
     if (!quota?.allowed) {
       toast.error("Limite de supports atteinte", {
@@ -97,18 +98,19 @@ export default function NewProjectDialog({ open, onClose, onCreated, initialTemp
       });
       return;
     }
-    const created = await base44.entities.Project.create({
-      title,
-      description: overrides.description || template.description,
-      subject: form.subject.trim() || overrides.subject || template.subject,
-      level: form.level.trim(),
-      chapter: form.chapter.trim(),
-      folder: form.folder.trim(),
-      content: doc,
-      page_count: doc.pages.length,
-      cover_color: cover,
-      share_mode: "none",
-      allow_copy: true,
+    const created = await createProjectFn({
+      data: {
+        title,
+        description: overrides.description || template.description,
+        subject: form.subject.trim() || overrides.subject || template.subject,
+        level: form.level.trim(),
+        chapter: form.chapter.trim(),
+        folder: form.folder.trim(),
+        content: doc,
+        page_count: doc.pages.length,
+        cover_color: cover,
+        allow_copy: true,
+      },
     });
     toast.success("Support créé");
     onCreated(created);

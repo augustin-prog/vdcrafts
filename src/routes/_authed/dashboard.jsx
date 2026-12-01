@@ -5,6 +5,7 @@ import { Clock, LayoutGrid, List, Plus, Search, ShieldCheck, Sparkles, Star, Tra
 import { toast } from "sonner";
 import { base44 } from "@/api/base44Client";
 import { checkProjectQuota } from "@/lib/billing-fns";
+import { createProject } from "@/lib/project-fns";
 import { createShareToken } from "@/lib/shareToken";
 import { daysLeft, readTrashDays } from "@/lib/trash";
 import DashboardHeader from "@/components/dashboard/DashboardHeader";
@@ -44,6 +45,7 @@ function Dashboard() {
   const [retentionDays, setRetentionDays] = useState(30);
   const purging = useRef(false);
   const checkQuota = useServerFn(checkProjectQuota);
+  const createProjectFn = useServerFn(createProject);
 
   useEffect(() => setRetentionDays(readTrashDays()), []);
 
@@ -134,24 +136,25 @@ function Dashboard() {
         });
         return;
       }
-      const copy = await base44.entities.Project.create({
-        title: `${project.title} (copie)`,
-        description: project.description,
-        subject: project.subject,
-        level: project.level,
-        chapter: project.chapter,
-        folder: project.folder,
-        tags: project.tags || [],
-        content: JSON.parse(JSON.stringify(project.content || {})),
-        page_count: project.content?.pages?.length || project.page_count || 1,
-        cover_color: project.cover_color,
-        share_mode: "none",
-        allow_copy: true,
+      const copy = await createProjectFn({
+        data: {
+          title: `${project.title} (copie)`,
+          description: project.description,
+          subject: project.subject,
+          level: project.level,
+          chapter: project.chapter,
+          folder: project.folder,
+          tags: project.tags || [],
+          content: JSON.parse(JSON.stringify(project.content || {})),
+          page_count: project.content?.pages?.length || project.page_count || 1,
+          cover_color: project.cover_color,
+          allow_copy: true,
+        },
       });
       toast.success("Support dupliqué");
       navigate({ to: "/editor/$projectId", params: { projectId: copy.id } });
-    } catch {
-      toast.error("La duplication a échoué");
+    } catch (err) {
+      toast.error(err?.message || "La duplication a échoué");
     }
   };
 

@@ -1,10 +1,11 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { useServerFn } from "@tanstack/react-start";
 import { ChevronLeft, ChevronRight, Copy, Loader2, Presentation as PresentationIcon, ArrowLeft } from "lucide-react";
 import { toast } from "sonner";
-import { base44 } from "@/api/base44Client";
 import { useAuth } from "@/lib/AuthContext";
 import { getSharedProject } from "@/lib/server-fns";
+import { createProject } from "@/lib/project-fns";
 import Presentation from "@/components/editor/Presentation";
 import ElementRenderer from "@/components/editor/ElementRenderer";
 
@@ -67,6 +68,7 @@ function SharedPage() {
   const { token } = Route.useParams();
   const navigate = useNavigate();
   const { isAuthenticated, navigateToLogin } = useAuth();
+  const createProjectFn = useServerFn(createProject);
   const [shared, setShared] = useState(null);
   const [loading, setLoading] = useState(true);
   const [missing, setMissing] = useState(false);
@@ -104,22 +106,23 @@ function SharedPage() {
     if (!shared?.allow_copy || !doc) return;
     setCopying(true);
     try {
-      const created = await base44.entities.Project.create({
-        title: `${shared.title} (copie)`,
-        content: JSON.parse(JSON.stringify(doc)),
-        page_count: doc.pages?.length || 1,
-        cover_color: shared.cover_color,
-        share_mode: "none",
-        allow_copy: true,
+      const created = await createProjectFn({
+        data: {
+          title: `${shared.title} (copie)`,
+          content: JSON.parse(JSON.stringify(doc)),
+          page_count: doc.pages?.length || 1,
+          cover_color: shared.cover_color,
+          allow_copy: true,
+        },
       });
       toast.success("Support dupliqué dans votre espace");
       navigate({ to: "/editor/$projectId", params: { projectId: created.id } });
-    } catch {
-      toast.error("La duplication a échoué");
+    } catch (err) {
+      toast.error(err?.message || "La duplication a échoué");
     } finally {
       setCopying(false);
     }
-  }, [isAuthenticated, navigateToLogin, shared, doc, navigate]);
+  }, [isAuthenticated, navigateToLogin, shared, doc, navigate, createProjectFn]);
 
   if (loading) {
     return (

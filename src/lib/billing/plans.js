@@ -24,6 +24,15 @@ export const DEFAULT_AI = {
   count_recorded_answers: false,
 };
 
+/**
+ * Interrupteur serveur du paiement simulé. Tant que l'offre Plus n'est pas
+ * commercialisée, l'activation reste possible mais passe par ce drapeau :
+ * fermé, plus aucune offre n'est accordée sans vérification du prestataire.
+ */
+export const DEFAULT_BILLING = {
+  sandbox_checkout_enabled: true,
+};
+
 export const DEFAULT_PLANS = {
   guest: {
     id: "guest",
