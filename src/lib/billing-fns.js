@@ -329,8 +329,8 @@ export const adminSetUserPlan = createServerFn({ method: "POST" })
       sandbox: true,
       price_cents: data.plan === "plus" ? config.plans.plus.price_cents : 0,
       currency: config.plans.plus.currency,
-      current_period_start: existing?.current_period_start || now.toISOString(),
-      current_period_end: existing?.current_period_end || addMonths(now, 1).toISOString(),
+      current_period_start: now.toISOString(),
+      current_period_end: addMonths(now, 1).toISOString(),
       cancel_at_period_end: false,
       notes: "Modifié par un administrateur",
     };

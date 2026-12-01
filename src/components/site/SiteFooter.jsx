@@ -4,13 +4,14 @@ import LanguageSwitcher from "./LanguageSwitcher";
 import { useLang } from "@/lib/i18n/LanguageContext";
 
 export default function SiteFooter() {
-  const { t } = useLang();
+  const { t, lang } = useLang();
 
   const product = [
     { to: "/fonctionnalites", label: t("nav.features") },
     { to: "/outils", label: t("nav.tools") },
     { to: "/modeles", label: t("nav.templates") },
     { to: "/decouvrir", label: t("nav.discover") },
+    { to: "/tarifs", label: lang === "en" ? "Pricing" : "Tarifs" },
   ];
   const resources = [
     { to: "/aide", label: t("nav.help") },

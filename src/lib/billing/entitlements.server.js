@@ -84,12 +84,19 @@ export async function loadConfig(base44) {
 export const periodKey = (date = new Date()) => date.toISOString().slice(0, 7);
 export const minuteKey = (date = new Date()) => date.toISOString().slice(0, 16);
 
-/** Une offre sans abonnement en cours retombe sur Free : l'accès n'est jamais coupé. */
-export function resolvePlan(subscription) {
+/**
+ * Une offre sans abonnement en cours retombe sur Free : l'accès n'est jamais coupé.
+ * Une période échue (résiliation programmée ou renouvellement non confirmé)
+ * ramène aussi à Free : les quotas Plus ne restent pas ouverts indéfiniment.
+ */
+export function resolvePlan(subscription, now = Date.now()) {
   if (!subscription) return "free";
   const status = String(subscription.status || "");
-  if ((status === "active" || status === "trialing") && subscription.plan === "plus") return "plus";
-  return "free";
+  if (status !== "active" && status !== "trialing") return "free";
+  if (subscription.plan !== "plus") return "free";
+  const end = subscription.current_period_end ? new Date(subscription.current_period_end).getTime() : null;
+  if (Number.isFinite(end) && end < now) return "free";
+  return "plus";
 }
 
 export async function getSubscription(base44, userId) {
