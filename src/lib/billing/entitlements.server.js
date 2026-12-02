@@ -97,7 +97,7 @@ export const minuteKey = (date = new Date()) => date.toISOString().slice(0, 16);
  * Une période échue (résiliation programmée ou renouvellement non confirmé)
  * ramène aussi à Free : les quotas Plus ne restent pas ouverts indéfiniment.
  */
-export function resolvePlan(subscription, { sandboxEnabled = true, now = Date.now() } = {}) {
+export function resolvePlan(subscription, { sandboxEnabled = false, now = Date.now() } = {}) {
   if (!subscription) return "free";
   const status = String(subscription.status || "");
   if (status !== "active" && status !== "trialing") return "free";

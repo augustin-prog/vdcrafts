@@ -27,12 +27,12 @@ export default function QuotasEditor({ config, onSave, busy, lang = "fr" }) {
   const L = (fr, en) => (lang === "en" ? en : fr);
   const [plans, setPlans] = useState(config.plans);
   const [ai, setAi] = useState(config.ai);
-  const [billing, setBilling] = useState(config.billing || { sandbox_checkout_enabled: true });
+  const [billing, setBilling] = useState(config.billing || { sandbox_checkout_enabled: false });
 
   useEffect(() => {
     setPlans(config.plans);
     setAi(config.ai);
-    setBilling(config.billing || { sandbox_checkout_enabled: true });
+    setBilling(config.billing || { sandbox_checkout_enabled: false });
   }, [config]);
 
   const setQuota = (planId, field, value) => {

@@ -25,12 +25,15 @@ export const DEFAULT_AI = {
 };
 
 /**
- * Interrupteur serveur du paiement simulé. Tant que l'offre Plus n'est pas
- * commercialisée, l'activation reste possible mais passe par ce drapeau :
- * fermé, plus aucune offre n'est accordée sans vérification du prestataire.
+ * Interrupteur serveur du paiement simulé.
+ *
+ * Fermé par défaut : sans vérification d'un prestataire de paiement, aucun
+ * utilisateur ne peut s'accorder l'offre Plus. Un administrateur peut ouvrir
+ * explicitement le mode test depuis son tableau de bord, et le refermer à tout
+ * moment (l'offre retombe alors sur Free, sans rien supprimer).
  */
 export const DEFAULT_BILLING = {
-  sandbox_checkout_enabled: true,
+  sandbox_checkout_enabled: false,
 };
 
 export const DEFAULT_PLANS = {

@@ -27,12 +27,14 @@ const forbidden = () => Object.assign(new Error("Forbidden"), { status: 403 });
 const conflict = (message) => Object.assign(new Error(message), { status: 409 });
 
 /**
- * Le parcours de paiement simulé est un interrupteur serveur. Fermé par
- * l'administrateur, il n'accorde plus aucune offre : ni nouvelle activation,
- * ni abonnement de test déjà enregistré (voir resolvePlan).
+ * Le parcours de paiement simulé est un interrupteur serveur, fermé par défaut.
+ * Seule une valeur explicitement vraie, posée par un administrateur, ouvre
+ * l'activation : sans cela, aucun droit Plus n'est accordé sans prestataire.
+ * Fermé, l'interrupteur retire aussi les abonnements de test déjà enregistrés
+ * (voir resolvePlan).
  */
 const assertSandboxEnabled = (config) => {
-  if (config?.billing?.sandbox_checkout_enabled === false) {
+  if (config?.billing?.sandbox_checkout_enabled !== true) {
     throw Object.assign(new Error("Le paiement test est désactivé"), { status: 403 });
   }
 };
@@ -95,6 +97,16 @@ export const startSandboxSubscription = createServerFn({ method: "POST" })
     assertSandboxEnabled(config);
     const plan = config.plans.plus;
     const existing = await getSubscription(base44, context.user.id);
+
+    // Une seule période de test à la fois : on ne peut pas empiler les échéances
+    // ni multiplier les factures en relançant le parcours tant que l'offre est active.
+    const periodEnd = existing?.current_period_end ? new Date(existing.current_period_end).getTime() : null;
+    const alreadyPlus =
+      existing?.plan === "plus" &&
+      (existing.status === "active" || existing.status === "trialing") &&
+      (!Number.isFinite(periodEnd) || periodEnd > Date.now());
+    if (alreadyPlus) throw conflict("Un abonnement Plus est déjà actif");
+
     const checkoutId = `sbx_${crypto.randomUUID()}`;
 
     const payload = {
@@ -128,7 +140,16 @@ export const confirmSandboxPayment = createServerFn({ method: "POST" })
     const config = await loadConfig(base44);
     assertSandboxEnabled(config);
     const subscription = await getSubscription(base44, context.user.id);
-    if (!subscription || !subscription.checkout_id || subscription.checkout_id !== data.checkout_id) {
+    // Seul un parcours ouvert par startSandboxSubscription, encore en attente et
+    // non consommé, peut être confirmé : l'identifiant ne sert qu'une fois.
+    const validCheckout =
+      subscription &&
+      subscription.sandbox === true &&
+      subscription.status === "incomplete" &&
+      subscription.last_payment_status === "pending" &&
+      Boolean(subscription.checkout_id) &&
+      subscription.checkout_id === data.checkout_id;
+    if (!validCheckout) {
       throw conflict("Paiement de test introuvable");
     }
 
@@ -139,6 +160,8 @@ export const confirmSandboxPayment = createServerFn({ method: "POST" })
 
     await base44.asServiceRole.entities.Subscription.update(subscription.id, {
       status: "active",
+      // Le jeton de paiement est consommé : une seconde confirmation échoue.
+      checkout_id: "",
       current_period_start: now.toISOString(),
       current_period_end: end.toISOString(),
       started_at: subscription.started_at || now.toISOString(),
