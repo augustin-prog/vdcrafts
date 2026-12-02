@@ -4,7 +4,7 @@ import { X, ArrowRight, Loader2, Check } from "lucide-react";
 import { toast } from "sonner";
 import { checkProjectQuota } from "@/lib/billing-fns";
 import { createProject } from "@/lib/project-fns";
-import { TEMPLATES, templateById } from "@/lib/editor/templates";
+import { EXAMPLE_TEMPLATE_IDS, TEMPLATES, blankDocFor, templateById } from "@/lib/editor/templates";
 import { MAPS, PAGE_PRESETS } from "@/lib/editor/constants";
 import { Segmented } from "@/components/editor/controls";
 import { buildHistoricalDoc, buildImportedMapDoc } from "@/lib/editor/historicalDoc";
@@ -34,6 +34,7 @@ export default function NewProjectDialog({ open, onClose, onCreated, initialTemp
   const [busy, setBusy] = useState(false);
   const [hist, setHist] = useState({ year: "", periodId: "", zoneId: "world", name: "" });
   const [histPick, setHistPick] = useState(null);
+  const [withExample, setWithExample] = useState(false);
   const [form, setForm] = useState({
     title: "",
     subject: "",
@@ -137,7 +138,12 @@ export default function NewProjectDialog({ open, onClose, onCreated, initialTemp
         });
         title = histTitle;
       } else {
-        doc = template.build(templateId === "interactive" ? { mapId: form.mapId } : undefined);
+        // Aucun élément n'est préinstallé : le support naît vierge, sauf carte
+        // explicitement choisie. L'exemple reste une option cochée à la main.
+        doc =
+          withExample && EXAMPLE_TEMPLATE_IDS.includes(templateId)
+            ? template.build()
+            : blankDocFor(templateId, { mapId: form.mapId, width, height });
         title = form.title.trim() || template.title;
       }
       doc.settings = {
@@ -189,7 +195,7 @@ export default function NewProjectDialog({ open, onClose, onCreated, initialTemp
           <div>
             <h2 className="text-[14px] font-bold tracking-tight text-foreground">Créer un support</h2>
             <p className="text-[11.5px] text-muted-foreground">
-              Partez d'une page blanche ou d'un modèle entièrement modifiable.
+              Le support s'ouvre vierge : vous ajoutez ensuite les éléments de votre choix.
             </p>
           </div>
           <button
@@ -229,6 +235,7 @@ export default function NewProjectDialog({ open, onClose, onCreated, initialTemp
                     type="button"
                     onClick={() => {
                       setTemplateId(t.id);
+                      setWithExample(false);
                       if (t.id !== "history") setHistPick(null);
                     }}
                     className={`group relative overflow-hidden rounded-lg border p-2.5 text-left transition-all ${
@@ -388,13 +395,25 @@ export default function NewProjectDialog({ open, onClose, onCreated, initialTemp
                       onChange={(e) => setForm({ ...form, mapId: e.target.value })}
                       className={inputClass}
                     >
-                      {MAPS.map((m) => (
-                        <option key={m.id} value={m.id}>
-                          {m.label}
-                        </option>
-                      ))}
                     </select>
                   </div>
+                ) : null}
+
+                {EXAMPLE_TEMPLATE_IDS.includes(templateId) ? (
+                  <label className="mt-2.5 flex cursor-pointer items-start gap-2 rounded-md border border-dashed border-border p-2 transition-colors hover:bg-muted/50">
+                    <input
+                      type="checkbox"
+                      checked={withExample}
+                      onChange={(e) => setWithExample(e.target.checked)}
+                      className="mt-0.5 h-3.5 w-3.5 accent-[hsl(var(--primary))]"
+                    />
+                    <span>
+                      <span className="block text-[11px] font-semibold text-foreground">Charger un exemple (facultatif)</span>
+                      <span className="block text-[10px] leading-snug text-muted-foreground">
+                        Sans cette option, le support s'ouvre entièrement vide.
+                      </span>
+                    </span>
+                  </label>
                 ) : null}
               </div>
             </div>

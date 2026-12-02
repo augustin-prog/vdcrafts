@@ -14,7 +14,7 @@ import ResizeHandle from "./ResizeHandle";
 import EditorCanvas from "./EditorCanvas";
 import Presentation from "./Presentation";
 
-export default function EditorApp({ project, localMode = false, onSave, onBack, onSignup }) {
+export default function EditorApp({ project, localMode = false, onSave, onBack, onSignup, insertCategory = null }) {
   const [title, setTitle] = useState(project?.title || "Sans titre");
   const [saveState, setSaveState] = useState(localMode ? "local" : "saved");
   const [presenting, setPresenting] = useState(false);
@@ -381,6 +381,8 @@ export default function EditorApp({ project, localMode = false, onSave, onBack, 
               <LeftPanel
                 editor={editor}
                 level={level}
+                initialTab={insertCategory ? "insert" : "tools"}
+                initialCategory={insertCategory || "all"}
                 onClose={() => setLeftOpen(false)}
                 onOpenRightTab={(nextTab) => {
                   setRightTab(nextTab);

@@ -1,5 +1,6 @@
 import { createDoc, createElement, createLayer, uid } from "./model";
 import { addChild, layoutGraph } from "./graphModel";
+import { MAPS } from "./constants";
 
 function buildDoc({ width = 1280, height = 720, layers, elements }) {
   const doc = createDoc({ width, height });
@@ -213,7 +214,7 @@ export const TEMPLATES = [
   {
     id: "science",
     title: "Schéma scientifique",
-    description: "Cycle de l'eau : formes, flèches et étiquettes.",
+    description: "Page vide : symboles, schémas et simulations à insérer librement.",
     category: "Schémas",
     subject: "SVT",
     cover: "#0e9f8a",
@@ -247,7 +248,7 @@ export const TEMPLATES = [
   {
     id: "mindmap",
     title: "Carte mentale",
-    description: "Une idée centrale et ses branches.",
+    description: "Page vide : ajoutez l'idée centrale et vos branches.",
     category: "Schémas",
     subject: "",
     cover: "#6b4fa0",
@@ -281,7 +282,7 @@ export const TEMPLATES = [
   {
     id: "timeline",
     title: "Frise chronologique",
-    description: "Repères datés, modifiables et réutilisables.",
+    description: "Frise vide : saisissez vos propres dates et événements.",
     category: "Schémas",
     subject: "Histoire",
     cover: "#e8863c",
@@ -313,7 +314,7 @@ export const TEMPLATES = [
   {
     id: "chart",
     title: "Graphique",
-    description: "Barres, courbes, secteurs ou nuage de points.",
+    description: "Graphique vide : type, catégories et séries au choix.",
     category: "Schémas",
     subject: "",
     cover: "#2f8f4e",
@@ -348,7 +349,7 @@ export const TEMPLATES = [
   {
     id: "geometry",
     title: "Figure géométrique",
-    description: "Formes, mesures et annotations.",
+    description: "Construction vide : figures, points et mesures à définir.",
     category: "Schémas",
     subject: "Mathématiques",
     cover: "#5b8def",
@@ -405,7 +406,7 @@ export const TEMPLATES = [
   {
     id: "orgchart",
     title: "Organigramme",
-    description: "Blocs reliés : ajoutez des sous-blocs, déplacez-les, réorganisez d'un clic.",
+    description: "Organigramme vide : ajoutez vos blocs et leurs relations.",
     category: "Schémas",
     subject: "",
     cover: "#12CBE8",
@@ -438,7 +439,7 @@ export const TEMPLATES = [
   {
     id: "data",
     title: "Tableau et graphique",
-    description: "Un tableau de données et son graphique lié, mis à jour ensemble.",
+    description: "Tableau vide : saisissez vos données, le graphique suit.",
     category: "Schémas",
     subject: "",
     cover: "#28C98B",
@@ -495,4 +496,49 @@ export const TEMPLATES = [
 
 export function templateById(id) {
   return TEMPLATES.find((t) => t.id === id) || TEMPLATES[0];
+}
+
+/** Types dont la création n'ajoute que le fond cartographique explicitement choisi. */
+const BASE_MAP_TEMPLATE_IDS = { world: "world", france: "france-dept", europe: "europe" };
+
+/** Modèles qui proposent un exemple prérempli, uniquement sur demande. */
+export const EXAMPLE_TEMPLATE_IDS = ["science", "mindmap", "timeline", "chart", "geometry", "orgchart", "data"];
+
+/**
+ * Nouveau support réellement vierge : aucun élément préinstallé.
+ * Seul un fond cartographique explicitement choisi (type de carte ou carte à
+ * animer) ajoute ce fond et son titre modifiable.
+ */
+export function blankDocFor(templateId, options = {}) {
+  const width = options.width || 1280;
+  const height = options.height || 720;
+  const doc = createDoc({ width, height });
+  const mapId = templateId === "interactive" ? options.mapId || null : BASE_MAP_TEMPLATE_IDS[templateId];
+  if (!mapId) return doc;
+
+  const label = (MAPS.find((map) => map.id === mapId) || {}).label || "Fond de carte";
+  const page = doc.pages[0];
+  const layer = page.layers[0];
+  page.elements = [
+    createElement("text", {
+      layerId: layer.id,
+      name: "Titre",
+      x: 56,
+      y: 26,
+      w: Math.max(240, width - 112),
+      h: 52,
+      text: label,
+      style: { fontSize: 34, fontWeight: "800" },
+    }),
+    createElement("map", {
+      layerId: layer.id,
+      name: `Fond de carte — ${label}`,
+      mapId,
+      x: 56,
+      y: 92,
+      w: Math.max(240, width - 112),
+      h: Math.max(160, height - 138),
+    }),
+  ];
+  return doc;
 }
