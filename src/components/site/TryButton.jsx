@@ -7,7 +7,7 @@ import { useLang } from "@/lib/i18n/LanguageContext";
 import { cn } from "@/lib/utils";
 
 /**
- * Bouton principal « Essayer VDCraft ».
+ * Bouton principal « Essayer VDCrafts ».
  * Connecté : ouvre directement la création. Sinon : propose le mode invité
  * ou la création d'un compte gratuit.
  */

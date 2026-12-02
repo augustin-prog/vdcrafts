@@ -14,7 +14,7 @@ import { DEFAULT_TRASH_DAYS, readTrashDays, writeTrashDays } from "@/lib/trash";
 import { MESSAGES_KEY, MEMORY_KEY, PREFS_KEY } from "@/lib/assistant/preferences";
 
 export const Route = createFileRoute("/_authed/settings")({
-  head: () => ({ meta: [{ title: "Paramètres — VDCraft" }] }),
+  head: () => ({ meta: [{ title: "Paramètres — VDCrafts" }] }),
   component: SettingsPage,
 });
 

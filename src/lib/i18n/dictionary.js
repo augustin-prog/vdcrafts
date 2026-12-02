@@ -18,7 +18,7 @@ const fr = {
   "nav.space": "Mon espace",
   "nav.login": "Connexion",
   "nav.register": "Créer un compte",
-  "nav.try": "Essayer VDCraft",
+  "nav.try": "Essayer VDCrafts",
   "nav.menu": "Menu",
   "nav.language": "Langue",
   "nav.close": "Fermer",
@@ -52,7 +52,7 @@ const fr = {
   "common.open": "Ouvrir",
   "common.start": "Commencer",
 
-  "try.title": "Essayer VDCraft",
+  "try.title": "Essayer VDCrafts",
   "try.text": "Choisissez la manière de commencer. Aucune carte bancaire n'est demandée.",
   "try.guest": "Mode invité",
   "try.guestHint": "L'éditeur s'ouvre tout de suite, sans compte.",
@@ -64,10 +64,10 @@ const fr = {
   "home.title": "Créez, animez et donnez vie à vos idées.",
   "home.devise": "Where ideas come to life.",
   "home.text":
-    "VDCraft réunit un éditeur vectoriel, des fonds de cartes réels, des graphiques, des schémas et un mode présentation. Pas de code, pas de logiciel à installer : une idée suffit.",
+    "VDCrafts réunit un éditeur vectoriel, des fonds de cartes réels, des graphiques, des schémas et un mode présentation. Pas de code, pas de logiciel à installer : une idée suffit.",
   "home.trust": "Mode invité disponible · Thème clair et sombre · Export PNG, JPEG, PDF, SVG",
   "home.categories.eyebrow": "Types de supports",
-  "home.categories.title": "Ce que VDCraft permet réellement de créer.",
+  "home.categories.title": "Ce que VDCrafts permet réellement de créer.",
   "home.categories.text": "Chaque type ci-dessous s'ouvre dans le même éditeur et peut mélanger les autres.",
   "home.demo.eyebrow": "Démonstrations",
   "home.demo.title": "Des supports qui bougent, pas des images figées.",
@@ -99,7 +99,7 @@ const fr = {
   "faq.count": "questions enregistrées",
 
   "assistant.welcome":
-    "Bonjour ! Je suis {name}, l'assistant VDCraft. Je peux vous aider à créer un support, à trouver un outil ou à vous repérer dans le site.",
+    "Bonjour ! Je suis {name}, l'assistant VDCrafts. Je peux vous aider à créer un support, à trouver un outil ou à vous repérer dans le site.",
   "assistant.recorded": "Réponse enregistrée · sans appel à l'IA",
   "assistant.placeholder": "Écrivez votre question…",
   "assistant.send": "Envoyer la question",
@@ -122,7 +122,7 @@ const en = {
   "nav.space": "My space",
   "nav.login": "Sign in",
   "nav.register": "Create account",
-  "nav.try": "Try VDCraft",
+  "nav.try": "Try VDCrafts",
   "nav.menu": "Menu",
   "nav.language": "Language",
   "nav.close": "Close",
@@ -156,7 +156,7 @@ const en = {
   "common.open": "Open",
   "common.start": "Get started",
 
-  "try.title": "Try VDCraft",
+  "try.title": "Try VDCrafts",
   "try.text": "Choose how to start. No payment card is required.",
   "try.guest": "Guest mode",
   "try.guestHint": "The editor opens immediately, no account needed.",
@@ -168,10 +168,10 @@ const en = {
   "home.title": "Create, animate and bring your ideas to life.",
   "home.devise": "Where ideas come to life.",
   "home.text":
-    "VDCraft brings together a vector editor, real map backgrounds, charts, diagrams and a presentation mode. No code, nothing to install: an idea is enough.",
+    "VDCrafts brings together a vector editor, real map backgrounds, charts, diagrams and a presentation mode. No code, nothing to install: an idea is enough.",
   "home.trust": "Guest mode available · Light and dark themes · PNG, JPEG, PDF, SVG export",
   "home.categories.eyebrow": "Content types",
-  "home.categories.title": "What VDCraft actually lets you create.",
+  "home.categories.title": "What VDCrafts actually lets you create.",
   "home.categories.text": "Every type below opens in the same editor, and you can mix them.",
   "home.demo.eyebrow": "Demos",
   "home.demo.title": "Content that moves, not static pictures.",
@@ -203,7 +203,7 @@ const en = {
   "faq.count": "recorded questions",
 
   "assistant.welcome":
-    "Hello! I'm {name}, the VDCraft assistant. I can help you create content, find a tool or navigate the site.",
+    "Hello! I'm {name}, the VDCrafts assistant. I can help you create content, find a tool or navigate the site.",
   "assistant.recorded": "Recorded answer · no AI call",
   "assistant.placeholder": "Type your question…",
   "assistant.send": "Send question",

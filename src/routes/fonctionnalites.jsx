@@ -7,11 +7,11 @@ import { SOON } from "@/lib/siteContent";
 export const Route = createFileRoute("/fonctionnalites")({
   head: () => ({
     meta: [
-      { title: "Fonctionnalités — VDCraft" },
+      { title: "Fonctionnalités — VDCrafts" },
       {
         name: "description",
         content:
-          "Éditeur vectoriel, calques, cartes vectorielles, graphiques, interactions sans code, animations, mode présentation, partage privé et exports : ce que VDCraft permet réellement.",
+          "Éditeur vectoriel, calques, cartes vectorielles, graphiques, interactions sans code, animations, mode présentation, partage privé et exports : ce que VDCrafts permet réellement.",
       },
       { property: "og:url", content: "https://vdcraft.base44.app/fonctionnalites" },
     ],
@@ -116,7 +116,7 @@ function FeaturesPage() {
   return (
     <PageShell
       eyebrow={lang === "en" ? "Features" : "Fonctionnalités"}
-      title={lang === "en" ? "What VDCraft really does." : "Ce que VDCraft fait réellement."}
+      title={lang === "en" ? "What VDCrafts really does." : "Ce que VDCrafts fait réellement."}
       intro={
         lang === "en"
           ? "Every item below is available in the editor today. Features still in preparation are listed separately and never presented as working."

@@ -9,7 +9,7 @@ export const DEFAULT_ASSISTANT = "vizio";
 const SUGGESTIONS = [
   "Comment créer un support interactif ?",
   "Quelles ressources pour le cycle 3 ?",
-  "Comment fonctionne VDCraft ?",
+  "Comment fonctionne VDCrafts ?",
 ];
 
 export const ASSISTANTS = {
@@ -19,12 +19,12 @@ export const ASSISTANTS = {
     gender: "masculin",
     genderLabel: "Assistant · masculin",
     logoSrc: "/logos/vizio.png",
-    tagline: "Posez votre question sur VDCraft",
+    tagline: "Posez votre question sur VDCrafts",
     openLabel: "Ouvrir l'assistant Vizio",
     dialogLabel: "Assistant Vizio",
     thinking: "Vizio rédige…",
     welcome:
-      "Bonjour ! Je suis Vizio, l'assistant VDCraft. Je peux vous aider à créer un support interactif, à trouver une ressource ou à vous repérer dans le site. Que souhaitez-vous faire ?",
+      "Bonjour ! Je suis Vizio, l'assistant VDCrafts. Je peux vous aider à créer un support interactif, à trouver une ressource ou à vous repérer dans le site. Que souhaitez-vous faire ?",
     suggestions: SUGGESTIONS,
   },
   crafta: {
@@ -33,12 +33,12 @@ export const ASSISTANTS = {
     gender: "féminin",
     genderLabel: "Assistante · féminin",
     logoSrc: "/logos/crafta.png",
-    tagline: "Posez votre question sur VDCraft",
+    tagline: "Posez votre question sur VDCrafts",
     openLabel: "Ouvrir l'assistante Crafta",
     dialogLabel: "Assistante Crafta",
     thinking: "Crafta rédige…",
     welcome:
-      "Bonjour ! Je suis Crafta, l'assistante VDCraft. Je peux vous aider à créer un support interactif, à trouver une ressource ou à vous repérer dans le site. Que souhaitez-vous faire ?",
+      "Bonjour ! Je suis Crafta, l'assistante VDCrafts. Je peux vous aider à créer un support interactif, à trouver une ressource ou à vous repérer dans le site. Que souhaitez-vous faire ?",
     suggestions: SUGGESTIONS,
   },
 };

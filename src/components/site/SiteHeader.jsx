@@ -36,7 +36,7 @@ export default function SiteHeader() {
   return (
     <header className="sticky top-0 z-40 border-b border-border bg-background/90 backdrop-blur-xl">
       <div className="mx-auto flex h-14 w-full max-w-[1240px] items-center gap-3 px-4 sm:px-6">
-        <Link to="/" aria-label="VDCraft" className="shrink-0">
+        <Link to="/" aria-label="VDCrafts" className="shrink-0">
           <Logo size={28} />
         </Link>
 

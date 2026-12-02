@@ -1,5 +1,5 @@
 /**
- * Bibliothèque de symboles scientifiques VDCraft.
+ * Bibliothèque de symboles scientifiques VDCrafts.
  * Chaque symbole est décrit dans une fenêtre 100 × 100 par des primitives
  * géométriques simples (ligne, cercle, rectangle, polygone, chemin, texte).
  * Tout est original et vectoriel : les symboles sont donc modifiables

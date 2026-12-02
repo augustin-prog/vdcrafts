@@ -13,12 +13,12 @@ export const Route = createFileRoute("/guides/$slug")({
   },
   head: ({ loaderData }) => {
     const guide = loaderData?.guide;
-    if (!guide) return { meta: [{ title: "Guide — VDCraft" }] };
+    if (!guide) return { meta: [{ title: "Guide — VDCrafts" }] };
     return {
       meta: [
-        { title: `${guide.title.fr} — guide VDCraft` },
+        { title: `${guide.title.fr} — guide VDCrafts` },
         { name: "description", content: guide.intro.fr },
-        { property: "og:title", content: `${guide.title.fr} — guide VDCraft` },
+        { property: "og:title", content: `${guide.title.fr} — guide VDCrafts` },
         { property: "og:description", content: guide.intro.fr },
         { property: "og:url", content: `https://vdcraft.base44.app/guides/${guide.slug}` },
       ],

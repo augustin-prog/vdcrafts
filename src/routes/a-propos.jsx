@@ -7,11 +7,11 @@ import { useLang } from "@/lib/i18n/LanguageContext";
 export const Route = createFileRoute("/a-propos")({
   head: () => ({
     meta: [
-      { title: "À propos de VDCraft — création visuelle et interactive pour tous" },
+      { title: "À propos de VDCrafts — création visuelle et interactive pour tous" },
       {
         name: "description",
         content:
-          "VDCraft est une plateforme universelle de création visuelle et interactive : cartes, schémas, graphiques, frises et présentations animées. Découvrez la mission, les principes et les sources de données.",
+          "VDCrafts est une plateforme universelle de création visuelle et interactive : cartes, schémas, graphiques, frises et présentations animées. Découvrez la mission, les principes et les sources de données.",
       },
       { property: "og:url", content: "https://vdcraft.base44.app/a-propos" },
     ],
@@ -25,13 +25,13 @@ const SECTIONS = [
     id: "mission",
     title: { fr: "Notre mission", en: "Our mission" },
     text: {
-      fr: "VDCraft existe pour qu'une idée devienne un support clair sans passer par un logiciel de graphisme. La plateforme réunit dans un même éditeur les cartes, les schémas, les graphiques, les frises et les présentations, avec des interactions et des animations accessibles sans code. L'objectif n'est pas de remplacer les outils professionnels, mais de rendre la création visuelle immédiate pour une personne qui n'a ni formation graphique ni temps à perdre.",
-      en: "VDCraft exists so an idea can become clear content without design software. The platform brings maps, diagrams, charts, timelines and presentations into one editor, with interactions and animations that need no code. The goal is not to replace professional tools, but to make visual creation immediate for someone with no design training and no time to lose.",
+      fr: "VDCrafts existe pour qu'une idée devienne un support clair sans passer par un logiciel de graphisme. La plateforme réunit dans un même éditeur les cartes, les schémas, les graphiques, les frises et les présentations, avec des interactions et des animations accessibles sans code. L'objectif n'est pas de remplacer les outils professionnels, mais de rendre la création visuelle immédiate pour une personne qui n'a ni formation graphique ni temps à perdre.",
+      en: "VDCrafts exists so an idea can become clear content without design software. The platform brings maps, diagrams, charts, timelines and presentations into one editor, with interactions and animations that need no code. The goal is not to replace professional tools, but to make visual creation immediate for someone with no design training and no time to lose.",
     },
   },
   {
     id: "who",
-    title: { fr: "À qui s'adresse VDCraft", en: "Who VDCraft is for" },
+    title: { fr: "À qui s'adresse VDCrafts", en: "Who VDCrafts is for" },
     text: {
       fr: "Aux élèves et étudiants qui révisent, aux enseignants qui projettent, aux professionnels et aux entreprises qui expliquent, aux créateurs de contenu qui préparent un visuel, et au grand public qui veut donner forme à une idée. Aucun statut, aucune expertise préalable et aucune connaissance en programmation ne sont requis. L'assistant Vizio ou Crafta reste facultatif.",
       en: "Pupils and students revising, teachers presenting, professionals and companies explaining, content creators preparing a visual, and anyone who wants to give shape to an idea. No status, prior expertise or programming knowledge is required. The Vizio or Crafta assistant remains optional.",
@@ -56,8 +56,8 @@ function AboutPage() {
       title={lang === "en" ? "A universal tool for visual ideas." : "Un outil universel pour les idées visuelles."}
       intro={
         lang === "en"
-          ? "VDCraft is a visual and interactive creation platform. It started in the classroom and is now designed for everyone who needs to explain, show or build something visually."
-          : "VDCraft est une plateforme de création visuelle et interactive. Née dans la classe, elle s'adresse aujourd'hui à toutes les personnes qui doivent expliquer, montrer ou construire quelque chose de visuel."
+          ? "VDCrafts is a visual and interactive creation platform. It started in the classroom and is now designed for everyone who needs to explain, show or build something visually."
+          : "VDCrafts est une plateforme de création visuelle et interactive. Née dans la classe, elle s'adresse aujourd'hui à toutes les personnes qui doivent expliquer, montrer ou construire quelque chose de visuel."
       }
       wide
     >

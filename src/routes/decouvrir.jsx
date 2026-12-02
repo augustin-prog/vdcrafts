@@ -9,11 +9,11 @@ import { useLang } from "@/lib/i18n/LanguageContext";
 export const Route = createFileRoute("/decouvrir")({
   head: () => ({
     meta: [
-      { title: "Découvrir VDCraft — démonstrations et usages" },
+      { title: "Découvrir VDCrafts — démonstrations et usages" },
       {
         name: "description",
         content:
-          "Découvrez VDCraft en action : carte qui se révèle, schéma animé, graphique commenté, et les usages réels selon votre public. Ce qui est disponible et ce qui est en préparation.",
+          "Découvrez VDCrafts en action : carte qui se révèle, schéma animé, graphique commenté, et les usages réels selon votre public. Ce qui est disponible et ce qui est en préparation.",
       },
       { property: "og:url", content: "https://vdcraft.base44.app/decouvrir" },
     ],
@@ -63,7 +63,7 @@ function DiscoverPage() {
   return (
     <PageShell
       eyebrow={lang === "en" ? "Discover" : "Découvrir"}
-      title={lang === "en" ? "See VDCraft in motion." : "Voyez VDCraft en mouvement."}
+      title={lang === "en" ? "See VDCrafts in motion." : "Voyez VDCrafts en mouvement."}
       intro={
         lang === "en"
           ? "Short demonstrations built with the editor's own tools, real use cases, and a clear separation between what works today and what is still being prepared."

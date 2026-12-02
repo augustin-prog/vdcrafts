@@ -13,7 +13,7 @@ import { adminGetOverview, adminSetUserPlan, adminUpdateConfig } from "@/lib/bil
 import { useLang } from "@/lib/i18n/LanguageContext";
 
 export const Route = createFileRoute("/_authed/admin")({
-  head: () => ({ meta: [{ title: "Administration — VDCraft" }] }),
+  head: () => ({ meta: [{ title: "Administration — VDCrafts" }] }),
   component: AdminPage,
 });
 

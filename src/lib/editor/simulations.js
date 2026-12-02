@@ -1,5 +1,5 @@
 /**
- * Simulations scientifiques déterministes de VDCraft.
+ * Simulations scientifiques déterministes de VDCrafts.
  * Aucun appel IA : chaque résultat est calculé localement à partir des
  * paramètres, avec les hypothèses et les cas limites documentés.
  */

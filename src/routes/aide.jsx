@@ -13,7 +13,7 @@ import { cn } from "@/lib/utils";
 export const Route = createFileRoute("/aide")({
   head: () => ({
     meta: [
-      { title: "Aide, FAQ et guides — VDCraft" },
+      { title: "Aide, FAQ et guides — VDCrafts" },
       {
         name: "description",
         content:

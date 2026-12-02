@@ -6,11 +6,11 @@ import { useLang } from "@/lib/i18n/LanguageContext";
 export const Route = createFileRoute("/mentions-legales")({
   head: () => ({
     meta: [
-      { title: "Mentions légales — VDCraft" },
+      { title: "Mentions légales — VDCrafts" },
       {
         name: "description",
         content:
-          "Éditeur, hébergement, propriété intellectuelle, sources cartographiques et limites de responsabilité de la plateforme VDCraft.",
+          "Éditeur, hébergement, propriété intellectuelle, sources cartographiques et limites de responsabilité de la plateforme VDCrafts.",
       },
       { property: "og:url", content: "https://vdcraft.base44.app/mentions-legales" },
     ],
@@ -23,8 +23,8 @@ const SECTIONS = [
   {
     title: { fr: "Éditeur", en: "Publisher" },
     text: {
-      fr: "VDCraft est un projet de plateforme de création visuelle et interactive. Les informations d'identification légale complètes de l'éditeur (raison sociale, adresse, numéro d'immatriculation) ne sont pas publiées dans l'application à ce jour. Elles peuvent être demandées depuis la page Contact.",
-      en: "VDCraft is a visual and interactive creation platform project. The publisher's full legal identification (company name, address, registration number) is not published in the application today. It can be requested from the Contact page.",
+      fr: "VDCrafts est un projet de plateforme de création visuelle et interactive. Les informations d'identification légale complètes de l'éditeur (raison sociale, adresse, numéro d'immatriculation) ne sont pas publiées dans l'application à ce jour. Elles peuvent être demandées depuis la page Contact.",
+      en: "VDCrafts is a visual and interactive creation platform project. The publisher's full legal identification (company name, address, registration number) is not published in the application today. It can be requested from the Contact page.",
     },
   },
   {
@@ -37,8 +37,8 @@ const SECTIONS = [
   {
     title: { fr: "Propriété intellectuelle", en: "Intellectual property" },
     text: {
-      fr: "Les supports que vous créez restent votre propriété. L'interface, le code et les éléments graphiques propres à VDCraft ne peuvent pas être réutilisés sans autorisation. Les fonds de cartes conservent leurs licences d'origine, rappelées ci-dessous.",
-      en: "The content you create remains yours. The VDCraft interface, code and graphic elements may not be reused without permission. Map backgrounds keep their original licences, listed below.",
+      fr: "Les supports que vous créez restent votre propriété. L'interface, le code et les éléments graphiques propres à VDCrafts ne peuvent pas être réutilisés sans autorisation. Les fonds de cartes conservent leurs licences d'origine, rappelées ci-dessous.",
+      en: "The content you create remains yours. The VDCrafts interface, code and graphic elements may not be reused without permission. Map backgrounds keep their original licences, listed below.",
     },
   },
   {
@@ -51,8 +51,8 @@ const SECTIONS = [
   {
     title: { fr: "Limites de responsabilité", en: "Limitation of liability" },
     text: {
-      fr: "VDCraft met à disposition un outil de création. Les contenus produits, les choix de représentation et les interprétations restent ceux de leurs auteurs. La plateforme ne garantit pas l'exactitude d'un support créé par un utilisateur, ni la disponibilité continue du service.",
-      en: "VDCraft provides a creation tool. Produced content, representation choices and interpretations remain those of their authors. The platform does not guarantee the accuracy of a user-created file, nor uninterrupted availability of the service.",
+      fr: "VDCrafts met à disposition un outil de création. Les contenus produits, les choix de représentation et les interprétations restent ceux de leurs auteurs. La plateforme ne garantit pas l'exactitude d'un support créé par un utilisateur, ni la disponibilité continue du service.",
+      en: "VDCrafts provides a creation tool. Produced content, representation choices and interpretations remain those of their authors. The platform does not guarantee the accuracy of a user-created file, nor uninterrupted availability of the service.",
     },
   },
   {

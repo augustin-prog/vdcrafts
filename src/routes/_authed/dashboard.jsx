@@ -21,7 +21,7 @@ export const Route = createFileRoute("/_authed/dashboard")({
     create: search.create === "1" || search.create === 1 ? "1" : undefined,
     template: typeof search.template === "string" ? search.template : undefined,
   }),
-  head: () => ({ meta: [{ title: "Mon espace — VDCraft" }] }),
+  head: () => ({ meta: [{ title: "Mon espace — VDCrafts" }] }),
   component: Dashboard,
 });
 

@@ -69,7 +69,7 @@ export const TOOLS_LIST = [
   { icon: ImageIcon, name: t("Images", "Images"), text: t("Import PNG, JPEG et SVG, recadrage et redimensionnement.", "PNG, JPEG and SVG import, cropping and resizing."), level: "essentiel" },
   { icon: Play, name: t("Animations", "Animations"), text: t("Apparition, glissement, rotation, pulsation, tracé.", "Fade, slide, rotate, pulse, draw."), level: "avance" },
   { icon: MousePointerClick, name: t("Interactions", "Interactions"), text: t("Déclencheurs et actions sur les objets et les pages.", "Triggers and actions on objects and pages."), level: "avance" },
-  { icon: Upload, name: t("Imports", "Imports"), text: t("Projet VDCraft, GeoJSON, CSV de données.", "VDCraft project, GeoJSON, data CSV."), level: "avance" },
+  { icon: Upload, name: t("Imports", "Imports"), text: t("Projet VDCrafts, GeoJSON, CSV de données.", "VDCrafts project, GeoJSON, data CSV."), level: "avance" },
   { icon: Sparkles, name: t("Assistant Vizio et Crafta", "Vizio and Crafta assistant"), text: t("Réponses enregistrées d'abord, sans consommer de crédit IA.", "Recorded answers first, with no AI credit spent."), level: "essentiel" },
 ];
 

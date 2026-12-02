@@ -84,7 +84,7 @@ export default function SiteFooter() {
 
       <div className="border-t border-border">
         <div className="mx-auto flex w-full max-w-[1240px] flex-col gap-1 px-4 py-3 text-[11px] text-muted-foreground sm:flex-row sm:items-center sm:justify-between sm:px-6">
-          <span>VDCraft · {t("home.devise")}</span>
+          <span>VDCrafts · {t("home.devise")}</span>
           <span>
             {t("footer.rights")} {t("footer.theme")}
           </span>

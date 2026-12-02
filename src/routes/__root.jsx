@@ -15,11 +15,11 @@ export const Route = createRootRoute({
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
-      { title: "VDCraft — Where ideas come to life." },
+      { title: "VDCrafts — Where ideas come to life." },
       {
         name: "description",
         content:
-          "VDCraft : éditeur pédagogique pour créer des cartes, croquis, schémas et supports interactifs, puis les présenter en classe.",
+          "VDCrafts : éditeur pédagogique pour créer des cartes, croquis, schémas et supports interactifs, puis les présenter en classe.",
       },
       { name: "theme-color", content: "#101827" },
     ],

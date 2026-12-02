@@ -3,7 +3,7 @@ import LogoImage from "./LogoImage";
 import { LOGO_ASSETS } from "./logoAssets";
 
 /**
- * Logo officiel VDCraft : monogramme V/D sur fond bleu nuit.
+ * Logo officiel VDCrafts : monogramme V/D sur fond bleu nuit.
  * Le cadre est carré et recadré sur le symbole (voir logoAssets), donc le
  * symbole est centré et les proportions sont conservées.
  */
@@ -23,7 +23,7 @@ export default function Logo({ size = 30, variant = "full", subtitle, className,
       <LogoMark size={size} className={markClassName} />
       {variant === "full" ? (
         <span className="min-w-0 leading-none">
-          <span className="block text-[17px] font-bold tracking-[-0.03em] text-foreground">VDCraft</span>
+          <span className="block text-[17px] font-bold tracking-[-0.03em] text-foreground">VDCrafts</span>
           {subtitle ? (
             <span className="mt-1 block text-[10px] font-medium tracking-wide text-muted-foreground">{subtitle}</span>
           ) : null}

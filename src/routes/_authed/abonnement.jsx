@@ -27,7 +27,7 @@ import { formatPrice } from "@/lib/billing/plans";
 import { useLang } from "@/lib/i18n/LanguageContext";
 
 export const Route = createFileRoute("/_authed/abonnement")({
-  head: () => ({ meta: [{ title: "Abonnement — VDCraft" }] }),
+  head: () => ({ meta: [{ title: "Abonnement — VDCrafts" }] }),
   component: SubscriptionPage,
 });
 

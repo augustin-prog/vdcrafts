@@ -9,7 +9,7 @@ import AssistantPreferences from "@/components/assistant/AssistantPreferences";
 import { useAuth } from "@/lib/AuthContext";
 
 export const Route = createFileRoute("/_authed/profile")({
-  head: () => ({ meta: [{ title: "Mon profil — VDCraft" }] }),
+  head: () => ({ meta: [{ title: "Mon profil — VDCrafts" }] }),
   component: ProfilePage,
 });
 

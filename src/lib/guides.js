@@ -27,7 +27,7 @@ export const GUIDES = [
       en: "Find a documented period, then build a blank file with a title stating the area and date.",
     },
     steps: [
-      { fr: ["Rechercher une date ou une période", "Saisissez une année, une période ou une zone. VDCraft propose les cartes réellement disponibles et signale les écarts."], en: ["Search a date or period", "Enter a year, a period or an area. VDCraft offers the maps that actually exist and states the differences."] },
+      { fr: ["Rechercher une date ou une période", "Saisissez une année, une période ou une zone. VDCrafts propose les cartes réellement disponibles et signale les écarts."], en: ["Search a date or period", "Enter a year, a period or an area. VDCrafts offers the maps that actually exist and states the differences."] },
       { fr: ["Vérifier la correspondance", "Si aucune carte ne correspond vraiment, aucune carte approximative n'est proposée : vous pouvez importer votre propre fond."], en: ["Check the match", "If no map truly matches, no approximate map is offered: you can import your own background."] },
       { fr: ["Titrer et annoter", "Le titre indique l'espace et la période. Ajoutez ensuite les figurés et les repères utiles au raisonnement."], en: ["Title and annotate", "The title states the area and period. Then add the symbols and markers the reasoning needs."] },
     ],

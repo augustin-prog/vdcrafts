@@ -1,5 +1,5 @@
 /**
- * Offres VDCraft — valeurs par défaut, partagées par l'interface et le serveur.
+ * Offres VDCrafts — valeurs par défaut, partagées par l'interface et le serveur.
  *
  * Le serveur ne fait jamais confiance à ces valeurs telles quelles : il relit la
  * configuration enregistrée par l'administrateur (PlatformConfig) et borne

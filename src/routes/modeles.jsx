@@ -12,11 +12,11 @@ import { cn } from "@/lib/utils";
 export const Route = createFileRoute("/modeles")({
   head: () => ({
     meta: [
-      { title: "Modèles — VDCraft" },
+      { title: "Modèles — VDCrafts" },
       {
         name: "description",
         content:
-          "Tous les modèles VDCraft : page blanche, cartes du monde, d'Europe et de France, croquis, schéma scientifique, carte mentale, frise, graphique, figure géométrique et carte à animer.",
+          "Tous les modèles VDCrafts : page blanche, cartes du monde, d'Europe et de France, croquis, schéma scientifique, carte mentale, frise, graphique, figure géométrique et carte à animer.",
       },
       { property: "og:url", content: "https://vdcraft.base44.app/modeles" },
     ],

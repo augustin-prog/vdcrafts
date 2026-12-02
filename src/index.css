@@ -5,7 +5,7 @@
 @tailwind utilities;
 
 @layer base {
-  /* Palette VDCraft — bleu #2475ED 25 %, cyan #12CBE8 20 %, vert #28C98B 20 %,
+  /* Palette VDCrafts — bleu #2475ED 25 %, cyan #12CBE8 20 %, vert #28C98B 20 %,
      jaune #FACC35 15 %, violet #8B5CF6 12 %, orange #FB923C 5 %, rose #EC65B4 3 %.
      Les pourcentages portent sur les couleurs de marque, hors fonds neutres.
      Les dégradés restent réservés aux accents visuels, jamais aux surfaces. */

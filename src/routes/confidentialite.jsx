@@ -6,11 +6,11 @@ import { useLang } from "@/lib/i18n/LanguageContext";
 export const Route = createFileRoute("/confidentialite")({
   head: () => ({
     meta: [
-      { title: "Confidentialité — VDCraft" },
+      { title: "Confidentialité — VDCrafts" },
       {
         name: "description",
         content:
-          "Quelles données VDCraft conserve, où elles sont hébergées, comment fonctionne le partage privé, ce que fait l'assistant et comment télécharger ou supprimer vos données.",
+          "Quelles données VDCrafts conserve, où elles sont hébergées, comment fonctionne le partage privé, ce que fait l'assistant et comment télécharger ou supprimer vos données.",
       },
       { property: "og:url", content: "https://vdcraft.base44.app/confidentialite" },
     ],

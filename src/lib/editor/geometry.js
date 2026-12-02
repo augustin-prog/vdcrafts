@@ -1,5 +1,5 @@
 /**
- * Géométrie dynamique VDCraft.
+ * Géométrie dynamique VDCrafts.
  * Les points libres sont la seule donnée déplaçable ; tous les autres points
  * et objets sont recalculés à partir de leurs dépendances, dans l'ordre.
  * Le calcul est déterministe et purement local (aucun appel IA).

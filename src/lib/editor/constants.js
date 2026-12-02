@@ -1,4 +1,4 @@
-export const APP_NAME = "VDCraft";
+export const APP_NAME = "VDCrafts";
 
 export const PAGE_PRESETS = [
   { id: "wide", label: "Écran 16:9", width: 1280, height: 720 },

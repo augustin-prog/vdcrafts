@@ -9,7 +9,7 @@ export const Route = createFileRoute("/demo")({
     template: typeof search.template === "string" ? search.template : undefined,
     map: typeof search.map === "string" ? search.map : undefined,
   }),
-  head: () => ({ meta: [{ title: "Essai libre — VDCraft" }] }),
+  head: () => ({ meta: [{ title: "Essai libre — VDCrafts" }] }),
   component: DemoPage,
 });
 

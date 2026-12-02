@@ -16,7 +16,7 @@ export const Route = createFileRoute("/unsubscribe")({
   ssr: false,
   head: () => ({
     meta: [
-      { title: "Désabonnement — VDCraft" },
+      { title: "Désabonnement — VDCrafts" },
       { name: "robots", content: "noindex, nofollow" },
     ],
   }),
@@ -114,7 +114,7 @@ function UnsubscribePage() {
   return (
     <div className="flex min-h-screen flex-col bg-background">
       <header className="flex h-16 items-center px-4 sm:px-6">
-        <Link to="/" aria-label="VDCraft">
+        <Link to="/" aria-label="VDCrafts">
           <Logo size={26} />
         </Link>
       </header>
@@ -154,7 +154,7 @@ function UnsubscribePage() {
               to="/"
               className="inline-flex h-9 items-center gap-1.5 rounded-md border border-border px-3.5 text-[12px] font-semibold text-foreground transition-colors hover:bg-accent"
             >
-              <ArrowLeft className="h-3.5 w-3.5" /> {L("Retour à VDCraft", "Back to VDCraft")}
+              <ArrowLeft className="h-3.5 w-3.5" /> {L("Retour à VDCrafts", "Back to VDCrafts")}
             </Link>
           </div>
 

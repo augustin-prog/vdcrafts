@@ -574,7 +574,7 @@ export default function LeftPanel({ editor, onImportProject, onOpenRightTab, onC
                 <option value="svg">Fichier SVG</option>
                 <option value="geojson">Fond de carte GeoJSON</option>
                 <option value="csv">Données CSV (graphique)</option>
-                <option value="project">Projet VDCraft (.json)</option>
+                <option value="project">Projet VDCrafts (.json)</option>
               </select>
               <button
                 type="button"

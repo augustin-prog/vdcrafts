@@ -1,5 +1,5 @@
 /**
- * Moteur d'écriture mathématique de VDCraft.
+ * Moteur d'écriture mathématique de VDCrafts.
  * Analyse une syntaxe restreinte (\frac{a}{b}, \sqrt{x}, x^{2}, a_{1}, \alpha, ...)
  * et produit une mise en page vectorielle : aucun code n'est exécuté.
  */

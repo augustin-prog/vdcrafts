@@ -13,11 +13,11 @@ import { useLang } from "@/lib/i18n/LanguageContext";
 export const Route = createFileRoute("/tarifs")({
   head: () => ({
     meta: [
-      { title: "Offres et tarifs — VDCraft" },
+      { title: "Offres et tarifs — VDCrafts" },
       {
         name: "description",
         content:
-          "Les offres VDCraft : Invité sans compte, Free et Pro. Limites, exports, partage privé et réponses générées. Offre Pro en préparation, mode test.",
+          "Les offres VDCrafts : Invité sans compte, Free et Pro. Limites, exports, partage privé et réponses générées. Offre Pro en préparation, mode test.",
       },
       { property: "og:url", content: "https://vdcraft.base44.app/tarifs" },
     ],
@@ -274,8 +274,8 @@ function PricingPage() {
           <h2 className="text-[12.5px] font-bold text-foreground">{L("Changer d'offre", "Changing plans")}</h2>
           <p className="mt-1 text-[11.5px] leading-relaxed text-muted-foreground">
             {L(
-              "Si une fonctionnalité dépasse votre offre, VDCraft vous indique l'offre correspondante et le chemin pour y accéder. Le retour à Free est immédiat après une résiliation effective ou un remboursement simulé.",
-              "If a feature exceeds your plan, VDCraft points you to the matching plan and how to reach it. Returning to Free is immediate after an effective cancellation or a simulated refund.",
+              "Si une fonctionnalité dépasse votre offre, VDCrafts vous indique l'offre correspondante et le chemin pour y accéder. Le retour à Free est immédiat après une résiliation effective ou un remboursement simulé.",
+              "If a feature exceeds your plan, VDCrafts points you to the matching plan and how to reach it. Returning to Free is immediate after an effective cancellation or a simulated refund.",
             )}
           </p>
         </div>

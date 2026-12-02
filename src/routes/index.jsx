@@ -16,13 +16,13 @@ import { useLang } from "@/lib/i18n/LanguageContext";
 export const Route = createFileRoute("/")({
   head: () => ({
     meta: [
-      { title: "VDCraft — Créez, animez et donnez vie à vos idées." },
+      { title: "VDCrafts — Créez, animez et donnez vie à vos idées." },
       {
         name: "description",
         content:
-          "VDCraft est une plateforme de création visuelle et interactive : cartes, schémas, graphiques, frises et présentations animées. Mode invité, compte gratuit, export PNG, PDF et SVG.",
+          "VDCrafts est une plateforme de création visuelle et interactive : cartes, schémas, graphiques, frises et présentations animées. Mode invité, compte gratuit, export PNG, PDF et SVG.",
       },
-      { property: "og:title", content: "VDCraft — Créez, animez et donnez vie à vos idées." },
+      { property: "og:title", content: "VDCrafts — Créez, animez et donnez vie à vos idées." },
       { property: "og:description", content: "Cartes, schémas, graphiques et présentations animées, pour tous les publics." },
       { property: "og:type", content: "website" },
       { property: "og:url", content: "https://vdcraft.base44.app/" },

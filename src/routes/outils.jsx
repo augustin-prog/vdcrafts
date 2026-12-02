@@ -9,11 +9,11 @@ import { cn } from "@/lib/utils";
 export const Route = createFileRoute("/outils")({
   head: () => ({
     meta: [
-      { title: "Outils de l'éditeur — VDCraft" },
+      { title: "Outils de l'éditeur — VDCrafts" },
       {
         name: "description",
         content:
-          "Sélection, main, texte, formes, dessin, cartes, graphiques, tableaux, frises, images, animations et interactions : la liste des outils disponibles dans l'éditeur VDCraft.",
+          "Sélection, main, texte, formes, dessin, cartes, graphiques, tableaux, frises, images, animations et interactions : la liste des outils disponibles dans l'éditeur VDCrafts.",
       },
       { property: "og:url", content: "https://vdcraft.base44.app/outils" },
     ],
