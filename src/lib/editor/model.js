@@ -101,6 +101,7 @@ export function createElement(type, props = {}) {
     opacity: 1,
     visible: true,
     locked: false,
+    lockRatio: false,
     groupId: null,
     ...props,
     layerId,
@@ -136,6 +137,7 @@ export function createElement(type, props = {}) {
         arrowEnd: props.arrowEnd ?? true,
         curve: props.curve ?? 0,
         zigzag: props.zigzag ?? false,
+        dims: { arrowSize: 1, ...(props.dims || {}) },
         w: props.w ?? 200,
         h: props.h ?? 1,
         style: { ...base.style, fill: "none", strokeWidth: 2.5 },
@@ -368,6 +370,7 @@ export function createElement(type, props = {}) {
         w: props.w ?? 140,
         h: props.h ?? 140,
         symbol: props.symbol || "lentille-convergente",
+        dims: { stretchX: 1, stretchY: 1, strokeScale: 1, ...(props.dims || {}) },
         style: { ...base.style, fill: "#12CBE8", stroke: "#17243C", strokeWidth: 1.5 },
       };
     case "geometry":
@@ -536,6 +539,10 @@ export function cloneElement(el, offset = 20) {
         }
       : undefined,
     sim: el.sim ? { ...el.sim } : undefined,
+    simConfigs: Array.isArray(el.simConfigs)
+      ? el.simConfigs.map((config) => ({ ...config, params: { ...(config.params || {}) } }))
+      : undefined,
+    dims: el.dims ? { ...el.dims } : undefined,
     formula: el.formula ? { ...el.formula } : undefined,
     interactions: [],
     animations: el.animations ? el.animations.map((a) => ({ ...a, id: uid() })) : [],

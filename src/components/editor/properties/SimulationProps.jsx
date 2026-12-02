@@ -1,43 +1,132 @@
+import { useLang } from "@/lib/i18n/LanguageContext";
 import { SIM_BY_KIND, SIM_DEFAULTS, SIM_KINDS, computeSimulation } from "@/lib/editor/simulations";
-import { NumberField, PanelSection, Segmented, SelectField, SliderField, SmallButton, ToggleRow } from "../controls";
+import {
+  activeConfigId,
+  addConfig,
+  configsOf,
+  patchActive,
+  removeConfig,
+  renameConfig,
+  resetConfig,
+  switchConfig,
+} from "@/lib/editor/simConfigs";
+import { NumberField, PanelSection, Segmented, SelectField, SliderField, SmallButton, TextField, ToggleRow } from "../controls";
 
 const fmt = (value, unit = "") =>
   value === null || value === undefined ? "—" : `${String(value).replace(".", ",")}${unit ? ` ${unit}` : ""}`;
 
+const newConfig = (params, name) => ({ id: `sc${Math.random().toString(36).slice(2, 8)}`, name, params });
+
 /** Propriétés d'une simulation scientifique (calcul déterministe, sans IA). */
 export default function SimulationProps({ el, onChange }) {
+  const { lang } = useLang();
+  const L = (fr, en) => (lang === "en" ? en : fr);
+
   const sim = el.sim || { kind: "lens" };
   const meta = SIM_BY_KIND[sim.kind] || SIM_BY_KIND.lens;
   const result = computeSimulation(sim);
-  const patch = (values) => onChange({ sim: { ...sim, ...values } });
+
+  // Configurations indépendantes : chaque réglage garde ses paramètres.
+  const configs = configsOf(el);
+  const activeId = activeConfigId(el, configs);
+  const active = configs.find((config) => config.id === activeId) || configs[0];
+  const patch = (values) => onChange(patchActive(el, configs, { ...sim, ...values }));
+  const apply = (next) => {
+    if (next) onChange(next);
+  };
+
+  const switchKind = (value) => {
+    const params = { ...SIM_DEFAULTS[value] };
+    const config = newConfig(params, L("Configuration 1", "Configuration 1"));
+    onChange({ sim: params, simConfigs: [config], activeConfigId: config.id });
+  };
 
   return (
     <>
-      <PanelSection title="Simulation">
+      <PanelSection title={L("Simulation", "Simulation")}>
         <SelectField
-          label="Modèle"
+          label={L("Modèle", "Model")}
           value={sim.kind}
-          options={SIM_KINDS.map((kind) => ({ value: kind.value, label: kind.label }))}
-          onChange={(value) => onChange({ sim: { ...SIM_DEFAULTS[value] } })}
+          options={SIM_KINDS.map((kind) => ({ value: kind.value, label: L(kind.label, kind.labelEn || kind.label) }))}
+          onChange={switchKind}
         />
+
+        <div className="rounded-md border border-border bg-muted/40 p-2">
+          <SelectField
+            label={L("Configuration affichée", "Displayed configuration")}
+            value={activeId}
+            options={configs.map((config, index) => ({
+              value: config.id,
+              label: config.name || `${L("Configuration", "Configuration")} ${index + 1}`,
+            }))}
+            onChange={(value) => apply(switchConfig(configs, value))}
+            hint={L(
+              "Une seule configuration est affichée à la fois ; chacune garde ses réglages.",
+              "Only one configuration is shown at a time; each keeps its own settings.",
+            )}
+          />
+          <TextField
+            label={L("Nom de la configuration", "Configuration name")}
+            value={active?.name || ""}
+            onChange={(value) => onChange({ simConfigs: renameConfig(configs, activeId, value) })}
+          />
+          <div className="mt-2 grid grid-cols-2 gap-1">
+            <SmallButton variant="outline" onClick={() => apply(addConfig(el, configs, false))}>
+              {L("Nouvelle", "New")}
+            </SmallButton>
+            <SmallButton variant="outline" onClick={() => apply(addConfig(el, configs, true))}>
+              {L("Dupliquer", "Duplicate")}
+            </SmallButton>
+            <SmallButton
+              variant="outline"
+              className="col-span-2"
+              disabled={configs.length <= 1}
+              onClick={() => apply(removeConfig(el, configs, activeId))}
+            >
+              {L("Supprimer cette configuration", "Delete this configuration")}
+            </SmallButton>
+          </div>
+        </div>
 
         {sim.kind === "lens" ? (
           <>
-            <SliderField label="Distance focale f" suffix="cm" value={sim.focal} min={-30} max={30} step={1} onChange={(v) => patch({ focal: v })} />
-            <SliderField label="Distance objet d" suffix="cm" value={sim.distance} min={1} max={100} step={1} onChange={(v) => patch({ distance: v })} />
-            <NumberField label="Hauteur de l'objet" value={sim.height} min={0.5} step={0.5} suffix="cm" onChange={(v) => patch({ height: v })} />
-            <ToggleRow label="Tracer les rayons" checked={sim.showRays !== false} onChange={(v) => patch({ showRays: v })} />
+            <SliderField
+              label={L("Distance focale f", "Focal length f")}
+              suffix="cm"
+              value={sim.focal}
+              min={-30}
+              max={30}
+              step={1}
+              onChange={(v) => patch({ focal: v })}
+            />
+            <SliderField
+              label={L("Distance objet d", "Object distance d")}
+              suffix="cm"
+              value={sim.distance}
+              min={1}
+              max={100}
+              step={1}
+              onChange={(v) => patch({ distance: v })}
+            />
+            <NumberField
+              label={L("Hauteur de l'objet", "Object height")}
+              value={sim.height}
+              min={0.5}
+              step={0.5}
+              suffix="cm"
+              onChange={(v) => patch({ height: v })}
+            />
           </>
         ) : null}
 
         {sim.kind === "motion" ? (
           <>
-            <SliderField label="Position initiale x₀" suffix="m" value={sim.x0} min={-50} max={50} step={1} onChange={(v) => patch({ x0: v })} />
-            <SliderField label="Vitesse initiale v₀" suffix="m/s" value={sim.v0} min={-20} max={20} step={0.5} onChange={(v) => patch({ v0: v })} />
-            <SliderField label="Accélération a" suffix="m/s²" value={sim.a} min={-10} max={10} step={0.5} onChange={(v) => patch({ a: v })} />
-            <NumberField label="Durée" value={sim.duration} min={0.5} step={0.5} suffix="s" onChange={(v) => patch({ duration: v })} />
+            <SliderField label={L("Position initiale x₀", "Initial position x₀")} suffix="m" value={sim.x0} min={-50} max={50} step={1} onChange={(v) => patch({ x0: v })} />
+            <SliderField label={L("Vitesse initiale v₀", "Initial velocity v₀")} suffix="m/s" value={sim.v0} min={-20} max={20} step={0.5} onChange={(v) => patch({ v0: v })} />
+            <SliderField label={L("Accélération a", "Acceleration a")} suffix="m/s²" value={sim.a} min={-10} max={10} step={0.5} onChange={(v) => patch({ a: v })} />
+            <NumberField label={L("Durée", "Duration")} value={sim.duration} min={0.5} step={0.5} suffix="s" onChange={(v) => patch({ duration: v })} />
             <SliderField
-              label="Instant t"
+              label={L("Instant t", "Time t")}
               suffix="s"
               value={Math.min(sim.t ?? 0, sim.duration ?? 5)}
               min={0}
@@ -45,61 +134,137 @@ export default function SimulationProps({ el, onChange }) {
               step={0.1}
               onChange={(v) => patch({ t: v })}
             />
-            <ToggleRow label="Afficher la trajectoire" checked={sim.showTrail !== false} onChange={(v) => patch({ showTrail: v })} />
-            <ToggleRow label="Afficher les vecteurs" checked={sim.showVectors !== false} onChange={(v) => patch({ showVectors: v })} />
+            <ToggleRow label={L("Afficher la trajectoire", "Show the path")} checked={sim.showTrail !== false} onChange={(v) => patch({ showTrail: v })} />
+            <ToggleRow label={L("Afficher les vecteurs", "Show vectors")} checked={sim.showVectors !== false} onChange={(v) => patch({ showVectors: v })} />
           </>
         ) : null}
 
         {sim.kind === "circuit" ? (
           <>
-            <SliderField label="Force électromotrice E" suffix="V" value={sim.emf} min={0} max={24} step={0.5} onChange={(v) => patch({ emf: v })} />
-            <NumberField label="Résistance interne r" value={sim.internal} min={0} step={0.1} suffix="Ω" onChange={(v) => patch({ internal: v })} />
-            <NumberField label="Résistance R₁" value={sim.r1} min={0} step={1} suffix="Ω" onChange={(v) => patch({ r1: v })} />
-            <NumberField label="Résistance R₂" value={sim.r2} min={0} step={1} suffix="Ω" onChange={(v) => patch({ r2: v })} />
+            <SliderField label={L("Force électromotrice E", "Electromotive force E")} suffix="V" value={sim.emf} min={0} max={24} step={0.5} onChange={(v) => patch({ emf: v })} />
+            <NumberField label={L("Résistance interne r", "Internal resistance r")} value={sim.internal} min={0} step={0.1} suffix="Ω" onChange={(v) => patch({ internal: v })} />
+            <NumberField label={L("Résistance R₁", "Resistance R₁")} value={sim.r1} min={0} step={1} suffix="Ω" onChange={(v) => patch({ r1: v })} />
+            <NumberField label={L("Résistance R₂", "Resistance R₂")} value={sim.r2} min={0} step={1} suffix="Ω" onChange={(v) => patch({ r2: v })} />
             <div>
-              <p className="mb-1 text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">Montage</p>
+              <p className="mb-1 text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">{L("Montage", "Circuit")}</p>
               <Segmented
                 value={sim.mode || "series"}
                 onChange={(v) => patch({ mode: v })}
                 options={[
-                  { value: "series", label: "Série" },
-                  { value: "parallel", label: "Parallèle" },
+                  { value: "series", label: L("Série", "Series") },
+                  { value: "parallel", label: L("Parallèle", "Parallel") },
                 ]}
               />
             </div>
-            <ToggleRow label="Interrupteur fermé" checked={sim.closed !== false} onChange={(v) => patch({ closed: v })} />
+            <ToggleRow label={L("Interrupteur fermé", "Switch closed")} checked={sim.closed !== false} onChange={(v) => patch({ closed: v })} />
           </>
         ) : null}
 
-        <ToggleRow label="Afficher mesures et formules" checked={sim.showInfo !== false} onChange={(v) => patch({ showInfo: v })} />
-        <SmallButton variant="outline" className="w-full" onClick={() => onChange({ sim: { ...SIM_DEFAULTS[sim.kind] } })}>
-          Réinitialiser les paramètres
+        <ToggleRow label={L("Afficher mesures et formules", "Show measurements and formulas")} checked={sim.showInfo !== false} onChange={(v) => patch({ showInfo: v })} />
+        <SmallButton variant="outline" className="w-full" onClick={() => apply(resetConfig(el, configs))}>
+          {L("Réinitialiser cette configuration", "Reset this configuration")}
         </SmallButton>
       </PanelSection>
 
-      <PanelSection title="Résultats">
+      {sim.kind === "lens" ? (
+        <>
+          <PanelSection title={L("Rayons principaux", "Principal rays")}>
+            <ToggleRow
+              label={L("Tracer les rayons", "Draw rays")}
+              checked={sim.showRays !== false}
+              onChange={(v) => patch({ showRays: v })}
+            />
+            <ToggleRow
+              label={L("Rayon 1 — parallèle à l'axe", "Ray 1 — parallel to the axis")}
+              description={L("Émergent par le foyer image F′.", "Emerges through the image focus F′.")}
+              checked={sim.showRay1 !== false}
+              onChange={(v) => patch({ showRay1: v })}
+            />
+            <ToggleRow
+              label={L("Rayon 2 — par le centre optique", "Ray 2 — through the optical centre")}
+              description={L("Traverse la lentille sans être dévié.", "Passes through the lens undeviated.")}
+              checked={sim.showRay2 !== false}
+              onChange={(v) => patch({ showRay2: v })}
+            />
+            <ToggleRow
+              label={L("Rayon 3 — par le foyer objet F", "Ray 3 — through the object focus F")}
+              description={L("Émergent parallèle à l'axe optique.", "Emerges parallel to the optical axis.")}
+              checked={sim.showRay3 !== false}
+              onChange={(v) => patch({ showRay3: v })}
+            />
+          </PanelSection>
+
+          <PanelSection title={L("Dimensions de la figure", "Figure dimensions")}>
+            <SliderField
+              label={L("Longueur de l'axe optique", "Optical axis length")}
+              value={sim.axisLength ?? 1}
+              min={0.4}
+              max={1.6}
+              step={0.05}
+              suffix="×"
+              onChange={(v) => patch({ axisLength: v })}
+            />
+            <SliderField
+              label={L("Hauteur des traits de la lentille", "Lens stroke height")}
+              value={sim.aperture ?? 1}
+              min={0.4}
+              max={2}
+              step={0.05}
+              suffix="×"
+              onChange={(v) => patch({ aperture: v })}
+            />
+            <NumberField
+              label={L("Épaisseur des rayons", "Ray thickness")}
+              value={sim.rayThickness ?? 1.4}
+              min={0.5}
+              max={6}
+              step={0.1}
+              onChange={(v) => patch({ rayThickness: v })}
+            />
+            <NumberField
+              label={L("Hauteur des repères focaux", "Focal marker height")}
+              value={sim.focalTick ?? 14}
+              min={0}
+              max={60}
+              step={1}
+              suffix="px"
+              onChange={(v) => patch({ focalTick: v })}
+            />
+            <p className="text-[9.5px] leading-snug text-muted-foreground">
+              {L(
+                "Ces réglages modifient l'axe et les traits sans agrandir la figure entière.",
+                "These settings change the axis and strokes without scaling the whole figure.",
+              )}
+            </p>
+          </PanelSection>
+        </>
+      ) : null}
+
+      <PanelSection title={L("Résultats", "Results")}>
         {sim.kind === "lens" ? (
           <ul className="space-y-0.5 text-[11px] tabular-nums text-foreground">
-            <li>Image : {result.ok ? `${fmt(result.v, "cm")} du centre optique` : "à l'infini"}</li>
-            <li>Grandissement : {fmt(result.magnification)}</li>
-            <li>Hauteur de l'image : {fmt(result.imageHeight, "cm")}</li>
-            <li>Nature : {result.ok ? `${result.real ? "réelle" : "virtuelle"}, ${result.inverted ? "renversée" : "droite"}` : "—"}</li>
+            <li>{L("Image", "Image")} : {result.ok ? `${fmt(result.v, "cm")} ${L("du centre optique", "from the optical centre")}` : L("à l'infini", "at infinity")}</li>
+            <li>{L("Grandissement", "Magnification")} : {fmt(result.magnification)}</li>
+            <li>{L("Hauteur de l'image", "Image height")} : {fmt(result.imageHeight, "cm")}</li>
+            <li>
+              {L("Nature", "Nature")} : {result.ok ? `${result.real ? L("réelle", "real") : L("virtuelle", "virtual")}, ${result.inverted ? L("renversée", "inverted") : L("droite", "upright")}` : "—"}
+            </li>
           </ul>
         ) : null}
         {sim.kind === "motion" ? (
           <ul className="space-y-0.5 text-[11px] tabular-nums text-foreground">
-            <li>Position : {fmt(result.x, "m")}</li>
-            <li>Vitesse : {fmt(result.v, "m/s")}</li>
-            <li>Accélération : {fmt(result.a, "m/s²")}</li>
-            <li>Instant : {fmt(result.t, "s")}</li>
+            <li>{L("Position", "Position")} : {fmt(result.x, "m")}</li>
+            <li>{L("Vitesse", "Velocity")} : {fmt(result.v, "m/s")}</li>
+            <li>{L("Accélération", "Acceleration")} : {fmt(result.a, "m/s²")}</li>
+            <li>{L("Instant", "Time")} : {fmt(result.t, "s")}</li>
           </ul>
         ) : null}
         {sim.kind === "circuit" ? (
           <ul className="space-y-0.5 text-[11px] tabular-nums text-foreground">
-            <li>Courant I : {fmt(result.current, "A")}</li>
-            <li>Tension U₁ : {fmt(result.u1, "V")} · U₂ : {fmt(result.u2, "V")}</li>
-            <li>Résistance équivalente : {fmt(result.equivalent, "Ω")}</li>
-            <li>Puissance : {fmt(result.power, "W")}</li>
+            <li>{L("Courant I", "Current I")} : {fmt(result.current, "A")}</li>
+            <li>{L("Tension U₁", "Voltage U₁")} : {fmt(result.u1, "V")} · U₂ : {fmt(result.u2, "V")}</li>
+            <li>{L("Résistance équivalente", "Equivalent resistance")} : {fmt(result.equivalent, "Ω")}</li>
+            <li>{L("Puissance", "Power")} : {fmt(result.power, "W")}</li>
           </ul>
         ) : null}
         {result.warnings?.length ? (
@@ -111,7 +276,7 @@ export default function SimulationProps({ el, onChange }) {
         ) : null}
       </PanelSection>
 
-      <PanelSection title="Hypothèses et formules" defaultOpen={false}>
+      <PanelSection title={L("Hypothèses et formules", "Assumptions and formulas")} defaultOpen={false}>
         <ul className="space-y-0.5 text-[10.5px] leading-relaxed text-muted-foreground">
           {meta.formulas.map((formula) => (
             <li key={formula} className="font-mono text-[10px] text-foreground/80">
@@ -125,7 +290,10 @@ export default function SimulationProps({ el, onChange }) {
           ))}
         </ul>
         <p className="text-[10px] leading-relaxed text-muted-foreground">
-          Calcul local déterministe : aucune IA, aucune animation préenregistrée.
+          {L(
+            "Calcul local déterministe : aucune IA, aucune animation préenregistrée.",
+            "Deterministic local computation: no AI, no pre-recorded animation.",
+          )}
         </p>
       </PanelSection>
     </>

@@ -201,8 +201,9 @@ export function ColorField({ label = "Couleur", value, onChange, allowNone = fal
 }
 
 export function SliderField({ label, value, onChange, min = 0, max = 1, step = 0.01, suffix }) {
+  const shown = suffix === "%" ? Math.round(value * 100) : suffix === "×" ? Math.round(value * 10) / 10 : Math.round(value);
   return (
-    <Row label={`${label}${suffix ? ` — ${Math.round(value * (suffix === "%" ? 100 : 1))}${suffix}` : ""}`}>
+    <Row label={`${label}${suffix ? ` — ${shown}${suffix}` : ""}`}>
       <input
         type="range"
         min={min}

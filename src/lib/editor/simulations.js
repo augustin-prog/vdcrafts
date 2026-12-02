@@ -8,17 +8,20 @@ export const SIM_KINDS = [
   {
     value: "lens",
     label: "Lentille mince",
+    labelEn: "Thin lens",
     short: "Lentille",
     formulas: ["1/v − 1/u = 1/f avec u = −d", "γ = v / u", "h′ = γ · h"],
     assumptions: [
       "Lentille mince, dans l'approximation de Gauss (rayons peu inclinés).",
       "Indice du milieu identique des deux côtés de la lentille.",
       "Distances mesurées en centimètres depuis le centre optique.",
+      "Rayon 1 : parallèle à l'axe, émergent par F′. Rayon 2 : par le centre optique, non dévié. Rayon 3 : par le foyer objet F, émergent parallèle à l'axe.",
     ],
   },
   {
     value: "motion",
     label: "Mouvement rectiligne",
+    labelEn: "Rectilinear motion",
     short: "Mouvement",
     formulas: ["x(t) = x₀ + v₀·t + ½·a·t²", "v(t) = v₀ + a·t"],
     assumptions: [
@@ -30,6 +33,7 @@ export const SIM_KINDS = [
   {
     value: "circuit",
     label: "Circuit électrique",
+    labelEn: "Electric circuit",
     short: "Circuit",
     formulas: ["U = R · I (loi d'Ohm)", "E = (r + R₁ + R₂) · I en série", "P = U · I"],
     assumptions: [
@@ -239,7 +243,22 @@ export function computeSimulation(sim = {}) {
 }
 
 export const SIM_DEFAULTS = {
-  lens: { kind: "lens", focal: 10, distance: 30, height: 6, showRays: true, showInfo: true },
+  lens: {
+    kind: "lens",
+    focal: 10,
+    distance: 30,
+    height: 6,
+    showRays: true,
+    showRay1: true,
+    showRay2: true,
+    showRay3: true,
+    // Dimensions indépendantes de la figure (l'axe et les traits ne suivent pas la boîte).
+    axisLength: 1,
+    aperture: 1,
+    rayThickness: 1.4,
+    focalTick: 14,
+    showInfo: true,
+  },
   motion: { kind: "motion", x0: 0, v0: 0, a: 2, duration: 5, t: 0, showTrail: true, showVectors: true },
   circuit: { kind: "circuit", emf: 6, internal: 0.5, r1: 10, r2: 15, mode: "series", closed: true },
 };

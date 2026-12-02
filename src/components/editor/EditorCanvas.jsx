@@ -403,6 +403,12 @@ export default function EditorCanvas({
       if (drag.handle.includes("n")) y0 = Math.min(local.y, y1 - 10);
       if (drag.handle.includes("s")) y1 = Math.max(local.y, y0 + 10);
       const nw = x1 - x0;
+      // Proportions verrouillées (ou Maj) : la poignée d'angle garde le rapport largeur / hauteur.
+      if ((el.lockRatio === true || event.shiftKey) && drag.handle.length === 2 && el.w > 0 && el.h > 0) {
+        const lockedH = Math.max(10, (nw * el.h) / el.w);
+        if (drag.handle.includes("n")) y0 = y1 - lockedH;
+        else y1 = y0 + lockedH;
+      }
       const nh = y1 - y0;
       const newCenter = rotatePoint((x0 + x1) / 2, (y0 + y1) / 2, center.x, center.y, rot);
       const patch = { x: newCenter.x - nw / 2, y: newCenter.y - nh / 2, w: nw, h: nh };

@@ -104,9 +104,10 @@ export default function IconFigure({ icon, w, h, style }) {
         </g>
       );
     case "drop":
+      // Goutte : pointe en haut, partie basse parfaitement arrondie.
       return (
         <path
-          d={`M${w * 0.5} ${h * 0.06} C ${w * 0.82} ${h * 0.42}, ${w * 0.9} ${h * 0.6}, ${w * 0.5} ${h * 0.94} C ${w * 0.1} ${h * 0.6}, ${w * 0.18} ${h * 0.42}, ${w * 0.5} ${h * 0.06} Z`}
+          d={`M${w * 0.5} ${h * 0.05} C ${w * 0.64} ${h * 0.26}, ${w * 0.8} ${h * 0.42}, ${w * 0.8} ${h * 0.62} A ${w * 0.3} ${h * 0.3} 0 1 1 ${w * 0.2} ${h * 0.62} C ${w * 0.2} ${h * 0.42}, ${w * 0.36} ${h * 0.26}, ${w * 0.5} ${h * 0.05} Z`}
           {...common}
         />
       );

@@ -19,6 +19,7 @@ import {
   Sparkles,
   Layers,
   ChevronLeft,
+  ChevronDown,
   Search,
   Image as ImageIcon,
   LayoutGrid,
@@ -48,9 +49,9 @@ const TOOLS = [
 ];
 
 const TOOL_GROUPS = [
-  { id: "selection", label: "Sélection et vue" },
-  { id: "draw", label: "Dessin" },
-  { id: "shapes", label: "Formes" },
+  { id: "selection", label: "Sélection et navigation" },
+  { id: "draw", label: "Dessin et annotations" },
+  { id: "shapes", label: "Formes géométriques" },
   { id: "text", label: "Texte" },
 ];
 

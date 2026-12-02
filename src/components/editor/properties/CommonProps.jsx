@@ -1,18 +1,31 @@
-import { ColorField, NumberField, SelectField, SliderField, PanelSection, Row } from "../controls";
+import { ColorField, NumberField, SelectField, SliderField, PanelSection, Row, ToggleRow } from "../controls";
 import { DASHES, PATTERNS } from "@/lib/editor/constants";
+import { hasIndependentDims } from "@/lib/editor/dimensions";
+import DimensionsSection from "./DimensionsSection";
 
 export default function CommonProps({ el, onChange, onStyle }) {
   const s = el.style;
   const isLine = el.type === "line" || el.type === "draw";
   return (
     <>
+      {hasIndependentDims(el) ? (
+        <PanelSection title="Dimensions indépendantes">
+          <DimensionsSection el={el} onChange={onChange} />
+        </PanelSection>
+      ) : null}
       <PanelSection title="Position et taille">
         <div className="grid grid-cols-2 gap-2">
-          <NumberField label="X" value={el.x} onChange={(v) => onChange({ x: v })} />
-          <NumberField label="Y" value={el.y} onChange={(v) => onChange({ y: v })} />
           <NumberField label="Largeur" value={el.w} onChange={(v) => onChange({ w: Math.max(4, v) })} />
           <NumberField label="Hauteur" value={el.h} onChange={(v) => onChange({ h: Math.max(1, v) })} />
+          <NumberField label="X" value={el.x} onChange={(v) => onChange({ x: v })} />
+          <NumberField label="Y" value={el.y} onChange={(v) => onChange({ y: v })} />
         </div>
+        <ToggleRow
+          label="Verrouiller les proportions"
+          description="La poignée d'angle conserve le rapport largeur / hauteur."
+          checked={el.lockRatio === true}
+          onChange={(v) => onChange({ lockRatio: v })}
+        />
         <NumberField label="Rotation" value={el.rotation || 0} onChange={(v) => onChange({ rotation: v })} suffix="°" />
         <SliderField
           label="Transparence"

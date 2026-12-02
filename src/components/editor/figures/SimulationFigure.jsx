@@ -51,34 +51,65 @@ function LensView({ sim, w, h, fs, ink, accent, font }) {
   const imageH = result.imageHeight === null ? 0 : result.imageHeight * unit;
   const focal = result.f * unit;
 
-  const lensTop = axisY - Math.min(h * 0.3, 58);
-  const lensBottom = axisY + Math.min(h * 0.3, 58);
-
   const tipY = axisY - objH;
   const focusPoint = { x: lensX + focal, y: axisY };
-
   const rayColor = accent;
 
-  const computeEmergent = () => {
-    if (Math.abs(focal) < 1e-6) return null;
+  // Dimensions indépendantes : la longueur de l'axe, l'ouverture de la lentille,
+  // l'épaisseur des traits et la hauteur des repères focaux se règlent seules.
+  const axisRatio = clamp(Number(sim.axisLength) || 1, 0.3, 1.8);
+  const halfAxis = Math.max(24, (w / 2 - 6) * axisRatio);
+  const axisStart = lensX - halfAxis;
+  const axisEnd = lensX + halfAxis;
+  const aperture = clamp(Number(sim.aperture) || 1, 0.2, 2.4);
+  const lensHalf = Math.min(h * 0.3, 58) * aperture;
+  const lensTop = axisY - lensHalf;
+  const lensBottom = axisY + lensHalf;
+  const rayWidth = clamp(Number(sim.rayThickness) || 1.4, 0.5, 6);
+  const tickHalf = Math.max(0, Number(sim.focalTick ?? 14)) / 2;
+  const raysOn = sim.showRays !== false;
+  const showRay = (index) => raysOn && sim[`showRay${index}`] !== false;
+  const hasHeight = Math.abs(axisY - tipY) > 0.5;
+
+  // Rayon 1 : parallèle à l'axe, puis émergent par le foyer image F′.
+  const emergentParallel = () => {
+    if (Math.abs(focal) < 1e-6) return { x: axisEnd, y: tipY };
     let dx = focusPoint.x - lensX;
-    const dy = axisY - tipY;
+    let dy = axisY - tipY;
     if (dx < 0) {
       dx = -dx;
+      dy = -dy;
     }
-    const norm = Math.hypot(dx, dy) || 1;
-    const ux = dx / norm;
-    const uy = dy / norm;
-    const length = (w - 6 - lensX) / Math.max(ux, 0.001);
-    return { x: lensX + ux * length, y: tipY + uy * length };
+    return { x: axisEnd, y: tipY + (dy / Math.max(dx, 1e-6)) * (axisEnd - lensX) };
   };
 
-  const emergent = computeEmergent();
+  // Rayon 2 : par le centre optique, non dévié.
+  const throughCenter = () => {
+    const dx = lensX - objX;
+    if (Math.abs(dx) < 1e-6) return null;
+    const slope = (axisY - tipY) / dx;
+    return { x: axisEnd, y: tipY + slope * (axisEnd - objX) };
+  };
+
+  // Rayon 3 : par le foyer objet F, puis émergent parallèle à l'axe optique.
+  const throughFocus = () => {
+    if (Math.abs(focal) < 1e-6) return null;
+    const fx = lensX - focal;
+    const dx = fx - objX;
+    if (Math.abs(dx) < 1e-6) return null;
+    const t = (lensX - objX) / dx;
+    const yLens = tipY + t * (axisY - tipY);
+    return { yLens, end: { x: axisEnd, y: yLens } };
+  };
+
+  const emergent = emergentParallel();
+  const central = throughCenter();
+  const third = throughFocus();
 
   return (
     <g>
-      <line x1={4} y1={axisY} x2={w - 4} y2={axisY} stroke={ink} strokeOpacity="0.5" strokeWidth={1.2} />
-      <text x={8} y={axisY - 6} fontSize={fs * 0.75} fill={ink} fillOpacity="0.55" fontFamily={font}>
+      <line x1={axisStart} y1={axisY} x2={axisEnd} y2={axisY} stroke={ink} strokeOpacity="0.5" strokeWidth={1.2} />
+      <text x={Math.max(6, axisStart + 4)} y={axisY - 6} fontSize={fs * 0.75} fill={ink} fillOpacity="0.55" fontFamily={font}>
         axe optique
       </text>
 
@@ -97,9 +128,12 @@ function LensView({ sim, w, h, fs, ink, accent, font }) {
       {/* foyers */}
       {[-1, 1].map((sign) => {
         const fx = lensX + sign * focal;
-        if (fx < 6 || fx > w - 6) return null;
+        if (fx < axisStart || fx > axisEnd) return null;
         return (
           <g key={sign}>
+            {tickHalf > 0 ? (
+              <line x1={fx} y1={axisY - tickHalf} x2={fx} y2={axisY + tickHalf} stroke={ink} strokeOpacity="0.45" strokeWidth={1} />
+            ) : null}
             <circle cx={fx} cy={axisY} r={3} fill={ink} />
             <text x={fx} y={axisY + fs * 1.4} textAnchor="middle" fontSize={fs * 0.8} fill={ink} fillOpacity="0.8" fontFamily={font}>
               {sign > 0 ? "F′" : "F"}
@@ -114,27 +148,29 @@ function LensView({ sim, w, h, fs, ink, accent, font }) {
         A
       </text>
 
-      {/* rayons */}
-      {sim.showRays !== false ? (
+      {/* trois rayons principaux, affichables séparément */}
+      {raysOn && hasHeight ? (
         <g>
-          <line x1={objX} y1={tipY} x2={lensX} y2={tipY} stroke={rayColor} strokeOpacity="0.75" strokeWidth={1.4} />
-          {emergent ? (
-            <line x1={lensX} y1={tipY} x2={emergent.x} y2={emergent.y} stroke={rayColor} strokeOpacity="0.75" strokeWidth={1.4} />
+          {showRay(1) ? (
+            <>
+              <line x1={objX} y1={tipY} x2={lensX} y2={tipY} stroke={rayColor} strokeOpacity="0.8" strokeWidth={rayWidth} />
+              <line x1={lensX} y1={tipY} x2={emergent.x} y2={emergent.y} stroke={rayColor} strokeOpacity="0.8" strokeWidth={rayWidth} />
+            </>
           ) : null}
-          <line
-            x1={objX}
-            y1={tipY}
-            x2={lensX + ((lensX - objX) / Math.max(Math.abs(lensX - objX), 1)) * (w - lensX) * 0.9}
-            y2={axisY + ((axisY - tipY) / Math.max(Math.abs(lensX - objX), 1)) * (w - lensX) * 0.9}
-            stroke={rayColor}
-            strokeOpacity="0.45"
-            strokeWidth={1.2}
-          />
+          {showRay(2) && central ? (
+            <line x1={objX} y1={tipY} x2={central.x} y2={central.y} stroke={rayColor} strokeOpacity="0.62" strokeWidth={rayWidth} />
+          ) : null}
+          {showRay(3) && third ? (
+            <>
+              <line x1={objX} y1={tipY} x2={lensX} y2={third.yLens} stroke={rayColor} strokeOpacity="0.7" strokeWidth={rayWidth} />
+              <line x1={lensX} y1={third.yLens} x2={third.end.x} y2={third.end.y} stroke={rayColor} strokeOpacity="0.7" strokeWidth={rayWidth} />
+            </>
+          ) : null}
         </g>
       ) : null}
 
       {/* image */}
-      {imageX !== null && Math.abs(imageH) > 0.5 && imageX > 4 && imageX < w - 4 ? (
+      {imageX !== null && Math.abs(imageH) > 0.5 && imageX > axisStart && imageX < axisEnd ? (
         <g>
           <Arrow
             x1={imageX}
@@ -428,6 +464,11 @@ function CircuitView({ sim, w, h, fs, ink, accent, font }) {
 export default function SimulationFigure({ el, w, h, style = {} }) {
   const sim = el?.sim || {};
   const meta = SIM_BY_KIND[sim.kind] || SIM_BY_KIND.lens;
+  // Nom de la configuration affichée, utile quand plusieurs réglages coexistent.
+  const configName =
+    Array.isArray(el?.simConfigs) && el.simConfigs.length > 1
+      ? el.simConfigs.find((config) => config.id === el.activeConfigId)?.name
+      : null;
   const duration = Math.max(0.1, Number(sim.duration) || 5);
   const [playing, setPlaying] = useState(false);
   const [time, setTime] = useState(null);
@@ -490,7 +531,7 @@ export default function SimulationFigure({ el, w, h, style = {} }) {
   return (
     <g>
       <text x={8} y={fs * 1.15} fontSize={fs * 0.82} fontWeight="700" fill={ink} fillOpacity="0.7" fontFamily={font}>
-        {meta.short}
+        {configName ? `${meta.short} · ${configName}` : meta.short}
       </text>
       <g transform={`translate(0 ${infoH * 0.35})`}>
         {sim.kind === "motion" ? (

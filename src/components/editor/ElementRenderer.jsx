@@ -85,12 +85,14 @@ export default function ElementRenderer({
         ? `url(#pat-${el.id})`
         : el.style.fill;
 
+  const arrowScale = Math.min(4, Math.max(0.4, Number(el.dims?.arrowSize) || 1));
+
   const defs = (
     <defs>
-      <marker id={`mk-${el.id}-end`} viewBox="0 0 10 10" refX="8" refY="5" markerWidth="4" markerHeight="4" orient="auto-start-reverse">
+      <marker id={`mk-${el.id}-end`} viewBox="0 0 10 10" refX="8" refY="5" markerWidth={4 * arrowScale} markerHeight={4 * arrowScale} orient="auto-start-reverse">
         <path d="M0 0 L10 5 L0 10 z" fill={el.style.stroke} />
       </marker>
-      <marker id={`mk-${el.id}-start`} viewBox="0 0 10 10" refX="8" refY="5" markerWidth="4" markerHeight="4" orient="auto-start-reverse">
+      <marker id={`mk-${el.id}-start`} viewBox="0 0 10 10" refX="8" refY="5" markerWidth={4 * arrowScale} markerHeight={4 * arrowScale} orient="auto-start-reverse">
         <path d="M0 0 L10 5 L0 10 z" fill={el.style.stroke} />
       </marker>
       {pattern && pattern !== "gradient" ? (
@@ -235,7 +237,7 @@ export default function ElementRenderer({
       hit = <rect width={el.w} height={el.h} fill="transparent" />;
       break;
     case "science":
-      body = <ScienceFigure symbol={el.symbol} w={el.w} h={el.h} style={el.style} />;
+      body = <ScienceFigure symbol={el.symbol} w={el.w} h={el.h} style={el.style} dims={el.dims} />;
       hit = <rect width={el.w} height={el.h} fill="transparent" />;
       break;
     case "geometry":

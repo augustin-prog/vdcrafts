@@ -106,7 +106,7 @@ export default function PropertiesPanel({ editor, territoryMode = "paint", onTer
               </SmallButton>
             </div>
           </PanelSection>
-          <CommonProps el={el} onChange={patch} onStyle={(s) => patch({ style: { ...el.style, ...s } })} />
+          {/* Données et paramètres du type d'abord, puis dimensions, position et apparence. */}
           <TypeProps
             el={el}
             pages={editor.doc.pages}
@@ -116,6 +116,7 @@ export default function PropertiesPanel({ editor, territoryMode = "paint", onTer
             onTerritoryModeChange={onTerritoryModeChange}
             onCreateChart={createLinkedChart}
           />
+          <CommonProps el={el} onChange={patch} onStyle={(s) => patch({ style: { ...el.style, ...s } })} />
           <PanelSection title="Réutiliser">
             <SmallButton
               icon={Bookmark}

@@ -1,27 +1,35 @@
 import { scienceSymbol } from "@/lib/editor/scienceSymbols";
 
+const clamp = (value, min, max) => Math.min(Math.max(value, min), max);
+
 /**
  * Rend un symbole de la bibliothèque scientifique dans la boîte de l'élément.
  * Le dessin est vectoriel et suit les couleurs choisies par l'utilisateur.
  */
-export default function ScienceFigure({ symbol, w, h, style = {} }) {
+export default function ScienceFigure({ symbol, w, h, style = {}, dims }) {
   const def = scienceSymbol(symbol);
-  const size = Math.min(w, h);
-  const scale = size / 100;
-  const tx = (w - size) / 2;
-  const ty = (h - size) / 2;
+  const base = Math.min(w, h);
+  // Étirement indépendant : le symbole se déforme sans changer de place.
+  const stretchX = clamp(dims?.stretchX ?? 1, 0.3, 3);
+  const stretchY = clamp(dims?.stretchY ?? 1, 0.3, 3);
+  const drawW = Math.max(8, base * stretchX);
+  const drawH = Math.max(8, base * stretchY);
+  const scaleX = drawW / 100;
+  const scaleY = drawH / 100;
+  const tx = (w - drawW) / 2;
+  const ty = (h - drawH) / 2;
 
   const stroke = style.stroke && style.stroke !== "transparent" ? style.stroke : "#17243C";
   const accent = style.accent || "#12CBE8";
   const fillColor = style.fill && style.fill !== "transparent" ? style.fill : "#12CBE8";
-  const weight = Math.min(2.4, Math.max(0.85, size / 110));
+  const weight = clamp((base / 110) * (dims?.strokeScale ?? 1), 0.4, 6);
 
   const colorOf = (role) => (role === "accent" ? accent : stroke);
 
   return (
-    <g transform={`translate(${tx} ${ty}) scale(${scale})`}>
+    <g transform={`translate(${tx} ${ty}) scale(${scaleX} ${scaleY})`}>
       {def.shapes.map((shape, i) => {
-        const width = ((shape.width || 2) * weight) / scale;
+        const width = ((shape.width || 2) * weight) / ((scaleX + scaleY) / 2);
         switch (shape.k) {
           case "line":
             return (
