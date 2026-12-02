@@ -46,6 +46,25 @@ function IconButton({ icon: Icon, label, onClick, active, disabled, className, a
   );
 }
 
+function PanelToggle({ icon: Icon, label, hint, onClick, active }) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      title={`${label} — ${hint}`}
+      aria-label={hint}
+      aria-pressed={active}
+      className={cn(
+        "flex h-6 items-center gap-1 rounded px-1.5 text-[10.5px] font-semibold transition-colors",
+        active ? "bg-muted text-foreground" : "text-muted-foreground hover:bg-muted hover:text-foreground",
+      )}
+    >
+      <Icon className="h-3.5 w-3.5 shrink-0" strokeWidth={1.9} />
+      <span className="hidden sm:inline">{label}</span>
+    </button>
+  );
+}
+
 function SaveState({ state }) {
   if (state === "saving") {
     return (
@@ -208,10 +227,28 @@ export default function EditorHeader({
           active={level === "debutant"}
           className="h-7 w-7"
         />
-        <div className="hidden items-center gap-0.5 rounded-md border border-border p-0.5 md:flex">
-          <IconButton icon={PanelLeft} label="Outils" onClick={onToggleLeft} active={leftOpen} className="h-6 w-6" />
-          <IconButton icon={PanelRight} label="Propriétés" onClick={onToggleRight} active={rightOpen} className="h-6 w-6" />
-          <IconButton icon={PanelBottom} label="Pages et étapes" onClick={onToggleBottom} active={bottomOpen} className="h-6 w-6" />
+        <div className="flex items-center gap-0.5 rounded-md border border-border p-0.5">
+          <PanelToggle
+            icon={PanelLeft}
+            label="Outils"
+            hint="Afficher ou réduire le panneau des outils et figurés"
+            onClick={onToggleLeft}
+            active={leftOpen}
+          />
+          <PanelToggle
+            icon={PanelRight}
+            label="Propriétés"
+            hint="Afficher ou réduire le panneau des propriétés"
+            onClick={onToggleRight}
+            active={rightOpen}
+          />
+          <PanelToggle
+            icon={PanelBottom}
+            label="Animations"
+            hint="Afficher ou réduire le panneau des pages, étapes et animations"
+            onClick={onToggleBottom}
+            active={bottomOpen}
+          />
         </div>
 
         <div className="relative">

@@ -74,7 +74,7 @@ export default function UsersTable({ users = [], subscriptions = [], counters = 
                     className="h-7 rounded border border-border bg-background px-1 text-[10.5px]"
                   >
                     <option value="free">Free</option>
-                    <option value="plus">Plus</option>
+                    <option value="plus">Pro</option>
                   </select>
                 </td>
                 <td className="px-2 py-1.5">

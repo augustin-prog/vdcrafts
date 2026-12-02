@@ -35,6 +35,7 @@ import {
   Sparkles,
   Layers,
   ChevronRight,
+  ChevronLeft,
   Search,
   Network,
   Brain,
@@ -135,7 +136,7 @@ function SectionTitle({ children }) {
   );
 }
 
-export default function LeftPanel({ editor, onImportProject, onOpenRightTab, level = "avance" }) {
+export default function LeftPanel({ editor, onImportProject, onOpenRightTab, onClose, level = "avance" }) {
   const [tab, setTab] = useState("tools");
   const { page, doc, tool, setTool, addElement } = editor;
   const fileRef = useRef(null);
@@ -386,10 +387,19 @@ export default function LeftPanel({ editor, onImportProject, onOpenRightTab, lev
       </div>
 
       <div className="flex min-w-0 flex-1 flex-col">
-        <div className="flex h-9 shrink-0 items-center border-b border-border px-3">
+        <div className="flex h-9 shrink-0 items-center gap-1 border-b border-border px-3">
           <span className="text-[11px] font-bold uppercase tracking-[0.1em] text-foreground">
             {tab === "tools" ? "Outils" : tab === "library" ? "Éléments" : tab === "science" ? "Sciences" : "Cartes"}
           </span>
+          <button
+            type="button"
+            onClick={onClose}
+            title="Réduire le panneau"
+            aria-label="Réduire le panneau des outils"
+            className="ml-auto flex h-6 w-6 items-center justify-center rounded text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+          >
+            <ChevronLeft className="h-3.5 w-3.5" />
+          </button>
         </div>
 
         <div className="thin-scrollbar min-h-0 flex-1 overflow-y-auto px-2 pb-2">

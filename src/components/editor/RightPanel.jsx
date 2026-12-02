@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { SlidersHorizontal, Layers, Zap, Sparkles } from "lucide-react";
+import { SlidersHorizontal, Layers, Zap, Sparkles, ChevronRight } from "lucide-react";
 import { cn } from "@/lib/utils";
 import PropertiesPanel from "./PropertiesPanel";
 import LayersPanel from "./LayersPanel";
@@ -20,6 +20,7 @@ export default function RightPanel({
   onPreview,
   territoryMode = "paint",
   onTerritoryModeChange,
+  onClose,
 }) {
   const [localTab, setLocalTab] = useState("props");
   const active = tab ?? localTab;
@@ -49,6 +50,15 @@ export default function RightPanel({
             </button>
           );
         })}
+        <button
+          type="button"
+          onClick={onClose}
+          title="Réduire le panneau"
+          aria-label="Réduire le panneau des propriétés"
+          className="flex w-7 shrink-0 items-center justify-center text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+        >
+          <ChevronRight className="h-3.5 w-3.5" />
+        </button>
       </div>
 
       <div className="thin-scrollbar min-h-0 flex-1 overflow-y-auto">

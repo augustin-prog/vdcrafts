@@ -172,7 +172,7 @@ function SubscriptionPage() {
               {subscription?.cancel_at_period_end ? (
                 <p className="mt-3 rounded-md bg-brand-orange/12 px-2 py-1.5 text-[11px] leading-relaxed text-brand-orange-ink">
                   {L(
-                    `Résiliation programmée : l'accès Plus reste actif jusqu'au ${dateLabel(subscription.current_period_end)}, puis retour à Free sans suppression de vos supports.`,
+                    `Résiliation programmée : l'accès Pro reste actif jusqu'au ${dateLabel(subscription.current_period_end)}, puis retour à Free sans suppression de vos supports.`,
                     `Cancellation scheduled: Plus stays active until ${dateLabel(subscription.current_period_end)}, then back to Free without deleting your files.`,
                   )}
                 </p>

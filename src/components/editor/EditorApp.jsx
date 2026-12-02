@@ -10,6 +10,7 @@ import EditorHeader from "./EditorHeader";
 import LeftPanel from "./LeftPanel";
 import RightPanel from "./RightPanel";
 import BottomBar from "./BottomBar";
+import ResizeHandle from "./ResizeHandle";
 import EditorCanvas from "./EditorCanvas";
 import Presentation from "./Presentation";
 
@@ -24,9 +25,13 @@ export default function EditorApp({ project, localMode = false, onSave, onBack, 
   const [territoryMode, setTerritoryMode] = useState("paint");
   // Territoire cliqué sur une carte : nom + identifiant, pour le retirer d'un clic.
   const [territory, setTerritory] = useState(null);
+  // Par défaut, seul le panneau des outils est ouvert : le canevas garde la place.
   const [leftOpen, setLeftOpen] = useState(true);
-  const [rightOpen, setRightOpen] = useState(true);
-  const [bottomOpen, setBottomOpen] = useState(true);
+  const [rightOpen, setRightOpen] = useState(false);
+  const [bottomOpen, setBottomOpen] = useState(false);
+  const [leftWidth, setLeftWidth] = useState(296);
+  const [rightWidth, setRightWidth] = useState(318);
+  const [bottomHeight, setBottomHeight] = useState(186);
   const [rightTab, setRightTab] = useState("props");
   const [view, setView] = useState(null);
   const [share, setShare] = useState({
@@ -368,21 +373,31 @@ export default function EditorApp({ project, localMode = false, onSave, onBack, 
 
       <div className="relative flex min-h-0 flex-1">
         {leftOpen ? (
-          <aside className="absolute inset-y-0 left-0 z-20 w-[296px] border-r border-border bg-card shadow-float lg:static lg:shadow-none">
-            <LeftPanel
-              editor={editor}
-              level={level}
-              onOpenRightTab={(nextTab) => {
-                setRightTab(nextTab);
-                setRightOpen(true);
-              }}
-              onImportProject={(content, importedTitle) => {
-                commit(() => content);
-                if (importedTitle) setTitle(importedTitle);
-                setView(null);
-              }}
+          <>
+            <aside
+              style={{ width: leftWidth }}
+              className="z-20 min-h-0 max-w-[46vw] shrink-0 overflow-hidden border-r border-border bg-card lg:max-w-none"
+            >
+              <LeftPanel
+                editor={editor}
+                level={level}
+                onClose={() => setLeftOpen(false)}
+                onOpenRightTab={(nextTab) => {
+                  setRightTab(nextTab);
+                  setRightOpen(true);
+                }}
+                onImportProject={(content, importedTitle) => {
+                  commit(() => content);
+                  if (importedTitle) setTitle(importedTitle);
+                  setView(null);
+                }}
+              />
+            </aside>
+            <ResizeHandle
+              label="Redimensionner le panneau des outils"
+              onResize={(delta) => setLeftWidth((width) => Math.min(520, Math.max(200, width + delta)))}
             />
-          </aside>
+          </>
         ) : null}
 
         <main className="relative flex min-w-0 flex-1 flex-col bg-workspace">
@@ -433,20 +448,44 @@ export default function EditorApp({ project, localMode = false, onSave, onBack, 
               animation={preview}
             />
           </div>
-          {bottomOpen ? <BottomBar editor={editor} onPreview={(anim, id) => setPreview({ id: id || selection[0], animation: anim, key: Date.now() })} /> : null}
+          {bottomOpen ? (
+            <>
+              <ResizeHandle
+                orientation="horizontal"
+                label="Redimensionner le panneau des pages et animations"
+                onResize={(delta) => setBottomHeight((height) => Math.min(360, Math.max(120, height - delta)))}
+              />
+              <BottomBar
+                editor={editor}
+                height={bottomHeight}
+                onClose={() => setBottomOpen(false)}
+                onPreview={(anim, id) => setPreview({ id: id || selection[0], animation: anim, key: Date.now() })}
+              />
+            </>
+          ) : null}
         </main>
 
         {rightOpen ? (
-          <aside className="absolute inset-y-0 right-0 z-20 w-[318px] border-l border-border bg-card shadow-float lg:static lg:shadow-none">
-            <RightPanel
-              editor={editor}
-              tab={rightTab}
-              territoryMode={territoryMode}
-              onTerritoryModeChange={setTerritoryMode}
-              onTabChange={setRightTab}
-              onPreview={(anim, id) => setPreview({ id: id || selection[0], animation: anim, key: Date.now() })}
+          <>
+            <ResizeHandle
+              label="Redimensionner le panneau des propriétés"
+              onResize={(delta) => setRightWidth((width) => Math.min(520, Math.max(240, width - delta)))}
             />
-          </aside>
+            <aside
+              style={{ width: rightWidth }}
+              className="z-20 min-h-0 max-w-[46vw] shrink-0 overflow-hidden border-l border-border bg-card lg:max-w-none"
+            >
+              <RightPanel
+                editor={editor}
+                tab={rightTab}
+                territoryMode={territoryMode}
+                onClose={() => setRightOpen(false)}
+                onTerritoryModeChange={setTerritoryMode}
+                onTabChange={setRightTab}
+                onPreview={(anim, id) => setPreview({ id: id || selection[0], animation: anim, key: Date.now() })}
+              />
+            </aside>
+          </>
         ) : null}
       </div>
 

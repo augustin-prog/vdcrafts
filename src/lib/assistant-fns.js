@@ -16,7 +16,7 @@ const LIMIT_MESSAGES = {
     guest:
       "Les réponses générées par l'IA sont réservées aux comptes gratuits. La FAQ et les réponses enregistrées restent disponibles sans compte, et la création reste accessible en mode invité.",
     no_quota:
-      "Votre offre actuelle n'inclut pas de réponse générée par l'IA. La FAQ et les réponses enregistrées restent disponibles ; l'offre Free en prévoit 5 par mois.",
+      "Votre offre actuelle ne permet pas encore de réponse personnalisée. La FAQ et les réponses enregistrées restent disponibles.",
     user_quota:
       "Votre quota de {limit} réponses générées ce mois est atteint. La FAQ et les réponses enregistrées restent disponibles ; l'offre Plus en prévoit 50 par mois.",
     budget:

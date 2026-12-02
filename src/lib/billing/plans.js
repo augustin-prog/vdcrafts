@@ -81,7 +81,7 @@ export const DEFAULT_PLANS = {
   },
   plus: {
     id: "plus",
-    label: { fr: "Plus", en: "Plus" },
+    label: { fr: "Pro", en: "Pro" },
     price_cents: 299,
     currency: "EUR",
     commercial_cap: false,

@@ -88,6 +88,7 @@ function TemplatesPage() {
               ) : (
                 <Link
                   to="/demo"
+                  search={{ template: template.id }}
                   className="mt-3 inline-flex h-8 items-center justify-center gap-1.5 rounded-md border border-border px-3 text-[11.5px] font-semibold text-foreground hover:bg-accent"
                 >
                   {lang === "en" ? "Try in guest mode" : "Essayer en mode invité"} <ArrowRight className="h-3 w-3" />

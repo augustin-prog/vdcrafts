@@ -328,7 +328,7 @@ export const FAQ = [
     "language|english|french|translation"),
   E("assistant", "comptes", ["home", "aide"],
     "Qui sont Vizio et Crafta ?",
-    "Deux identités du même assistant : mêmes connaissances et mêmes capacités. L'assistant répond d'abord avec les réponses enregistrées, sans consommer de crédit IA, et reste facultatif.",
+    "Deux identités du même assistant : mêmes connaissances et mêmes capacités. L'assistant reste facultatif et répond d'abord à partir de sa documentation.",
     "vizio|crafta|assistant|ia|aide|chat",
     "Who are Vizio and Crafta?",
     "Two identities of the same assistant: same knowledge and same abilities. It answers first with recorded answers, without spending AI credit, and remains optional.",

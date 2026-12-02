@@ -17,7 +17,7 @@ export const Route = createFileRoute("/tarifs")({
       {
         name: "description",
         content:
-          "Les offres VDCraft : Invité sans compte, Free et Plus. Limites, exports, partage privé et réponses générées. Offre Plus en préparation, mode test.",
+          "Les offres VDCraft : Invité sans compte, Free et Pro. Limites, exports, partage privé et réponses générées. Offre Pro en préparation, mode test.",
       },
       { property: "og:url", content: "https://vdcraft.base44.app/tarifs" },
     ],
@@ -145,7 +145,7 @@ function PricingPage() {
       eyebrow={L("Offres", "Plans")}
       title={L("Créez librement, payez seulement si vous en avez besoin.", "Create freely, pay only if you need to.")}
       intro={L(
-        "Le mode invité et l'offre Free couvrent l'essentiel des outils. L'offre Plus est en préparation : elle est présentée ici en mode test, sans paiement réel.",
+        "Le mode invité et l'offre Free couvrent l'essentiel des outils. L'offre Pro est en préparation : elle est présentée ici en mode test, sans paiement réel.",
         "Guest mode and the Free plan cover the essential tools. The Plus plan is being prepared: it is shown here in test mode, without real payment.",
       )}
       wide
@@ -154,7 +154,7 @@ function PricingPage() {
         <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-brand-yellow-ink" />
         <p className="text-[11.5px] leading-relaxed text-foreground/85">
           {L(
-            "Mode test : aucun paiement réel n'est possible, aucune carte bancaire n'est demandée ni conservée. L'offre Plus est en préparation et son activation se fait par un paiement simulé, confirmé côté serveur.",
+            "Mode test : aucun paiement réel n'est possible, aucune carte bancaire n'est demandée ni conservée. L'offre Pro est en préparation et son activation se fait par un paiement simulé, confirmé côté serveur.",
             "Test mode: no real payment is possible, no bank card is requested or stored. The Plus plan is being prepared and is activated through a simulated payment confirmed server-side.",
           )}
         </p>
@@ -189,7 +189,7 @@ function PricingPage() {
         />
 
         <PlanCard
-          name={L("Plus", "Plus")}
+          name={L("Pro", "Pro")}
           tagline={L("Pour aller plus loin", "To go further")}
           price={plusPrice}
           period={L("/ mois", "/ month")}
@@ -229,7 +229,7 @@ function PricingPage() {
                 <th className="px-4 py-2 font-bold">{L("Inclus", "Included")}</th>
                 <th className="px-3 py-2 font-bold">{L("Invité", "Guest")}</th>
                 <th className="px-3 py-2 font-bold">Free</th>
-                <th className="px-3 py-2 font-bold">Plus</th>
+                <th className="px-3 py-2 font-bold">Pro</th>
               </tr>
             </thead>
             <tbody>

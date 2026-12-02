@@ -1,10 +1,14 @@
 import { useState } from "react";
 import { Link } from "@tanstack/react-router";
-import { Search, LogOut, User, ChevronDown, Home, LayoutGrid, Settings } from "lucide-react";
+import { Search, LogOut, User, ChevronDown, Home, LayoutGrid, Settings, Plus, Tag } from "lucide-react";
 import ThemeToggle from "@/components/ui/theme-toggle";
 import Logo from "@/components/brand/Logo";
 import LanguageSwitcher from "@/components/site/LanguageSwitcher";
 import { useAuth } from "@/lib/AuthContext";
+
+const navClass =
+  "flex items-center gap-1.5 rounded-md px-2.5 py-1.5 text-[12px] font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground";
+const navActive = "bg-muted font-semibold text-foreground";
 
 export default function DashboardHeader({ query, onQueryChange }) {
   const { user, logout } = useAuth();
@@ -17,33 +21,27 @@ export default function DashboardHeader({ query, onQueryChange }) {
     .toUpperCase();
 
   return (
-    <header className="sticky top-0 z-30 flex h-14 items-center gap-3 border-b border-border bg-card/95 px-3 backdrop-blur-xl sm:px-5">
-      <Link to="/dashboard" aria-label="Mes supports">
+    <header className="sticky top-0 z-30 flex h-14 items-center gap-2 border-b border-border bg-card/95 px-3 backdrop-blur-xl sm:gap-3 sm:px-5">
+      <Link to="/dashboard" aria-label="Mes supports" className="shrink-0">
         <Logo size={26} />
       </Link>
 
-      <nav className="ml-3 hidden items-center gap-0.5 md:flex">
-        <Link
-          to="/dashboard"
-          className="flex items-center gap-1.5 rounded-md bg-muted px-2.5 py-1.5 text-[12px] font-semibold text-foreground"
-        >
-          <LayoutGrid className="h-3.5 w-3.5" /> Mes supports
+      <nav className="ml-1 hidden items-center gap-0.5 md:flex" aria-label="Navigation principale">
+        <Link to="/" className={navClass}>
+          <Home className="h-3.5 w-3.5" /> Accueil
         </Link>
-        <Link
-          to="/"
-          className="flex items-center gap-1.5 rounded-md px-2.5 py-1.5 text-[12px] font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
-        >
-          <Home className="h-3.5 w-3.5" /> Page d'accueil
+        <Link to="/dashboard" className={navClass} activeProps={{ className: navActive }}>
+          <LayoutGrid className="h-3.5 w-3.5" /> Mon espace
         </Link>
-        <Link
-          to="/demo"
-          className="rounded-md px-2.5 py-1.5 text-[12px] font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
-        >
-          Essai libre
+        <Link to="/dashboard" search={{ create: "1" }} className={navClass}>
+          <Plus className="h-3.5 w-3.5" /> Créer
+        </Link>
+        <Link to="/tarifs" className={navClass} activeProps={{ className: navActive }}>
+          <Tag className="h-3.5 w-3.5" /> Offres
         </Link>
       </nav>
 
-      <div className="relative ml-auto w-full max-w-[280px]">
+      <div className="relative ml-auto w-full max-w-[240px]">
         <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground" />
         <input
           value={query}
@@ -60,7 +58,16 @@ export default function DashboardHeader({ query, onQueryChange }) {
       <LanguageSwitcher compact className="hidden sm:inline-flex" />
       <ThemeToggle className="h-8 w-8" />
 
-      <div className="relative">
+      <Link
+        to="/settings"
+        aria-label="Paramètres"
+        title="Paramètres"
+        className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-md border border-border text-foreground/75 transition-colors hover:bg-muted hover:text-foreground"
+      >
+        <Settings className="h-4 w-4" />
+      </Link>
+
+      <div className="relative shrink-0">
         <button
           type="button"
           onClick={() => setMenu((v) => !v)}
@@ -99,7 +106,7 @@ export default function DashboardHeader({ query, onQueryChange }) {
                 onClick={() => setMenu(false)}
                 className="flex items-center gap-2 rounded px-2 py-1.5 text-[11.5px] font-medium hover:bg-muted"
               >
-                <Home className="h-3.5 w-3.5" /> Page d'accueil
+                <Home className="h-3.5 w-3.5" /> Accueil
               </Link>
               <button
                 type="button"

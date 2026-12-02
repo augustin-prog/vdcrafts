@@ -1,4 +1,5 @@
 import { useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { Link } from "@tanstack/react-router";
 import {
   MoreHorizontal,
@@ -78,7 +79,8 @@ function ActionsMenu({ project, trashMode, onRename, onDuplicate, onDelete, onSh
       >
         <MoreHorizontal className="h-4 w-4" />
       </button>
-      {open ? (
+      {open && typeof document !== "undefined"
+        ? createPortal(
         <>
           <div className="fixed inset-0 z-40" onClick={() => setOpen(false)} />
           <div
@@ -110,8 +112,10 @@ function ActionsMenu({ project, trashMode, onRename, onDuplicate, onDelete, onSh
               </button>
             ))}
           </div>
-        </>
-      ) : null}
+        </>,
+        document.body,
+      )
+        : null}
     </div>
   );
 }

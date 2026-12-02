@@ -6,7 +6,7 @@ import ProjectPreview from "@/components/dashboard/ProjectPreview";
 import { PAGE_TRANSITIONS } from "@/lib/editor/constants";
 import { cn } from "@/lib/utils";
 
-export default function BottomBar({ editor, onPreview }) {
+export default function BottomBar({ editor, onPreview, height = 186, onClose }) {
   const [tab, setTab] = useState("pages");
   const [open, setOpen] = useState(true);
   const { doc, page, pageIndex, setPageIndex, addPage, duplicatePage, deletePage, renamePage, movePage, updatePageSettings, captureStep, applyStep, deleteStep, stepIndex } = editor;
@@ -29,8 +29,8 @@ export default function BottomBar({ editor, onPreview }) {
   }
 
   return (
-    <div className="flex h-[186px] flex-col border-t border-border bg-card">
-      <div className="flex h-9 items-center gap-2 border-b border-border px-2">
+    <div className="flex flex-col border-t border-border bg-card" style={{ height }}>
+      <div className="flex h-9 shrink-0 items-center gap-2 border-b border-border px-2">
         <Segmented
           className="w-[300px]"
           value={tab}
@@ -50,7 +50,8 @@ export default function BottomBar({ editor, onPreview }) {
         </span>
         <button
           type="button"
-          onClick={() => setOpen(false)}
+          onClick={() => (onClose ? onClose() : setOpen(false))}
+          title="Réduire le panneau des pages et animations"
           className="ml-auto flex items-center gap-1 rounded px-1.5 py-0.5 text-[10px] font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
         >
           <ChevronDown className="h-3 w-3" /> Réduire
