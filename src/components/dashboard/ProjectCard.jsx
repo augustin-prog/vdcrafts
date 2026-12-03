@@ -155,6 +155,9 @@ export default function ProjectCard({
   const pages = project.content?.pages?.length || project.page_count || 1;
   const info = [project.level, project.chapter].filter(Boolean).join(" · ");
   const date = timeAgo(project.updated_date);
+  const deletedLabel = project.deleted_at
+    ? `Supprimé le ${new Date(project.deleted_at).toLocaleDateString("fr-FR", { day: "2-digit", month: "short" })}`
+    : "";
   const favorite = Boolean(project.favorite);
   const favoriteButton = onFavorite ? (
     <button
@@ -206,9 +209,10 @@ export default function ProjectCard({
           </p>
         </div>
         {trashMode ? (
-          <span className="hidden shrink-0 text-[11px] font-semibold text-warning-foreground sm:block dark:text-brand-yellow">
-            {meta}
-          </span>
+          <div className="hidden shrink-0 text-right sm:block">
+            <p className="text-[11px] font-semibold text-warning-foreground dark:text-brand-yellow">{meta}</p>
+            {deletedLabel ? <p className="text-[10px] text-muted-foreground">{deletedLabel}</p> : null}
+          </div>
         ) : (
           <>
             <span className="hidden shrink-0 items-center gap-1 text-[11px] text-muted-foreground sm:flex">
@@ -276,7 +280,7 @@ export default function ProjectCard({
             </Link>
           )}
           <p className="mt-0.5 flex flex-wrap items-center gap-1.5 text-[10.5px] text-muted-foreground">
-            {[info, date].filter(Boolean).join(" · ")}
+            {trashMode ? [deletedLabel, meta].filter(Boolean).join(" · ") : [info, date].filter(Boolean).join(" · ")}
           </p>
           <div className="mt-1">
             <Tags tags={project.tags} />
