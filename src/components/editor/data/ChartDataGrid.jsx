@@ -1,84 +1,119 @@
 import { useRef } from "react";
-import { Plus, Trash2, Upload } from "lucide-react";
+import { Plus, Scale, Trash2, Upload } from "lucide-react";
 import { toast } from "sonner";
-import { SERIES_COLORS, parseMatrix, parseNumber } from "@/lib/editor/dataModel";
+import { SERIES_COLORS, parseMatrix, parseNumber, percentShares, redistributePercent } from "@/lib/editor/dataModel";
 import { readFileAsText } from "@/lib/editor/exporters";
 import { SmallButton } from "../controls";
 
 const cellClass =
   "h-6 w-full min-w-[52px] rounded-none border-0 bg-transparent px-1 text-[10.5px] outline-none focus:bg-primary/5";
 
-export default function ChartDataGrid({ categories, series, onChange, L = (fr) => fr }) {
+/**
+ * Grille de saisie du graphique. Chaque modification est calculée à partir de
+ * l'état courant de l'élément (`onData`), jamais d'une copie figée : le support
+ * et ce panneau affichent donc toujours les mêmes valeurs.
+ */
+export default function ChartDataGrid({ categories, series, onData, percentMode = false, L = (fr) => fr }) {
   const fileRef = useRef(null);
 
-  const commit = (nextCategories, nextSeries) =>
-    onChange({
-      categories: nextCategories,
-      series: nextSeries.map((s, i) => ({
-        ...s,
-        id: s.id || `s${i}`,
-        color: s.color || SERIES_COLORS[i % SERIES_COLORS.length],
-      })),
+  const setCell = (si, ci, value) =>
+    onData(({ categories: cats, series: list }) => {
+      const next = list.map((s, i) =>
+        i === si ? { ...s, values: cats.map((_, index) => (index === ci ? value : s.values[index] ?? "")) } : s,
+      );
+      // Mode pourcentages : la part saisie est conservée, les autres suivent.
+      if (percentMode && si === 0) {
+        next[si] = { ...next[si], values: redistributePercent(next[si].values, ci, value) };
+      }
+      return { categories: cats, series: next };
     });
 
-  const setCell = (si, ci, value) => {
-    const nextSeries = series.map((s, i) =>
-      i === si ? { ...s, values: categories.map((_, index) => (index === ci ? value : s.values[index] ?? "")) } : s,
-    );
-    commit([...categories], nextSeries);
-  };
+  const setCategory = (ci, value) =>
+    onData(({ categories: cats, series: list }) => ({
+      categories: cats.map((c, i) => (i === ci ? value : c)),
+      series: list,
+    }));
 
-  const setCategory = (ci, value) => commit(categories.map((c, i) => (i === ci ? value : c)), series);
-  const setSeriesName = (si, value) => commit(categories, series.map((s, i) => (i === si ? { ...s, name: value } : s)));
-  const setSeriesColor = (si, value) => commit(categories, series.map((s, i) => (i === si ? { ...s, color: value } : s)));
+  const setSeriesName = (si, value) =>
+    onData(({ categories: cats, series: list }) => ({
+      categories: cats,
+      series: list.map((s, i) => (i === si ? { ...s, name: value } : s)),
+    }));
 
-  const addCategory = () => commit([...categories, `Catégorie ${categories.length + 1}`], series);
+  const setSeriesColor = (si, value) =>
+    onData(({ categories: cats, series: list }) => ({
+      categories: cats,
+      series: list.map((s, i) => (i === si ? { ...s, color: value } : s)),
+    }));
+
+  const addCategory = () =>
+    onData(({ categories: cats, series: list }) => ({
+      categories: [...cats, `Catégorie ${cats.length + 1}`],
+      series: list,
+    }));
+
   const removeCategory = (ci) =>
-    commit(
-      categories.filter((_, i) => i !== ci),
-      series.map((s) => ({ ...s, values: s.values.filter((_, i) => i !== ci) })),
-    );
+    onData(({ categories: cats, series: list }) => ({
+      categories: cats.filter((_, i) => i !== ci),
+      series: list.map((s) => ({ ...s, values: s.values.filter((_, i) => i !== ci) })),
+    }));
 
   const addSeries = () =>
-    commit(categories, [
-      ...series,
-      {
-        id: `s${series.length}`,
-        name: `Série ${series.length + 1}`,
-        color: SERIES_COLORS[series.length % SERIES_COLORS.length],
-        values: categories.map(() => ""),
-      },
-    ]);
-  const removeSeries = (si) => commit(categories, series.filter((_, i) => i !== si));
+    onData(({ categories: cats, series: list }) => ({
+      categories: cats,
+      series: [
+        ...list,
+        {
+          id: `s${list.length}`,
+          name: `Série ${list.length + 1}`,
+          color: SERIES_COLORS[list.length % SERIES_COLORS.length],
+          values: cats.map(() => ""),
+        },
+      ],
+    }));
+
+  const removeSeries = (si) =>
+    onData(({ categories: cats, series: list }) => ({
+      categories: cats,
+      series: list.filter((_, i) => i !== si),
+    }));
+
+  const equalize = () =>
+    onData(({ categories: cats, series: list }) => ({
+      categories: cats,
+      series: list.map((s, i) => (i === 0 ? { ...s, values: percentShares(cats.map(() => 1), 1) } : s)),
+    }));
 
   const pasteAt = (startRow, startCol, text) => {
     const matrix = parseMatrix(text);
     if (!matrix.length) return;
-    const nextCategories = [...categories];
-    const nextSeries = series.map((s) => ({ ...s, values: [...s.values] }));
-    matrix.forEach((row, r) => {
-      const rowIndex = startRow + r;
-      row.forEach((cell, c) => {
-        const colIndex = startCol + c;
-        if (colIndex < 0) return;
-        if (rowIndex < 0) {
+    onData(({ categories: cats, series: list }) => {
+      const nextCategories = [...cats];
+      const nextSeries = list.map((s) => ({ ...s, values: [...s.values] }));
+      matrix.forEach((row, r) => {
+        const rowIndex = startRow + r;
+        row.forEach((cell, c) => {
+          const colIndex = startCol + c;
+          if (colIndex < 0) return;
+          if (rowIndex < 0) {
+            while (nextCategories.length <= colIndex) nextCategories.push(`Catégorie ${nextCategories.length + 1}`);
+            nextCategories[colIndex] = String(cell);
+            return;
+          }
+          while (nextSeries.length <= rowIndex) {
+            nextSeries.push({
+              id: `s${nextSeries.length}`,
+              name: `Série ${nextSeries.length + 1}`,
+              color: SERIES_COLORS[nextSeries.length % SERIES_COLORS.length],
+              values: [],
+            });
+          }
           while (nextCategories.length <= colIndex) nextCategories.push(`Catégorie ${nextCategories.length + 1}`);
-          nextCategories[colIndex] = String(cell);
-          return;
-        }
-        while (nextSeries.length <= rowIndex) {
-          nextSeries.push({
-            id: `s${nextSeries.length}`,
-            name: `Série ${nextSeries.length + 1}`,
-            color: SERIES_COLORS[nextSeries.length % SERIES_COLORS.length],
-            values: [],
-          });
-        }
-        while (nextCategories.length <= colIndex) nextCategories.push(`Catégorie ${nextCategories.length + 1}`);
-        nextSeries[rowIndex].values[colIndex] = String(cell);
+          nextSeries[rowIndex].values[colIndex] = String(cell);
+        });
       });
+      return { categories: nextCategories, series: nextSeries };
     });
-    commit(nextCategories, nextSeries);
   };
 
   const onPaste = (event, row, col) => {
@@ -172,6 +207,7 @@ export default function ChartDataGrid({ categories, series, onChange, L = (fr) =
                         value={raw}
                         onChange={(event) => setCell(si, ci, event.target.value)}
                         onPaste={(event) => onPaste(event, si, ci)}
+                        inputMode={percentMode ? "decimal" : "text"}
                         className={`${cellClass} text-right tabular-nums ${invalid ? "bg-destructive/10 text-destructive" : ""}`}
                         aria-label={`${serie.name || L("Série", "Series")} · ${categories[ci]}`}
                         title={invalid ? L("Valeur non numérique", "Not a number") : undefined}
@@ -195,6 +231,11 @@ export default function ChartDataGrid({ categories, series, onChange, L = (fr) =
         </table>
       </div>
       <div className="flex gap-1">
+        {percentMode ? (
+          <SmallButton icon={Scale} variant="outline" className="flex-1" onClick={equalize}>
+            {L("Répartir", "Distribute")}
+          </SmallButton>
+        ) : null}
         <SmallButton icon={Plus} variant="outline" className="flex-1" onClick={addSeries}>
           {L("Série", "Series")}
         </SmallButton>
@@ -213,10 +254,15 @@ export default function ChartDataGrid({ categories, series, onChange, L = (fr) =
         />
       </div>
       <p className="text-[9.5px] leading-snug text-muted-foreground">
-        {L(
-          "Collez un bloc depuis un tableur, ou importez un CSV. Virgule ou point décimal acceptés.",
-          "Paste a block from a spreadsheet, or import a CSV. Comma or dot decimals are accepted.",
-        )}
+        {percentMode
+          ? L(
+              "Saisissez un pourcentage : les autres parts sont réparties proportionnellement pour rester à 100 %.",
+              "Type a percentage: the other slices are shared proportionally to stay at 100%.",
+            )
+          : L(
+              "Collez un bloc depuis un tableur, ou importez un CSV. Virgule ou point décimal acceptés.",
+              "Paste a block from a spreadsheet, or import a CSV. Comma or dot decimals are accepted.",
+            )}
       </p>
     </div>
   );

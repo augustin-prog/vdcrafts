@@ -376,8 +376,9 @@ export const TEMPLATES = [
     cover: "#1d4ed8",
     // Le fond de carte est choisi à la création (Monde, Europe, France…).
     build: (options = {}) => {
-      const mapId = options.mapId || "france-dept";
-      const mapLabel = BASE_MAP_LABELS[mapId] || "France — départements";
+      // Aucun fond par défaut : seule une carte explicitement choisie est insérée.
+      const mapId = options.mapId || null;
+      const mapLabel = BASE_MAP_LABELS[mapId] || "";
       return buildDoc({
         layers: ["Fond de carte"],
         elements: ([fond]) => [
@@ -390,15 +391,19 @@ export const TEMPLATES = [
             text: "Carte à animer",
             style: { fontSize: 34, fontWeight: "800" },
           }),
-          createElement("map", {
-            layerId: fond,
-            name: `Fond de carte — ${mapLabel}`,
-            mapId,
-            x: 56,
-            y: 92,
-            w: 1168,
-            h: 576,
-          }),
+          ...(mapId
+            ? [
+                createElement("map", {
+                  layerId: fond,
+                  name: `Fond de carte — ${mapLabel}`,
+                  mapId,
+                  x: 56,
+                  y: 92,
+                  w: 1168,
+                  h: 576,
+                }),
+              ]
+            : []),
         ],
       });
     },

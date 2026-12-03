@@ -317,4 +317,55 @@ export function columnStats(values = []) {
   return { count: nums.length, sum, avg: sum / nums.length, min: Math.min(...nums), max: Math.max(...nums) };
 }
 
+/** Répartit un total selon des poids, arrondi au plus fort reste (somme exacte). */
+function distributeTotal(total, weights, decimals = 1) {
+  const factor = 10 ** decimals;
+  const sum = weights.reduce((a, b) => a + b, 0);
+  if (!(sum > 0)) return weights.map(() => 0);
+  const exact = weights.map((w) => (w / sum) * total * factor);
+  const parts = exact.map((v) => Math.floor(v));
+  let left = Math.round(total * factor) - parts.reduce((a, b) => a + b, 0);
+  const order = exact.map((v, i) => ({ i, frac: v - parts[i] })).sort((a, b) => b.frac - a.frac);
+  let k = 0;
+  while (left > 0 && order.length) {
+    parts[order[k % order.length].i] += 1;
+    left -= 1;
+    k += 1;
+  }
+  return parts.map((v) => v / factor);
+}
+
+/**
+ * Pourcentages d'un jeu de valeurs : toujours positifs et dont la somme vaut
+ * exactement 100 (le reste d'arrondi va aux plus grandes parts).
+ */
+export function percentShares(values = [], decimals = 1) {
+  const nums = (Array.isArray(values) ? values : []).map((raw) => {
+    const n = parseNumber(raw).value;
+    return Number.isFinite(n) && n > 0 ? n : 0;
+  });
+  return distributeTotal(100, nums, decimals);
+}
+
+/**
+ * Saisie directe d'un pourcentage : la part éditée est conservée, les autres
+ * sont réparties proportionnellement pour que le total reste à 100 %.
+ */
+export function redistributePercent(values = [], index, raw) {
+  const list = Array.isArray(values) ? [...values] : [];
+  const parsed = parseNumber(raw).value;
+  const target = Number.isFinite(parsed) ? Math.min(100, Math.max(0, parsed)) : 0;
+  // Une seule part : elle occupe forcément tout le cercle.
+  if (list.length <= 1) return list.map(() => (target > 0 ? 100 : 0));
+  const others = list.map((value, i) => {
+    if (i === index) return 0;
+    const n = parseNumber(value).value;
+    return Number.isFinite(n) && n > 0 ? n : 0;
+  });
+  // Valeurs nulles : le reste est réparti à parts égales entre les autres parts.
+  const weights = others.some((n) => n > 0) ? others : others.map((_, i) => (i === index ? 0 : 1));
+  const shares = distributeTotal(Math.max(0, 100 - target), weights, 1);
+  return list.map((_, i) => (i === index ? Math.round(target * 10) / 10 : shares[i]));
+}
+
 export const MONTH_LABELS = MONTHS;

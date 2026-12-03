@@ -1,21 +1,19 @@
 import { useLang } from "@/lib/i18n/LanguageContext";
-import { SIM_BY_KIND, SIM_DEFAULTS, SIM_KINDS, computeSimulation } from "@/lib/editor/simulations";
+import { SIM_BY_KIND, SIM_KINDS, computeSimulation } from "@/lib/editor/simulations";
 import {
-  activeConfigId,
-  addConfig,
-  configsOf,
-  patchActive,
-  removeConfig,
-  renameConfig,
-  resetConfig,
-  switchConfig,
+  addConfigFrom,
+  configsOfKind,
+  patchActiveFrom,
+  removeConfigFrom,
+  renameConfigFrom,
+  resetConfigFrom,
+  switchConfigFrom,
+  switchKindFrom,
 } from "@/lib/editor/simConfigs";
 import { NumberField, PanelSection, Segmented, SelectField, SliderField, SmallButton, TextField, ToggleRow } from "../controls";
 
 const fmt = (value, unit = "") =>
   value === null || value === undefined ? "—" : `${String(value).replace(".", ",")}${unit ? ` ${unit}` : ""}`;
-
-const newConfig = (params, name) => ({ id: `sc${Math.random().toString(36).slice(2, 8)}`, name, params });
 
 /** Propriétés d'une simulation scientifique (calcul déterministe, sans IA). */
 export default function SimulationProps({ el, onChange }) {
@@ -26,20 +24,17 @@ export default function SimulationProps({ el, onChange }) {
   const meta = SIM_BY_KIND[sim.kind] || SIM_BY_KIND.lens;
   const result = computeSimulation(sim);
 
-  // Configurations indépendantes : chaque réglage garde ses paramètres.
-  const configs = configsOf(el);
-  const activeId = activeConfigId(el, configs);
+  // Chaque modèle garde ses propres configurations : changer de modèle ne
+  // supprime plus les réglages du précédent, et chaque configuration retrouve
+  // exactement son état (valeurs, rayons, dimensions, couleurs).
+  const configs = configsOfKind(el, sim.kind);
+  const activeId = configs.some((config) => config.id === el.activeConfigId)
+    ? el.activeConfigId
+    : configs[0]?.id;
   const active = configs.find((config) => config.id === activeId) || configs[0];
-  const patch = (values) => onChange(patchActive(el, configs, { ...sim, ...values }));
-  const apply = (next) => {
-    if (next) onChange(next);
-  };
-
-  const switchKind = (value) => {
-    const params = { ...SIM_DEFAULTS[value] };
-    const config = newConfig(params, L("Configuration 1", "Configuration 1"));
-    onChange({ sim: params, simConfigs: [config], activeConfigId: config.id });
-  };
+  // Mise à jour fonctionnelle : l'état courant de l'élément est relu à chaque
+  // réglage, donc aucun paramètre n'est écrasé par une valeur périmée.
+  const patch = (values) => onChange((current) => patchActiveFrom(current, values));
 
   return (
     <>
@@ -48,7 +43,7 @@ export default function SimulationProps({ el, onChange }) {
           label={L("Modèle", "Model")}
           value={sim.kind}
           options={SIM_KINDS.map((kind) => ({ value: kind.value, label: L(kind.label, kind.labelEn || kind.label) }))}
-          onChange={switchKind}
+          onChange={(value) => onChange((current) => switchKindFrom(current, value))}
         />
 
         <div className="rounded-md border border-border bg-muted/40 p-2">
@@ -59,29 +54,29 @@ export default function SimulationProps({ el, onChange }) {
               value: config.id,
               label: config.name || `${L("Configuration", "Configuration")} ${index + 1}`,
             }))}
-            onChange={(value) => apply(switchConfig(configs, value))}
+            onChange={(value) => onChange((current) => switchConfigFrom(current, value))}
             hint={L(
-              "Une seule configuration est affichée à la fois ; chacune garde ses réglages.",
-              "Only one configuration is shown at a time; each keeps its own settings.",
+              "Une seule configuration est affichée à la fois ; chacune garde ses réglages et son modèle.",
+              "Only one configuration is shown at a time; each keeps its own settings and model.",
             )}
           />
           <TextField
             label={L("Nom de la configuration", "Configuration name")}
             value={active?.name || ""}
-            onChange={(value) => onChange({ simConfigs: renameConfig(configs, activeId, value) })}
+            onChange={(value) => onChange((current) => ({ simConfigs: renameConfigFrom(current, null, value) }))}
           />
           <div className="mt-2 grid grid-cols-2 gap-1">
-            <SmallButton variant="outline" onClick={() => apply(addConfig(el, configs, false))}>
+            <SmallButton variant="outline" onClick={() => onChange((current) => addConfigFrom(current, false))}>
               {L("Nouvelle", "New")}
             </SmallButton>
-            <SmallButton variant="outline" onClick={() => apply(addConfig(el, configs, true))}>
+            <SmallButton variant="outline" onClick={() => onChange((current) => addConfigFrom(current, true))}>
               {L("Dupliquer", "Duplicate")}
             </SmallButton>
             <SmallButton
               variant="outline"
               className="col-span-2"
               disabled={configs.length <= 1}
-              onClick={() => apply(removeConfig(el, configs, activeId))}
+              onClick={() => onChange((current) => removeConfigFrom(current, null))}
             >
               {L("Supprimer cette configuration", "Delete this configuration")}
             </SmallButton>
@@ -161,7 +156,7 @@ export default function SimulationProps({ el, onChange }) {
         ) : null}
 
         <ToggleRow label={L("Afficher mesures et formules", "Show measurements and formulas")} checked={sim.showInfo !== false} onChange={(v) => patch({ showInfo: v })} />
-        <SmallButton variant="outline" className="w-full" onClick={() => apply(resetConfig(el, configs))}>
+        <SmallButton variant="outline" className="w-full" onClick={() => onChange((current) => resetConfigFrom(current))}>
           {L("Réinitialiser cette configuration", "Reset this configuration")}
         </SmallButton>
       </PanelSection>

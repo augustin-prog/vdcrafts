@@ -1,4 +1,4 @@
-import { CHART_KINDS, SERIES_COLORS, formatNumber, normalizeChart, parseNumber } from "@/lib/editor/dataModel";
+import { CHART_KINDS, SERIES_COLORS, formatNumber, normalizeChart, parseNumber, percentShares } from "@/lib/editor/dataModel";
 
 const DEFAULTS = {
   legend: true,
@@ -70,9 +70,11 @@ export default function ChartFigure({ chart = {}, w, h, style = {} }) {
 
   const seriesColor = (i) => series[i]?.color || SERIES_COLORS[i % SERIES_COLORS.length];
   const categoryColor = (i) => SERIES_COLORS[i % SERIES_COLORS.length];
+  // Les parts d'un secteur ou d'un anneau ont leurs propres couleurs, réglables.
+  const sliceColor = (i) => cfg.sliceColors?.[i] || categoryColor(i);
 
   const legendItems = isPie
-    ? categories.map((label, i) => ({ label, color: categoryColor(i) }))
+    ? categories.map((label, i) => ({ label, color: sliceColor(i) }))
     : series.map((s, i) => ({ label: s.name || `${series.length > 1 ? "Série" : "Valeur"} ${i + 1}`, color: seriesColor(i) }));
   const showLegend =
     cfg.legend !== false && legendItems.length > 1 && (isPie || series.length > 1 || Boolean(series[0]?.name));
@@ -488,7 +490,16 @@ export default function ChartFigure({ chart = {}, w, h, style = {} }) {
     const first = series[0];
     if (!first) return null;
     const values = categories.map((_, i) => Math.abs(value(first.values[i]) ?? 0));
-    const total = values.reduce((a, b) => a + b, 0) || 1;
+    const total = values.reduce((a, b) => a + b, 0);
+    if (!(total > 0)) {
+      return (
+        <text x={w / 2} y={h / 2} textAnchor="middle" fontSize={fs} fill={ink} fillOpacity="0.6" fontFamily={font}>
+          Saisissez au moins une valeur positive pour afficher les proportions.
+        </text>
+      );
+    }
+    // Parts arrondies dont la somme vaut exactement 100 %.
+    const shares = percentShares(values, 1);
     const cx = plot.left + plot.w / 2;
     const cy = plot.top + plot.h / 2;
     const radius = Math.min(plot.w, plot.h) / 2 - fs * 0.4;
@@ -497,7 +508,8 @@ export default function ChartFigure({ chart = {}, w, h, style = {} }) {
     return (
       <g>
         {values.map((v, i) => {
-          const sweep = (v / total) * Math.PI * 2;
+          const share = shares[i];
+          const sweep = (share / 100) * Math.PI * 2;
           const end = start + sweep;
           const large = sweep > Math.PI ? 1 : 0;
           const p1 = { x: cx + Math.cos(start) * radius, y: cy + Math.sin(start) * radius };
@@ -509,10 +521,14 @@ export default function ChartFigure({ chart = {}, w, h, style = {} }) {
           start = end;
           return (
             <g key={`sl${i}`} {...reveal(i)}>
-              <path d={path} fill={categoryColor(i)} stroke="#ffffff" strokeWidth={Math.max(1.5, fs * 0.14)}>
-                <title>{`${categories[i]} : ${fmt(v)} (${Math.round((v / total) * 1000) / 10} %)`}</title>
+              <path d={path} fill={sliceColor(i)} stroke="#ffffff" strokeWidth={Math.max(1.5, fs * 0.14)}>
+                <title>
+                  {cfg.percentMode
+                    ? `${categories[i]} : ${formatNumber(share, { decimals: 1 })} %`
+                    : `${categories[i]} : ${fmt(v)} (${formatNumber(share, { decimals: 1 })} %)`}
+                </title>
               </path>
-              {cfg.showValues && sweep > 0.28 ? (
+              {cfg.showValues && share >= 4 ? (
                 <text
                   x={cx + Math.cos((start + end) / 2) * (inner > 0 ? (radius + inner) / 2 : radius * 0.65)}
                   y={cy + Math.sin((start + end) / 2) * (inner > 0 ? (radius + inner) / 2 : radius * 0.65)}
@@ -523,7 +539,7 @@ export default function ChartFigure({ chart = {}, w, h, style = {} }) {
                   fill="#ffffff"
                   fontFamily={font}
                 >
-                  {Math.round((v / total) * 100)} %
+                  {formatNumber(share, { decimals: share % 1 ? 1 : 0 })} %
                 </text>
               ) : null}
             </g>

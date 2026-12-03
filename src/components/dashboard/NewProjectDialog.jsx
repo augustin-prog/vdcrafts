@@ -5,12 +5,13 @@ import { toast } from "sonner";
 import { checkProjectQuota } from "@/lib/billing-fns";
 import { createProject } from "@/lib/project-fns";
 import { EXAMPLE_TEMPLATE_IDS, TEMPLATES, blankDocFor, templateById } from "@/lib/editor/templates";
-import { MAPS, PAGE_PRESETS } from "@/lib/editor/constants";
+import { PAGE_PRESETS } from "@/lib/editor/constants";
 import { Segmented } from "@/components/editor/controls";
 import { buildHistoricalDoc, buildImportedMapDoc } from "@/lib/editor/historicalDoc";
 import { historicalTitle } from "@/lib/editor/historicalMaps";
 import { readFileAsText } from "@/lib/editor/exporters";
 import HistoricalMapPanel from "./HistoricalMapPanel";
+import MapPicker from "./MapPicker";
 
 const CATEGORIES = ["Tous", "Essentiel", "Cartes", "Croquis", "Schémas", "Interactif"];
 
@@ -46,7 +47,7 @@ export default function NewProjectDialog({ open, onClose, onCreated, initialTemp
     unit: "px",
     customW: 1600,
     customH: 900,
-    mapId: "france-dept",
+    mapId: "",
   });
 
   // Modèle présélectionné depuis la page Modèles (?template=...).
@@ -390,12 +391,15 @@ export default function NewProjectDialog({ open, onClose, onCreated, initialTemp
                 {templateId === "interactive" ? (
                   <div className="mt-2.5">
                     <label className="mb-1 block text-[11px] font-medium text-muted-foreground">Fond de carte</label>
-                    <select
+                    <MapPicker
                       value={form.mapId}
-                      onChange={(e) => setForm({ ...form, mapId: e.target.value })}
-                      className={inputClass}
-                    >
-                    </select>
+                      onChange={(mapId) => setForm({ ...form, mapId })}
+                      onHistorical={() => {
+                        setTemplateId("history");
+                        setHistPick(null);
+                      }}
+                      onImportFile={importOwnMap}
+                    />
                   </div>
                 ) : null}
 

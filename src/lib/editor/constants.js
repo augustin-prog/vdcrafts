@@ -108,11 +108,16 @@ export function dashArray(value) {
   return DASHES.find((d) => d.value === value)?.dasharray || null;
 }
 
+/**
+ * Fonds vectoriels disponibles. `origin` reprend la source réellement utilisée
+ * par le chargeur de cartes ; `license` reste vide quand elle n'est pas
+ * documentée dans l'application (aucune licence n'est inventée).
+ */
 export const MAPS = [
-  { id: "world", label: "Monde", detail: "Pays du monde entier", source: "world" },
-  { id: "europe", label: "Europe", detail: "Cadrage européen", source: "europe" },
-  { id: "france-reg", label: "France — régions", detail: "13 régions métropolitaines", source: "france-reg" },
-  { id: "france-dept", label: "France — départements", detail: "96 départements", source: "france-dept" },
+  { id: "world", label: "Monde", detail: "Pays du monde entier", source: "world", origin: "johan/world.geo.json", license: "" },
+  { id: "europe", label: "Europe", detail: "Cadrage européen", source: "europe", origin: "johan/world.geo.json", license: "" },
+  { id: "france-reg", label: "France — régions", detail: "13 régions métropolitaines", source: "france-reg", origin: "gregoiredavid/france-geojson", license: "" },
+  { id: "france-dept", label: "France — départements", detail: "96 départements", source: "france-dept", origin: "gregoiredavid/france-geojson", license: "" },
 ];
 
 export const TRIGGERS = [
