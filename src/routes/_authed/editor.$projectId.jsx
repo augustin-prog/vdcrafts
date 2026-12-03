@@ -1,7 +1,9 @@
 import { useEffect, useState } from "react";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { useServerFn } from "@tanstack/react-start";
 import { Loader2, ArrowLeft } from "lucide-react";
 import { base44 } from "@/api/base44Client";
+import { saveProjectContent } from "@/lib/project-fns";
 import EditorApp from "@/components/editor/EditorApp";
 
 export const Route = createFileRoute("/_authed/editor/$projectId")({
@@ -12,6 +14,7 @@ export const Route = createFileRoute("/_authed/editor/$projectId")({
 function EditorPage() {
   const { projectId } = Route.useParams();
   const navigate = useNavigate();
+  const saveProject = useServerFn(saveProjectContent);
   const [project, setProject] = useState(null);
   const [error, setError] = useState(false);
 
@@ -56,7 +59,15 @@ function EditorPage() {
     <EditorApp
       project={project}
       onSave={async (patch) => {
-        await base44.entities.Project.update(project.id, patch);
+        // Les quotas de l'offre sont revérifiés côté serveur à chaque enregistrement.
+        await saveProject({
+          data: {
+            id: project.id,
+            title: patch.title,
+            content: patch.content,
+            page_count: patch.page_count,
+          },
+        });
       }}
       onBack={() => navigate({ to: "/dashboard" })}
     />

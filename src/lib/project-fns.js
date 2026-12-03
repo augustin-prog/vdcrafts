@@ -73,3 +73,65 @@ export const createProject = createServerFn({ method: "POST" })
 
     return { id: created.id };
   });
+
+/* ------------------------------- enregistrement ------------------------------ */
+
+const UpdateInput = z.object({
+  id: z.string().min(1).max(80),
+  title: z.string().trim().min(1).max(200).optional(),
+  content: z.any(),
+  page_count: z.number().int().min(0).max(2000).optional(),
+});
+
+const layersOf = (content) =>
+  pagesOf(content).reduce((sum, page) => sum + (Array.isArray(page?.layers) ? page.layers.length : 0), 0);
+
+/**
+ * Enregistrement du contenu d'un support — mêmes quotas que la création.
+ *
+ * Le contenu envoyé par l'éditeur est revalidé ici : une augmentation au-delà
+ * de l'offre est refusée. Un support déjà au-delà de la limite (créé avant son
+ * application) reste modifiable tant qu'il ne grossit pas : aucun contenu
+ * existant n'est supprimé ni rendu inaccessible.
+ */
+export const saveProjectContent = createServerFn({ method: "POST" })
+  .middleware([requireUser])
+  .validator(UpdateInput)
+  .handler(async ({ data, context }) => {
+    const base44 = context.getBase44();
+    const entitlements = await buildEntitlements(base44, context.user.id);
+    const { limits, plan } = entitlements;
+
+    // Lecture avec le client de l'utilisateur : seuls ses propres supports passent.
+    const project = await base44.entities.Project.get(data.id);
+
+    const pages = pagesOf(data.content);
+    const objects = objectsOf(data.content);
+    const layers = layersOf(data.content);
+    const before = {
+      pages: pagesOf(project.content).length,
+      objects: objectsOf(project.content),
+      layers: layersOf(project.content),
+    };
+
+    // Tolérance : la limite ne bloque que ce qui dépasse à la fois l'offre et
+    // le contenu déjà enregistré (pas de perte ni de blocage d'un support existant).
+    const over = (limit, next, current) => limit >= 0 && next > Math.max(limit, current);
+    const failures = [
+      over(limits.pages_per_project, pages.length, before.pages) ? `${limits.pages_per_project} pages` : null,
+      over(limits.objects_per_project, objects, before.objects) ? `${limits.objects_per_project} objets` : null,
+      over(limits.layers_per_project, layers, before.layers) ? `${limits.layers_per_project} calques` : null,
+    ].filter(Boolean);
+
+    if (failures.length) {
+      throw refuse(
+        `Ce support dépasse l'offre ${plan} (${failures.join(", ")} au maximum). La modification n'a pas été enregistrée.`,
+      );
+    }
+
+    const patch = { content: data.content, page_count: data.page_count ?? pages.length };
+    if (data.title) patch.title = data.title;
+
+    await base44.entities.Project.update(data.id, patch);
+    return { saved: true, page_count: patch.page_count };
+  });

@@ -71,8 +71,10 @@ export default function EditorApp({ project, localMode = false, onSave, onBack, 
         await onSave({ content: payload, page_count: payload.pages.length, title: titleRef.current });
         if (payload === latestDoc.current) dirtyRef.current = false;
         setSaveState("saved");
-      } catch {
+      } catch (err) {
         setSaveState("error");
+        // Refus de quota ou erreur réseau : la raison doit être visible.
+        toast.error(err?.message || "L'enregistrement a échoué");
       }
     },
     [localMode, onSave],
