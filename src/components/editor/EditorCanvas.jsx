@@ -38,6 +38,8 @@ export default function EditorCanvas({
   apiRef,
   svgRef: externalSvgRef,
   animation,
+  initialZoom = "fit",
+  autoFit = true,
 }) {
   const wrapRef = useRef(null);
   const innerSvgRef = useRef(null);
@@ -49,6 +51,11 @@ export default function EditorCanvas({
   const [spaceDown, setSpaceDown] = useState(false);
   const dragRef = useRef(null);
   const stateRef = useRef({});
+  // Ajustement automatique : la vue suit la place disponible tant que
+  // l'utilisateur n'a pas zoomé lui-même depuis le dernier changement de disposition.
+  const lastRect = useRef({ width: 0, height: 0 });
+  const initialZoomApplied = useRef(false);
+  const skipFit = useRef(false);
 
   stateRef.current = {
     doc,
@@ -184,6 +191,31 @@ export default function EditorCanvas({
     else w = h * aspect;
     applyView({ x: b.x + b.w / 2 - w / 2, y: b.y + b.h / 2 - h / 2, w, h });
   }, [applyView]);
+
+  // Zoom initial choisi dans les paramètres (une seule fois, à l'ouverture).
+  useEffect(() => {
+    if (!view || initialZoomApplied.current) return;
+    initialZoomApplied.current = true;
+    const value = Number(initialZoom);
+    if (initialZoom === "fit" || !Number.isFinite(value) || value <= 0) return;
+    skipFit.current = true;
+    zoomToPercent(value);
+  }, [view, initialZoom, zoomToPercent]);
+
+  // La disposition change (panneaux, orientation, fenêtre) : le support est
+  // réaffiché en entier. L'utilisateur reste ensuite libre de zoomer et de se déplacer.
+  useEffect(() => {
+    if (!view) return;
+    const previous = lastRect.current;
+    lastRect.current = { width: rect.width, height: rect.height };
+    if (skipFit.current) {
+      skipFit.current = false;
+      return;
+    }
+    if (!autoFit) return;
+    if (Math.abs(previous.width - rect.width) < 24 && Math.abs(previous.height - rect.height) < 24) return;
+    fit();
+  }, [rect.width, rect.height, view, autoFit, fit]);
 
   useEffect(() => {
     if (!apiRef) return;

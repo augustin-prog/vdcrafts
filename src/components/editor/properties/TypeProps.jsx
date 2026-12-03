@@ -179,6 +179,16 @@ export default function TypeProps({
         )}
         <ToggleRow label="Afficher les frontières" checked={map.showBorders !== false} onChange={(v) => onChange({ map: { ...map, showBorders: v } })} />
         <ToggleRow label="Afficher les noms" checked={map.showNames} onChange={(v) => onChange({ map: { ...map, showNames: v } })} />
+        <SelectField
+          label="Langue des noms"
+          value={map.lang || "auto"}
+          options={[
+            { value: "auto", label: "Suivre mes réglages" },
+            { value: "fr", label: "Français" },
+            { value: "en", label: "Anglais" },
+          ]}
+          onChange={(v) => onChange({ map: { ...map, lang: v } })}
+        />
         <ColorField label="Couleur de coloriage (clic sur un territoire)" value={s.fill} onChange={(v) => onStyle({ fill: v })} />
         <ColorField label="Couleur des territoires" value={map.baseColor || "#dbe6f2"} onChange={(v) => onChange({ map: { ...map, baseColor: v } })} />
         <ColorField label="Couleur des frontières" value={map.borderColor || "#7f95b3"} onChange={(v) => onChange({ map: { ...map, borderColor: v } })} />

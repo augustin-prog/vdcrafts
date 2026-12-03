@@ -11,6 +11,14 @@ export const LOGO_ASSETS = {
     height: 454,
     crop: { x: 28, y: 31, size: 397 },
   },
+  // Monogramme officiel sur fond transparent (même fichier que le favicon, qui
+  // n'est pas modifié) : son fond se confond avec l'interface, en clair comme en sombre.
+  vdcraftMark: {
+    src: "/favicon.png",
+    width: 512,
+    height: 512,
+    crop: { x: 22, y: 23, size: 466 },
+  },
   vizio: {
     src: "/logos/vizio.png",
     width: 1024,

@@ -20,6 +20,8 @@ import {
   Hand,
   GraduationCap,
   Sparkles,
+  Maximize2,
+  Minimize2,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { LogoMark } from "@/components/brand/Logo";
@@ -60,7 +62,7 @@ function PanelToggle({ icon: Icon, label, hint, onClick, active }) {
       )}
     >
       <Icon className="h-3.5 w-3.5 shrink-0" strokeWidth={1.9} />
-      <span className="hidden sm:inline">{label}</span>
+      <span className="hidden 2xl:inline">{label}</span>
     </button>
   );
 }
@@ -128,6 +130,8 @@ export default function EditorHeader({
   onToggleLeft,
   onToggleRight,
   onToggleBottom,
+  focusMode = false,
+  onToggleFocus,
   localMode,
   onSignup,
   level = "avance",
@@ -138,30 +142,33 @@ export default function EditorHeader({
   const fileRef = useRef(null);
 
   return (
-    <header className="relative z-30 flex h-12 shrink-0 items-center gap-1 border-b border-border bg-card px-2">
+    <header className="relative z-30 flex h-12 shrink-0 items-center gap-0.5 border-b border-border bg-card px-1.5 sm:gap-1 sm:px-2">
       <button
         type="button"
         onClick={onBack}
-        className="flex h-8 items-center gap-1.5 rounded-md px-1.5 text-[12px] font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+        className="flex h-8 shrink-0 items-center gap-1.5 rounded-md px-1.5 text-[12px] font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
         title={backLabel}
+        aria-label={backLabel}
       >
         <ArrowLeft className="h-4 w-4" />
         <span className="hidden lg:inline">{backLabel}</span>
       </button>
 
-      <span className="mx-0.5 hidden h-5 w-px bg-border sm:block" />
-      <span className="hidden sm:block">
+      <span className="mx-0.5 hidden h-5 w-px bg-border lg:block" />
+      <span className="hidden lg:block">
         <LogoMark size={24} />
       </span>
 
       <input
         value={title}
         onChange={(e) => onTitleChange(e.target.value)}
-        className="ml-1 min-w-0 max-w-[220px] flex-shrink rounded-md border border-transparent bg-transparent px-2 py-1 text-[13px] font-semibold tracking-tight text-foreground outline-none transition-colors hover:border-border hover:bg-background focus:border-primary focus:bg-background"
+        className="ml-1 min-w-0 max-w-[140px] flex-1 rounded-md border border-transparent bg-transparent px-1.5 py-1 text-[12.5px] font-semibold tracking-tight text-foreground outline-none transition-colors hover:border-border hover:bg-background focus:border-primary focus:bg-background sm:max-w-[200px] sm:px-2 sm:text-[13px] lg:max-w-[240px]"
         aria-label="Nom du projet"
       />
 
-      <SaveState state={saveState} />
+      <span className="hidden shrink-0 md:block">
+        <SaveState state={saveState} />
+      </span>
 
       {localMode ? (
         <>
@@ -183,23 +190,25 @@ export default function EditorHeader({
       <span className="mx-1 hidden h-5 w-px bg-border sm:block" />
 
       {/* Outil main bien visible : déplacer la vue (ou barre espace). */}
-      <IconButton
-        icon={Hand}
-        label={tool === "pan" ? "Revenir à la sélection" : "Main — déplacer la vue"}
-        onClick={() => onToolChange?.(tool === "pan" ? "select" : "pan")}
-        active={tool === "pan"}
-        accent
-        className="bg-brand-cyan/10"
-      />
+      <span className="hidden shrink-0 sm:block">
+        <IconButton
+          icon={Hand}
+          label={tool === "pan" ? "Revenir à la sélection" : "Main — déplacer la vue"}
+          onClick={() => onToolChange?.(tool === "pan" ? "select" : "pan")}
+          active={tool === "pan"}
+          accent
+          className="bg-brand-cyan/10"
+        />
+      </span>
 
-      <div className="hidden items-center gap-0.5 sm:flex">
+      <div className="hidden shrink-0 items-center gap-0.5 md:flex">
         <IconButton icon={Undo2} label="Annuler (Ctrl+Z)" onClick={onUndo} disabled={!canUndo} />
         <IconButton icon={Redo2} label="Rétablir (Ctrl+Y)" onClick={onRedo} disabled={!canRedo} />
       </div>
 
-      <span className="mx-1 hidden h-5 w-px bg-border lg:block" />
+      <span className="mx-1 hidden h-5 w-px bg-border 2xl:block" />
 
-      <div className="hidden items-center gap-0.5 md:flex">
+      <div className="hidden shrink-0 items-center gap-0.5 xl:flex">
         <ZoomControl
           zoom={zoom}
           hasSelection={hasSelection}
@@ -215,19 +224,21 @@ export default function EditorHeader({
         <IconButton icon={Magnet} label="Repères d'alignement" onClick={onToggleSnap} active={snap} accent />
       </div>
 
-      <div className="ml-auto flex items-center gap-0.5">
-        <IconButton
-          icon={level === "avance" ? Sparkles : GraduationCap}
-          label={
-            level === "avance"
-              ? "Mode avancé : passer au mode débutant"
-              : "Mode débutant : passer au mode avancé"
-          }
-          onClick={onToggleLevel}
-          active={level === "debutant"}
-          className="h-7 w-7"
-        />
-        <div className="flex items-center gap-0.5 rounded-md border border-border p-0.5">
+      <div className="ml-auto flex shrink-0 items-center gap-0.5">
+        <span className="hidden lg:block">
+          <IconButton
+            icon={level === "avance" ? Sparkles : GraduationCap}
+            label={
+              level === "avance"
+                ? "Mode avancé : passer au mode débutant"
+                : "Mode débutant : passer au mode avancé"
+            }
+            onClick={onToggleLevel}
+            active={level === "debutant"}
+            className="h-7 w-7"
+          />
+        </span>
+        <div className="flex shrink-0 items-center gap-0.5 rounded-md border border-border p-0.5">
           <PanelToggle
             icon={PanelLeft}
             label="Outils"
@@ -249,18 +260,26 @@ export default function EditorHeader({
             onClick={onToggleBottom}
             active={bottomOpen}
           />
+          <PanelToggle
+            icon={focusMode ? Minimize2 : Maximize2}
+            label="Plein écran"
+            hint={focusMode ? "Quitter le mode plein écran" : "Masquer les panneaux et agrandir le support"}
+            onClick={onToggleFocus}
+            active={focusMode}
+          />
         </div>
 
         <div className="relative">
           <button
             type="button"
             onClick={() => setExportOpen((v) => !v)}
-            className="flex h-8 items-center gap-1.5 rounded-md px-2 text-[12px] font-medium text-foreground/80 transition-colors hover:bg-muted hover:text-foreground"
+            className="flex h-8 shrink-0 items-center gap-1.5 rounded-md px-1.5 text-[12px] font-medium text-foreground/80 transition-colors hover:bg-muted hover:text-foreground sm:px-2"
             title="Exporter"
+            aria-label="Exporter le support"
           >
             <Download className="h-4 w-4" />
-            <span className="hidden md:inline">Exporter</span>
-            <ChevronDown className="hidden h-3 w-3 opacity-60 md:inline" />
+            <span className="hidden 2xl:inline">Exporter</span>
+            <ChevronDown className="hidden h-3 w-3 opacity-60 2xl:inline" />
           </button>
           {exportOpen ? (
             <>
@@ -316,15 +335,23 @@ export default function EditorHeader({
           />
         </div>
 
-        <IconButton icon={Save} label="Enregistrer maintenant" onClick={onSave} />
-        {!localMode ? <IconButton icon={Share2} label="Partager" onClick={onShare} /> : null}
+        <span className="hidden shrink-0 sm:block">
+          <IconButton icon={Save} label="Enregistrer maintenant" onClick={onSave} />
+        </span>
+        {!localMode ? (
+          <span className="hidden shrink-0 sm:block">
+            <IconButton icon={Share2} label="Partager" onClick={onShare} />
+          </span>
+        ) : null}
 
         <button
           type="button"
           onClick={onPresent}
-          className="ml-1 flex h-8 items-center gap-1.5 rounded-md bg-primary px-3 text-[12px] font-semibold text-primary-foreground shadow-sm transition-colors hover:bg-primary/90"
+          aria-label="Présenter le support"
+          title="Présenter"
+          className="ml-0.5 flex h-8 shrink-0 items-center gap-1.5 rounded-md bg-primary px-2 text-[12px] font-semibold text-primary-foreground shadow-sm transition-colors hover:bg-primary/90 sm:ml-1 sm:px-3"
         >
-          <Play className="h-3.5 w-3.5" /> Présenter
+          <Play className="h-3.5 w-3.5" /> <span className="hidden sm:inline">Présenter</span>
         </button>
       </div>
     </header>

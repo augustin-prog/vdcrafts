@@ -12,6 +12,8 @@ import RightPanel from "./RightPanel";
 import BottomBar from "./BottomBar";
 import ResizeHandle from "./ResizeHandle";
 import EditorCanvas from "./EditorCanvas";
+import CanvasToolbar from "./CanvasToolbar";
+import { readEditorPrefs, writeEditorPrefs } from "@/lib/editor/preferences";
 import Presentation from "./Presentation";
 
 export default function EditorApp({ project, localMode = false, onSave, onBack, onSignup, insertCategory = null }) {
@@ -26,12 +28,20 @@ export default function EditorApp({ project, localMode = false, onSave, onBack, 
   // Territoire cliqué sur une carte : nom + identifiant, pour le retirer d'un clic.
   const [territory, setTerritory] = useState(null);
   // Par défaut, seul le panneau des outils est ouvert : le canevas garde la place.
+  // Les préférences enregistrées dans Paramètres → Éditeur prennent le relais.
   const [leftOpen, setLeftOpen] = useState(true);
   const [rightOpen, setRightOpen] = useState(false);
   const [bottomOpen, setBottomOpen] = useState(false);
   const [leftWidth, setLeftWidth] = useState(296);
   const [rightWidth, setRightWidth] = useState(318);
   const [bottomHeight, setBottomHeight] = useState(186);
+  const [initialZoom, setInitialZoom] = useState("fit");
+  const [autoFit, setAutoFit] = useState(true);
+  const [prefsReady, setPrefsReady] = useState(false);
+  const [focusMode, setFocusMode] = useState(false);
+  const [viewport, setViewport] = useState({ w: 0, h: 0 });
+  const [containerWidth, setContainerWidth] = useState(0);
+  const bodyRef = useRef(null);
   const [rightTab, setRightTab] = useState("props");
   const [view, setView] = useState(null);
   const [share, setShare] = useState({
@@ -103,6 +113,95 @@ export default function EditorApp({ project, localMode = false, onSave, onBack, 
     },
     [localMode, saveNow],
   );
+
+  /* --------------------- préférences et place disponible -------------------- */
+
+  // Préférences d'interface (panneaux, largeurs, zoom initial), lues après le montage.
+  useEffect(() => {
+    const prefs = readEditorPrefs();
+    setLeftOpen(prefs.leftOpen);
+    setRightOpen(prefs.rightOpen);
+    setBottomOpen(prefs.bottomOpen);
+    setLeftWidth(prefs.leftWidth);
+    setRightWidth(prefs.rightWidth);
+    setBottomHeight(prefs.bottomHeight);
+    setInitialZoom(prefs.initialZoom);
+    setAutoFit(prefs.autoFit);
+    setFocusMode(prefs.startFullscreen);
+    setPrefsReady(true);
+  }, []);
+
+  useEffect(() => {
+    if (!prefsReady) return;
+    const timer = setTimeout(() => {
+      writeEditorPrefs({ leftOpen, rightOpen, bottomOpen, leftWidth, rightWidth, bottomHeight });
+    }, 400);
+    return () => clearTimeout(timer);
+  }, [prefsReady, leftOpen, rightOpen, bottomOpen, leftWidth, rightWidth, bottomHeight]);
+
+  // Taille de la fenêtre : la disposition suit le portrait, le paysage et les panneaux.
+  useEffect(() => {
+    const onResize = () => setViewport({ w: window.innerWidth, h: window.innerHeight });
+    onResize();
+    window.addEventListener("resize", onResize);
+    window.addEventListener("orientationchange", onResize);
+    return () => {
+      window.removeEventListener("resize", onResize);
+      window.removeEventListener("orientationchange", onResize);
+    };
+  }, []);
+
+  useEffect(() => {
+    const el = bodyRef.current;
+    if (!el) return undefined;
+    const update = () => setContainerWidth(el.getBoundingClientRect().width);
+    update();
+    const observer = new ResizeObserver(update);
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
+
+  const compact = viewport.w > 0 && viewport.w < 1024;
+  const showLeft = leftOpen && !focusMode;
+  const showRight = rightOpen && !focusMode;
+  const showBottom = bottomOpen && !focusMode;
+  // Sur ordinateur, les panneaux se partagent la largeur en laissant toujours
+  // un espace de travail utile. Sur petit écran, ils s'ouvrent en tiroir.
+  const sideBySide = containerWidth >= 1024;
+  const bothSides = showLeft && showRight;
+  const panelBudget = Math.max(containerWidth - 320, 0);
+  const leftCap = sideBySide ? Math.max(220, Math.min(520, panelBudget * (bothSides ? 0.5 : 0.66))) : 520;
+  const rightCap = sideBySide ? Math.max(240, Math.min(520, panelBudget * (bothSides ? 0.5 : 0.66))) : 520;
+  const leftWidthUsed = Math.min(leftWidth, leftCap);
+  const rightWidthUsed = Math.min(rightWidth, rightCap);
+  const bottomHeightUsed = compact
+    ? Math.min(bottomHeight, Math.max(120, Math.round((viewport.h || 640) * 0.42)))
+    : bottomHeight;
+
+  // Un seul panneau à la fois sur téléphone et tablette : aucun ne recouvre l'autre.
+  const openPanel = (name, next) => {
+    if (name === "left") {
+      setLeftOpen(next);
+      if (next && compact) {
+        setRightOpen(false);
+        setBottomOpen(false);
+      }
+      return;
+    }
+    if (name === "right") {
+      setRightOpen(next);
+      if (next && compact) {
+        setLeftOpen(false);
+        setBottomOpen(false);
+      }
+      return;
+    }
+    setBottomOpen(next);
+    if (next && compact) {
+      setLeftOpen(false);
+      setRightOpen(false);
+    }
+  };
 
   const handleBack = async () => {
     clearTimeout(saveTimer.current);
@@ -324,7 +423,7 @@ export default function EditorApp({ project, localMode = false, onSave, onBack, 
   const shareLink = share.token && typeof window !== "undefined" ? `${window.location.origin}/p/${share.token}` : "";
 
   return (
-    <div className="flex h-screen flex-col overflow-hidden bg-background">
+    <div className="flex h-[100dvh] flex-col overflow-hidden bg-background">
       <EditorHeader
         title={title}
         onTitleChange={(v) => {
@@ -361,9 +460,11 @@ export default function EditorApp({ project, localMode = false, onSave, onBack, 
         leftOpen={leftOpen}
         rightOpen={rightOpen}
         bottomOpen={bottomOpen}
-        onToggleLeft={() => setLeftOpen((v) => !v)}
-        onToggleRight={() => setRightOpen((v) => !v)}
-        onToggleBottom={() => setBottomOpen((v) => !v)}
+        onToggleLeft={() => openPanel("left", !leftOpen)}
+        onToggleRight={() => openPanel("right", !rightOpen)}
+        onToggleBottom={() => openPanel("bottom", !bottomOpen)}
+        focusMode={focusMode}
+        onToggleFocus={() => setFocusMode((value) => !value)}
         localMode={localMode}
         onSignup={onSignup}
         level={level}
@@ -371,22 +472,22 @@ export default function EditorApp({ project, localMode = false, onSave, onBack, 
         backLabel={localMode ? "Accueil" : "Mes projets"}
       />
 
-      <div className="relative flex min-h-0 flex-1">
-        {leftOpen ? (
+      <div ref={bodyRef} className="relative flex min-h-0 flex-1 overflow-hidden">
+        {showLeft ? (
           <>
             <aside
-              style={{ width: leftWidth }}
-              className="z-20 min-h-0 max-w-[46vw] shrink-0 overflow-hidden border-r border-border bg-card lg:max-w-none"
+              style={{ "--panel-w": `${leftWidthUsed}px` }}
+              className="z-30 min-h-0 shrink-0 overflow-hidden border-r border-border bg-card max-lg:absolute max-lg:inset-y-0 max-lg:left-0 max-lg:w-[min(88vw,340px)] max-lg:pb-14 max-lg:shadow-pop lg:static lg:w-[var(--panel-w)]"
             >
               <LeftPanel
                 editor={editor}
                 level={level}
                 initialTab={insertCategory ? "insert" : "tools"}
                 initialCategory={insertCategory || "all"}
-                onClose={() => setLeftOpen(false)}
+                onClose={() => openPanel("left", false)}
                 onOpenRightTab={(nextTab) => {
                   setRightTab(nextTab);
-                  setRightOpen(true);
+                  openPanel("right", true);
                 }}
                 onImportProject={(content, importedTitle) => {
                   commit(() => content);
@@ -397,6 +498,7 @@ export default function EditorApp({ project, localMode = false, onSave, onBack, 
             </aside>
             <ResizeHandle
               label="Redimensionner le panneau des outils"
+              className="hidden lg:flex"
               onResize={(delta) => setLeftWidth((width) => Math.min(520, Math.max(200, width + delta)))}
             />
           </>
@@ -448,40 +550,59 @@ export default function EditorApp({ project, localMode = false, onSave, onBack, 
               apiRef={canvasApi}
               svgRef={svgRef}
               animation={preview}
+              initialZoom={initialZoom}
+              autoFit={autoFit}
             />
           </div>
-          {bottomOpen ? (
-            <>
+          {showBottom ? (
+            <div className="z-30 shrink-0 max-lg:absolute max-lg:bottom-0 max-lg:left-0 max-lg:right-0 max-lg:shadow-pop">
               <ResizeHandle
                 orientation="horizontal"
                 label="Redimensionner le panneau des pages et animations"
+                className="hidden lg:flex"
                 onResize={(delta) => setBottomHeight((height) => Math.min(360, Math.max(120, height - delta)))}
               />
               <BottomBar
                 editor={editor}
-                height={bottomHeight}
-                onClose={() => setBottomOpen(false)}
+                height={bottomHeightUsed}
+                onClose={() => openPanel("bottom", false)}
                 onPreview={(anim, id) => setPreview({ id: id || selection[0], animation: anim, key: Date.now() })}
               />
-            </>
+            </div>
           ) : null}
+          {/* Zoom et plein écran toujours accessibles sur téléphone et tablette. */}
+          <div
+            className="absolute right-2 z-40 transition-[bottom] duration-150 xl:hidden"
+            style={{ bottom: showBottom ? bottomHeightUsed + 10 : 10 }}
+          >
+            <CanvasToolbar
+              zoom={zoom}
+              onZoomIn={() => zoomBy(1.2)}
+              onZoomOut={() => zoomBy(1 / 1.2)}
+              onFit={() => canvasApi.current?.fit()}
+              onZoomTo={(percent) => canvasApi.current?.zoomTo(percent)}
+              focusMode={focusMode}
+              onToggleFocus={() => setFocusMode((value) => !value)}
+            />
+          </div>
         </main>
 
-        {rightOpen ? (
+        {showRight ? (
           <>
             <ResizeHandle
               label="Redimensionner le panneau des propriétés"
+              className="hidden lg:flex"
               onResize={(delta) => setRightWidth((width) => Math.min(520, Math.max(240, width - delta)))}
             />
             <aside
-              style={{ width: rightWidth }}
-              className="z-20 min-h-0 max-w-[46vw] shrink-0 overflow-hidden border-l border-border bg-card lg:max-w-none"
+              style={{ "--panel-w": `${rightWidthUsed}px` }}
+              className="z-30 min-h-0 shrink-0 overflow-hidden border-l border-border bg-card max-lg:absolute max-lg:inset-y-0 max-lg:right-0 max-lg:w-[min(88vw,340px)] max-lg:pb-14 max-lg:shadow-pop lg:static lg:w-[var(--panel-w)]"
             >
               <RightPanel
                 editor={editor}
                 tab={rightTab}
                 territoryMode={territoryMode}
-                onClose={() => setRightOpen(false)}
+                onClose={() => openPanel("right", false)}
                 onTerritoryModeChange={setTerritoryMode}
                 onTabChange={setRightTab}
                 onPreview={(anim, id) => setPreview({ id: id || selection[0], animation: anim, key: Date.now() })}

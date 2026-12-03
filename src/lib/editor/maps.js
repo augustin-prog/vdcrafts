@@ -164,7 +164,9 @@ function normalizeFeatures(geojson, bbox, nameMatch, exclude) {
       String(props.name || props.nom || props.NAME || props.SUBJECTO || "").trim() || "Territoire sans nom";
     const count = (seen.get(gid) || 0) + 1;
     seen.set(gid, count);
-    return { id: count > 1 ? `${gid}#${count}` : gid, gid, name, rings: ringsOf(f.geometry) };
+    // Code ISO stable (pays modernes) : sert uniquement à traduire l'étiquette.
+    const code = /^[A-Za-z]{3}$/.test(base) ? base.toUpperCase() : null;
+    return { id: count > 1 ? `${gid}#${count}` : gid, gid, name, code, rings: ringsOf(f.geometry) };
   });
 }
 
@@ -244,7 +246,7 @@ export function buildMapData(geojson, options = {}) {
       }
     });
 
-    return { id: feature.id, name: feature.name, d, cx, cy, area: bestArea };
+    return { id: feature.id, name: feature.name, code: feature.code || null, d, cx, cy, area: bestArea };
   });
 
   return { width, height, cover: Boolean(frame), features: out.filter((f) => f.d) };

@@ -1,5 +1,6 @@
 import { GEO_DEFAULTS } from "./geometry";
 import { SIM_DEFAULTS } from "./simulations";
+import { autoLabel } from "@/lib/i18n/autoLabels";
 
 export const uid = () => `e${Math.random().toString(36).slice(2, 10)}`;
 
@@ -185,7 +186,7 @@ export function createElement(type, props = {}) {
         h: props.h ?? 320,
         chart: {
           kind: "bar",
-          title: "Titre du graphique",
+          title: autoLabel("Titre du graphique", "Chart title"),
           subtitle: "",
           xLabel: "",
           yLabel: "",
@@ -197,7 +198,7 @@ export function createElement(type, props = {}) {
           animate: false,
           categories: ["A", "B", "C", "D"],
           series: [
-            { id: "s0", name: "Série 1", color: "#2475ED", values: [12, 24, 18, 30] },
+            { id: "s0", name: autoLabel("Série 1", "Series 1"), color: "#2475ED", values: [12, 24, 18, 30] },
           ],
           color: "#1d4ed8",
           ...(props.chart || {}),

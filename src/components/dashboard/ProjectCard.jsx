@@ -209,7 +209,7 @@ export default function ProjectCard({
           </p>
         </div>
         {trashMode ? (
-          <div className="hidden shrink-0 text-right sm:block">
+          <div className="shrink-0 text-right">
             <p className="text-[11px] font-semibold text-warning-foreground dark:text-brand-yellow">{meta}</p>
             {deletedLabel ? <p className="text-[10px] text-muted-foreground">{deletedLabel}</p> : null}
           </div>

@@ -1,8 +1,14 @@
 import { useEffect, useId, useMemo, useState } from "react";
 import { buildMapData, loadMap, loadMapFromSource } from "@/lib/editor/maps";
+import { territoryLabel } from "@/lib/editor/geoLabels";
+import { useGeoLanguage } from "@/lib/i18n/useGeoLanguage";
 
 export default function MapShape({ el, paintMode, territoryMode = "paint", onTerritoryClick }) {
   const rawId = useId();
+  const geoLangPref = useGeoLanguage();
+  // Réglage propre au support : la carte peut imposer sa langue de noms.
+  const mapLang = el.map?.lang;
+  const geoLang = mapLang === "fr" || mapLang === "en" ? mapLang : geoLangPref;
   const clipId = `mapclip-${rawId.replace(/[^a-zA-Z0-9_-]/g, "")}`;
   const mapId = el.map?.id || "world";
   const geoSource = el.geoSource;
@@ -98,6 +104,7 @@ export default function MapShape({ el, paintMode, territoryMode = "paint", onTer
         if (hidden.has(gid)) return null;
         const fill = fills[gid] || baseColor;
         const isFilled = Boolean(fills[gid]);
+        const label = territoryLabel(feature, geoLang);
         return (
           <path
             key={feature.id}
@@ -113,12 +120,12 @@ export default function MapShape({ el, paintMode, territoryMode = "paint", onTer
                 ? (event) => {
                     event.stopPropagation();
                     const mode = territoryMode === "hide" ? "hide" : event.altKey ? "erase" : "paint";
-                    onTerritoryClick?.(el.id, gid, mode, feature.name);
+                    onTerritoryClick?.(el.id, gid, mode, label);
                   }
                 : undefined
             }
           >
-            <title>{feature.name}</title>
+            <title>{label}</title>
           </path>
         );
       })}
@@ -139,7 +146,7 @@ export default function MapShape({ el, paintMode, territoryMode = "paint", onTer
               pointerEvents="none"
               style={{ paintOrder: "stroke", stroke: "#ffffff", strokeWidth: labelSize / 4, strokeOpacity: 0.65 }}
             >
-              {feature.name}
+              {territoryLabel(feature, geoLang)}
             </text>
           );
         })}

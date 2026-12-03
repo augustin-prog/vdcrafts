@@ -245,6 +245,17 @@ function Dashboard() {
     }
   };
 
+  const emptyTrash = async () => {
+    try {
+      await Promise.all(trash.map((project) => base44.entities.Project.delete(project.id)));
+      setDialog(null);
+      toast.success("Corbeille vidée");
+      load();
+    } catch {
+      toast.error("Suppression impossible");
+    }
+  };
+
   // Partage en lecture seule : jeton révocable, copié dans le presse-papiers.
   const share = async (project) => {
     try {
@@ -308,23 +319,53 @@ function Dashboard() {
               </h1>
               <p className="mt-0.5 text-[12px] text-muted-foreground">
                 {mode === "trash"
-                  ? `Les supports sont supprimés définitivement après ${retentionDays} jours. La durée se règle dans les paramètres.`
+                  ? `${trash.length} support(s) dans la corbeille · suppression définitive après ${retentionDays} jours (réglable dans les paramètres).`
                   : "Vos supports, enregistrés automatiquement et privés par défaut."}
               </p>
             </div>
             {mode === "trash" ? (
-              <button
-                type="button"
-                onClick={() => {
-                  setMode("active");
-                  setFilter({ type: "all", value: "" });
-                }}
-                className="flex h-9 items-center gap-1.5 rounded-md border border-border px-3.5 text-[12.5px] font-semibold hover:bg-accent"
-              >
-                <LayoutGrid className="h-4 w-4" /> Revenir aux supports
-              </button>
+              <div className="flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => setDialog({ type: "empty", count: trash.length })}
+                  disabled={!trash.length}
+                  className="flex h-9 items-center gap-1.5 rounded-md border border-destructive/40 px-3 text-[12.5px] font-semibold text-destructive transition-colors hover:bg-destructive/10 disabled:pointer-events-none disabled:opacity-40"
+                >
+                  <Trash2 className="h-4 w-4" /> Vider la corbeille
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setMode("active");
+                    setFilter({ type: "all", value: "" });
+                  }}
+                  className="flex h-9 items-center gap-1.5 rounded-md border border-border px-3.5 text-[12.5px] font-semibold hover:bg-accent"
+                >
+                  <LayoutGrid className="h-4 w-4" /> Revenir aux supports
+                </button>
+              </div>
             ) : (
-              <div className="flex items-center gap-2">
+              <div className="flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setMode("trash");
+                    setFilter({ type: "all", value: "" });
+                  }}
+                  aria-label={`Ouvrir la corbeille (${trash.length} support(s))`}
+                  title="Corbeille"
+                  className="flex h-9 items-center gap-1.5 rounded-md border border-border bg-card px-3 text-[12.5px] font-semibold text-foreground transition-colors hover:bg-accent"
+                >
+                  <Trash2 className="h-4 w-4" />
+                  <span className="hidden sm:inline">Corbeille</span>
+                  <span
+                    className={`rounded-full px-1.5 text-[10px] font-bold ${
+                      trash.length ? "bg-destructive/10 text-destructive" : "bg-muted text-muted-foreground"
+                    }`}
+                  >
+                    {trash.length}
+                  </span>
+                </button>
                 {user?.role === "admin" ? (
                   <Link
                     to="/admin"
@@ -556,6 +597,7 @@ function Dashboard() {
         onMove={confirmMove}
         onTrash={moveToTrash}
         onPurge={purge}
+        onEmpty={emptyTrash}
       />
     </div>
   );

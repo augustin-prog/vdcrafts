@@ -8,13 +8,7 @@ import { LOGO_ASSETS } from "./logoAssets";
  * symbole est centré et les proportions sont conservées.
  */
 export function LogoMark({ size = 32, className }) {
-  return (
-    <LogoImage
-      asset={LOGO_ASSETS.vdcraft}
-      size={size}
-      className={cn("rounded-[22%] shadow-sm ring-1 ring-black/5 dark:ring-white/10", className)}
-    />
-  );
+  return <LogoImage asset={LOGO_ASSETS.vdcraftMark} size={size} className={cn("shrink-0", className)} />;
 }
 
 export default function Logo({ size = 30, variant = "full", subtitle, className, markClassName }) {

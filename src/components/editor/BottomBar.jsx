@@ -32,7 +32,7 @@ export default function BottomBar({ editor, onPreview, height = 186, onClose }) 
     <div className="flex flex-col border-t border-border bg-card" style={{ height }}>
       <div className="flex h-9 shrink-0 items-center gap-2 border-b border-border px-2">
         <Segmented
-          className="w-[300px]"
+          className="min-w-0 flex-1 sm:w-[300px] sm:flex-none"
           value={tab}
           onChange={setTab}
           options={[
@@ -52,9 +52,9 @@ export default function BottomBar({ editor, onPreview, height = 186, onClose }) 
           type="button"
           onClick={() => (onClose ? onClose() : setOpen(false))}
           title="Réduire le panneau des pages et animations"
-          className="ml-auto flex items-center gap-1 rounded px-1.5 py-0.5 text-[10px] font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+          className="ml-auto flex shrink-0 items-center gap-1 rounded px-1.5 py-0.5 text-[10px] font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
         >
-          <ChevronDown className="h-3 w-3" /> Réduire
+          <ChevronDown className="h-3 w-3" /> <span className="hidden sm:inline">Réduire</span>
         </button>
       </div>
 
@@ -138,7 +138,7 @@ export default function BottomBar({ editor, onPreview, height = 186, onClose }) 
               </button>
             </div>
 
-            <div className="w-[212px] shrink-0 space-y-1.5 border-l border-border px-2 py-2">
+            <div className="hidden w-[212px] shrink-0 space-y-1.5 border-l border-border px-2 py-2 sm:block">
               <p className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
                 Diapositive {pageIndex + 1}
               </p>

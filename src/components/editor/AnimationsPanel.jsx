@@ -70,8 +70,8 @@ export default function AnimationsPanel({ editor, onPreview }) {
 
   return (
     <div className="flex h-full min-h-0 flex-col">
-      <div className="flex min-h-0 flex-1">
-        <div className="thin-scrollbar w-56 shrink-0 overflow-y-auto border-r border-border">
+      <div className="flex min-h-0 flex-1 flex-col sm:flex-row">
+        <div className="thin-scrollbar max-h-[45%] w-full shrink-0 overflow-y-auto border-b border-border sm:max-h-none sm:w-56 sm:border-b-0 sm:border-r">
           {el ? (
             <>
               <PanelSection

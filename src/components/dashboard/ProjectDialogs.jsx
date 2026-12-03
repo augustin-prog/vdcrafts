@@ -116,6 +116,26 @@ export default function ProjectDialogs({ dialog, folders = [], retentionDays, on
     );
   }
 
+  if (type === "empty") {
+    return (
+      <Modal onClose={onClose}>
+        <h2 className="flex items-center gap-1.5 text-[13px] font-bold text-foreground">
+          <AlertTriangle className="h-4 w-4 text-destructive" /> Vider la corbeille ?
+        </h2>
+        <p className="mt-1 text-[11.5px] leading-relaxed text-muted-foreground">
+          Les {dialog.count ?? 0} support(s) de la corbeille et toutes leurs pages seront effacés
+          définitivement. Cette action ne peut pas être annulée.
+        </p>
+        <div className="mt-4 flex justify-end gap-2">
+          <button type="button" onClick={onClose} className={secondary}>Annuler</button>
+          <button type="button" onClick={onEmpty} className="flex h-8 items-center gap-1.5 rounded-md bg-destructive px-3 text-[11.5px] font-semibold text-destructive-foreground">
+            <Trash2 className="h-3 w-3" /> Vider la corbeille
+          </button>
+        </div>
+      </Modal>
+    );
+  }
+
   if (type === "purge") {
     return (
       <Modal onClose={onClose}>
