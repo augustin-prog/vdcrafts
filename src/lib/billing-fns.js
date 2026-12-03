@@ -105,7 +105,11 @@ export const startSandboxSubscription = createServerFn({ method: "POST" })
       existing?.plan === "plus" &&
       (existing.status === "active" || existing.status === "trialing") &&
       (!Number.isFinite(periodEnd) || periodEnd > Date.now());
-    if (alreadyPlus) throw conflict("Un abonnement Plus est déjà actif");
+    // Déjà abonné : ni nouvelle échéance ni nouvelle facture. On renvoie un
+    // résultat explicite au lieu d'une erreur technique.
+    if (alreadyPlus) {
+      return { status: "already_active", entitlements: await buildEntitlements(base44, context.user.id) };
+    }
 
     const checkoutId = `sbx_${crypto.randomUUID()}`;
 

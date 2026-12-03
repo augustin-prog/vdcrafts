@@ -1,11 +1,12 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { useServerFn } from "@tanstack/react-start";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { AlertTriangle, ArrowRight, Info } from "lucide-react";
 import { toast } from "sonner";
 import PageShell from "@/components/site/PageShell";
 import PlanCard from "@/components/billing/PlanCard";
 import SandboxCheckoutDialog from "@/components/billing/SandboxCheckoutDialog";
-import { getPublicPlans } from "@/lib/billing-fns";
+import { getMyBilling, getPublicPlans } from "@/lib/billing-fns";
 import { DEFAULT_PLANS, formatPrice, isUnlimited } from "@/lib/billing/plans";
 import { useAuth } from "@/lib/AuthContext";
 import { useLang } from "@/lib/i18n/LanguageContext";
@@ -33,6 +34,26 @@ function PricingPage() {
   const { isAuthenticated, navigateToLogin } = useAuth();
   const navigate = useNavigate();
   const [checkoutOpen, setCheckoutOpen] = useState(false);
+  // Offre réellement active : un abonné Pro ne se voit pas proposer de souscrire à nouveau.
+  const [currentPlan, setCurrentPlan] = useState(null);
+  const getBilling = useServerFn(getMyBilling);
+
+  useEffect(() => {
+    if (!isAuthenticated) {
+      setCurrentPlan(null);
+      return undefined;
+    }
+    let alive = true;
+    getBilling()
+      .then((data) => {
+        if (alive) setCurrentPlan(data?.entitlements?.plan || null);
+      })
+      .catch(() => {});
+    return () => {
+      alive = false;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isAuthenticated]);
 
   const L = (fr, en) => (lang === "en" ? en : fr);
   const plans = data?.plans || DEFAULT_PLANS;
@@ -195,6 +216,8 @@ function PricingPage() {
           period={L("/ mois", "/ month")}
           badge={L("En préparation", "In preparation")}
           highlight
+          current={currentPlan === "plus"}
+          currentLabel={L("Offre actuelle", "Current plan")}
           points={plusPoints}
           note={L(
             "Paiement simulé en mode test. Aucun débit, aucune carte réelle. L'abonnement se résilie à tout moment.",
@@ -309,6 +332,14 @@ function PricingPage() {
               "Aucun paiement réel n'a été effectué. Gérez-le depuis Abonnement.",
               "No real payment was made. Manage it from Subscription.",
             ),
+          });
+          navigate({ to: "/abonnement" });
+        }}
+        onAlreadyActive={() => {
+          setCheckoutOpen(false);
+          setCurrentPlan("plus");
+          toast.info(L("Votre offre Pro est déjà active", "Your Pro plan is already active"), {
+            description: L("Gérez-la depuis Abonnement.", "Manage it from Subscription."),
           });
           navigate({ to: "/abonnement" });
         }}

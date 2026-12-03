@@ -7,7 +7,7 @@ import { confirmSandboxPayment, startSandboxSubscription } from "@/lib/billing-f
  * Paiement simulé : aucune carte réelle, aucun appel à un prestataire.
  * L'abonnement n'est activé qu'après confirmation côté serveur.
  */
-export default function SandboxCheckoutDialog({ open, onClose, onDone, lang = "fr", amountLabel }) {
+export default function SandboxCheckoutDialog({ open, onClose, onDone, onAlreadyActive, lang = "fr", amountLabel }) {
   const start = useServerFn(startSandboxSubscription);
   const confirm = useServerFn(confirmSandboxPayment);
   const [busy, setBusy] = useState(false);
@@ -22,6 +22,11 @@ export default function SandboxCheckoutDialog({ open, onClose, onDone, lang = "f
     setError("");
     try {
       const session = await start();
+      // Abonnement déjà actif : la page affiche l'offre actuelle et ouvre sa gestion.
+      if (session?.status === "already_active") {
+        onAlreadyActive?.(session.entitlements);
+        return;
+      }
       const entitlements = await confirm({ data: { checkout_id: session.checkout_id } });
       onDone?.(entitlements);
     } catch (err) {
