@@ -71,7 +71,7 @@ function Home() {
               {t("home.badge")}
             </span>
             <p className="mt-5 text-[11px] font-bold uppercase tracking-[0.18em] text-brand-cyan-ink">{t("home.devise")}</p>
-            <h1 className="mt-2 text-[2.1rem] font-extrabold leading-[1.06] tracking-[-0.04em] text-foreground sm:text-[3rem]">
+            <h1 className="mt-3 text-[2.2rem] font-extrabold leading-[1.08] tracking-[-0.04em] text-foreground sm:text-[3.2rem]">
               {t("home.title")}
             </h1>
             <p className="mt-5 max-w-xl text-[14.5px] leading-relaxed text-muted-foreground">{t("home.text")}</p>
