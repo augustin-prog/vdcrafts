@@ -16,7 +16,7 @@ import { useLang } from "@/lib/i18n/LanguageContext";
 export const Route = createFileRoute("/")({
   head: () => ({
     meta: [
-      { title: "VDCrafts — Créez, animez et donnez vie à vos idées." },
+      { title: "vdcraftss — Créez, animez et donnez vie à vos idées." },
       {
         name: "description",
         content:
@@ -25,9 +25,9 @@ export const Route = createFileRoute("/")({
       { property: "og:title", content: "VDCrafts — Créez, animez et donnez vie à vos idées." },
       { property: "og:description", content: "Cartes, schémas, graphiques et présentations animées, pour tous les publics." },
       { property: "og:type", content: "website" },
-      { property: "og:url", content: "https://vdcraft.base44.app/" },
+      { property: "og:url", content: "https://vdcrafts.base44.app/" },
     ],
-    links: [{ rel: "canonical", href: "https://vdcraft.base44.app/" }],
+    links: [{ rel: "canonical", href: "https://vdcrafts.base44.app/" }],
   }),
   component: Home,
 });
