@@ -74,7 +74,7 @@ function Home() {
             <h1 className="mt-3 text-[2.2rem] font-extrabold leading-[1.08] tracking-[-0.04em] text-foreground sm:text-[3.2rem]">
               {t("home.title")}
             </h1>
-            <p className="mt-5 max-w-xl text-[14.5px] leading-relaxed text-muted-foreground">{t("home.text")}</p>
+            <p className="mt-6 max-w-xl text-base leading-relaxed text-muted-foreground">{t("home.text")}</p>
 
             <div className="mt-7 flex flex-wrap items-center gap-2.5">
               <TryButton className="h-11 px-5 text-[13.5px]" />
