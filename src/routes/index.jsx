@@ -124,7 +124,7 @@ function Home() {
                 params={{ slug: category.guide }}
                 className="group rounded-2xl border border-border bg-card p-5 shadow-sm transition-all hover:-translate-y-1 hover:border-primary/40 hover:shadow-lg"
               >
-                <<span className="flex h-11 w-11 items-center justify-center rounded-xl bg-brand-green/15 text-brand-green-ink">
+                <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-brand-green/15 text-brand-green-ink">
   <category.icon className="h-5 w-5" />
 </span>
                 <h3 className="mt-3 text-[13.5px] font-bold tracking-tight text-foreground">{tx(category.title)}</h3>
