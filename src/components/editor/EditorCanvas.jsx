@@ -114,10 +114,18 @@ export default function EditorCanvas({
     if (!r.width || !r.height) return;
     const pw = s.doc.settings.width;
     const ph = s.doc.settings.height;
-    const pad = 64;
-    const scale = Math.min((r.width - pad * 2) / pw, (r.height - pad * 2) / ph);
-    const w = r.width / Math.max(scale, 0.01);
-    const h = r.height / Math.max(scale, 0.01);
+    const compact = r.width < 700 || r.height < 360;
+
+const padX = compact ? Math.min(16, r.width * 0.04) : 64;
+const padY = compact ? Math.min(16, r.height * 0.04) : 64;
+
+const scale = Math.max(0.01, Math.min(
+  (r.width - padX * 2) / pw,
+  (r.height - padY * 2) / ph
+));
+
+const w = r.width / scale;
+const h = r.height / scale;
     applyView({ x: pw / 2 - w / 2, y: ph / 2 - h / 2, w, h });
   }, [applyView]);
 
