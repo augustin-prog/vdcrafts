@@ -122,7 +122,7 @@ function Home() {
                 key={category.id}
                 to="/guides/$slug"
                 params={{ slug: category.guide }}
-                className="group rounded-xl border border-border bg-card p-4 shadow-card transition-all hover:-translate-y-0.5 hover:border-brand-green/40 hover:shadow-pop"
+                className="group rounded-2xl border border-border bg-card p-5 shadow-sm transition-all hover:-translate-y-1 hover:border-primary/40 hover:shadow-lg"
               >
                 <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-brand-green/12 text-brand-green-ink">
                   <category.icon className="h-4 w-4" />
