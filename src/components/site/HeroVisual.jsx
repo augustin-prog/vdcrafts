@@ -166,4 +166,4 @@ export default function HeroVisual() {
       </div>
     </div>
   );
-}
+} 
