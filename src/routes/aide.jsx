@@ -19,9 +19,9 @@ export const Route = createFileRoute("/aide")({
         content:
           "Recherchez une réponse parmi les questions enregistrées sur la création, les cartes, les graphiques, les animations, les exports, la confidentialité et les comptes. Guides par type de support et tutoriels.",
       },
-      { property: "og:url", content: "https://vdcraft.base44.app/aide" },
+      { property: "og:url", content: "https://vdcrafts.base44.app/aide" },
     ],
-    links: [{ rel: "canonical", href: "https://vdcraft.base44.app/aide" }],
+    links: [{ rel: "canonical", href: "https://vdcrafts.base44.app/aide" }],
   }),
   component: HelpPage,
 });

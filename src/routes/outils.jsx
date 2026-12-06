@@ -15,9 +15,9 @@ export const Route = createFileRoute("/outils")({
         content:
           "Sélection, main, texte, formes, dessin, cartes, graphiques, tableaux, frises, images, animations et interactions : la liste des outils disponibles dans l'éditeur VDCrafts.",
       },
-      { property: "og:url", content: "https://vdcraft.base44.app/outils" },
+      { property: "og:url", content: "https://vdcrafts.base44.app/outils" },
     ],
-    links: [{ rel: "canonical", href: "https://vdcraft.base44.app/outils" }],
+    links: [{ rel: "canonical", href: "https://vdcrafts.base44.app/outils" }],
   }),
   component: ToolsPage,
 });
