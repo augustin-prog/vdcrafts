@@ -11,7 +11,7 @@ import ElementRenderer from "@/components/editor/ElementRenderer";
 
 export const Route = createFileRoute("/p/$token")({
   ssr: false,
-  head: () => ({ meta: [{ title: "Support partagé — VDCrafts" }] }),
+  head: () => ({ meta: [{ title: "Support partagé — VDCrafts" }, { name: "robots", content: "noindex, follow" }] }),
   component: SharedPage,
 });
 
