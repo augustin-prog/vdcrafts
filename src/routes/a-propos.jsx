@@ -3,6 +3,7 @@ import { ArrowRight, Check, Database, ShieldCheck, Users } from "lucide-react";
 import PageShell from "@/components/site/PageShell";
 import TryButton from "@/components/site/TryButton";
 import { useLang } from "@/lib/i18n/LanguageContext";
+import { AUDIENCES, READY, SOON } from "@/lib/siteContent";
 
 export const Route = createFileRoute("/a-propos")({
   head: () => ({
@@ -113,6 +114,34 @@ function AboutPage() {
           </div>
         </aside>
       </div>
+
+      <section className="mt-8">
+        <h2 className="text-xl font-extrabold tracking-tight text-foreground">{lang === "en" ? "Who is VDCrafts for?" : "À qui s’adresse VDCrafts ?"}</h2>
+        <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+          {AUDIENCES.map(({icon: Icon, title, text}) => (
+            <article key={tx(title)} className="rounded-xl border border-border bg-card p-4">
+              <Icon className="h-5 w-5 text-brand-blue-ink" />
+              <h3 className="mt-2 text-sm font-semibold text-foreground">{tx(title)}</h3>
+              <p className="mt-1 text-sm leading-relaxed text-muted-foreground">{tx(text)}</p>
+            </article>
+          ))}
+        </div>
+      </section>
+      <section className="mt-8 grid gap-4 md:grid-cols-2">
+        <div className="rounded-xl border border-border bg-card p-5">
+          <h2 className="text-base font-bold text-foreground">{lang === "en" ? "Available now" : "Disponible aujourd’hui"}</h2>
+          <ul className="mt-3 space-y-2 text-sm text-muted-foreground">
+            {READY.map(item => <li key={tx(item)} className="flex items-start gap-2"><Check className="mt-0.5 h-4 w-4 shrink-0 text-success" />{tx(item)}</li>)}
+          </ul>
+        </div>
+        <div className="rounded-xl border border-border bg-card p-5">
+          <h2 className="text-base font-bold text-foreground">{lang === "en" ? "In preparation" : "En préparation"}</h2>
+          <ul className="mt-3 space-y-2 text-sm text-muted-foreground">
+            {SOON.map(item => <li key={tx(item)}>{tx(item)}</li>)}
+          </ul>
+          <p className="mt-3 text-xs text-muted-foreground">{lang === "en" ? "These features are not available yet." : "Ces fonctionnalités ne sont pas encore disponibles."}</p>
+        </div>
+      </section>
 
       <div className="mt-8 flex flex-wrap items-center gap-3 rounded-xl border border-border bg-card p-4">
         <p className="min-w-0 flex-1 text-[12px] text-muted-foreground">
