@@ -1,0 +1,3 @@
+User-agent: *
+Disallow: /api/
+Sitemap: https://vdcrafts.base44.app/sitemap.xml

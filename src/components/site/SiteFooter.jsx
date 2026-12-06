@@ -37,6 +37,7 @@ export default function SiteFooter() {
           </p>
           <div className="mt-4">
             <LanguageSwitcher />
+            <a href="https://linktr.ee/VDCrafts" target="_blank" rel="noopener noreferrer" className={linkClass + " mt-3 block"}>{lang === "en" ? "Official social links" : "Réseaux sociaux officiels"}</a>
           </div>
         </div>
 

@@ -24,9 +24,41 @@ export const Route = createFileRoute("/")({
       { property: "og:title", content: "VDCrafts — Créez, animez et donnez vie à vos idées." },
       { property: "og:description", content: "Cartes, schémas, graphiques et présentations animées, pour tous les publics." },
       { property: "og:type", content: "website" },
+      { property: "og:image", content: "https://vdcrafts.base44.app/favicon.png" },
+      { property: "og:image:alt", content: "Logo VDCrafts" },
       { property: "og:url", content: "https://vdcrafts.base44.app/" },
     ],
     links: [{ rel: "canonical", href: "https://vdcrafts.base44.app/" }],
+    scripts: [{ type: "application/ld+json", children: JSON.stringify({
+      "@context": "https://schema.org",
+      "@graph": [
+        {
+          "@type": "WebSite",
+          "@id": "https://vdcrafts.base44.app/#website",
+          "url": "https://vdcrafts.base44.app/",
+          "name": "VDCrafts",
+          "description": "VDCrafts est une plateforme de création visuelle et interactive : cartes et croquis géographiques, schémas scientifiques, graphiques, frises chronologiques et présentations animées.",
+          "publisher": {
+            "@id": "https://vdcrafts.base44.app/#organization"
+          },
+          "inLanguage": [
+            "fr",
+            "en"
+          ]
+        },
+        {
+          "@type": "Organization",
+          "@id": "https://vdcrafts.base44.app/#organization",
+          "name": "VDCrafts",
+          "url": "https://vdcrafts.base44.app/",
+          "logo": "https://vdcrafts.base44.app/favicon.png",
+          "description": "VDCrafts est une plateforme de création visuelle et interactive : cartes et croquis géographiques, schémas scientifiques, graphiques, frises chronologiques et présentations animées.",
+          "sameAs": [
+            "https://linktr.ee/VDCrafts"
+          ]
+        }
+      ]
+    }) }],
   }),
   component: Home,
 });
@@ -63,7 +95,7 @@ function Home() {
             <div>
               <p className="text-sm font-bold tracking-wide text-brand-cyan-ink">Where ideas come to life.</p>
               <h1 className="mt-4 text-4xl font-extrabold leading-[1.07] tracking-tight text-foreground sm:text-5xl lg:text-[3.4rem]">{L("Donnez vie à vos idées.", "Bring your ideas to life.")}</h1>
-              <p className="mt-5 max-w-lg text-base leading-relaxed text-muted-foreground sm:text-lg">{L("Créez, personnalisez et animez vos supports visuels dans un seul espace.", "Create, customise and animate visual content in one workspace.")}</p>
+              <p className="mt-5 max-w-lg text-base leading-relaxed text-muted-foreground sm:text-lg">{L("VDCrafts est un outil de création visuelle et interactive pour réaliser des cartes et croquis géographiques, des schémas scientifiques, des graphiques, des frises chronologiques et des présentations animées dans un seul espace.", "VDCrafts is a visual and interactive creation tool for maps, geographic sketches, scientific diagrams, charts, timelines and animated presentations in one workspace.")}</p>
               <div className="mt-7 flex flex-wrap items-center gap-3">
                 <button type="button" className={primary} onClick={() => setCreateOpen(true)}>{L("Commencer à créer", "Start creating")}<ArrowRight className="h-4 w-4" /></button>
                 {!isLoadingAuth && !isAuthenticated && <Link to="/demo" className={secondary}>{L("Essayer sans compte", "Try without an account")}</Link>}

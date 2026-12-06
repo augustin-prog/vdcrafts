@@ -1,0 +1,32 @@
+# VDCrafts
+
+> VDCrafts est une plateforme de création visuelle et interactive : cartes et croquis géographiques, schémas scientifiques, graphiques, frises chronologiques et présentations animées.
+
+Where ideas come to life.
+
+## Pages publiques
+
+- [Accueil](https://vdcrafts.base44.app/)
+- [fonctionnalites](https://vdcrafts.base44.app/fonctionnalites)
+- [outils](https://vdcrafts.base44.app/outils)
+- [modeles](https://vdcrafts.base44.app/modeles)
+- [decouvrir](https://vdcrafts.base44.app/decouvrir)
+- [tarifs](https://vdcrafts.base44.app/tarifs)
+- [aide](https://vdcrafts.base44.app/aide)
+- [a propos](https://vdcrafts.base44.app/a-propos)
+- [contact](https://vdcrafts.base44.app/contact)
+- [confidentialite](https://vdcrafts.base44.app/confidentialite)
+- [mentions legales](https://vdcrafts.base44.app/mentions-legales)
+- [carte geographique](https://vdcrafts.base44.app/guides/carte-geographique)
+- [carte historique](https://vdcrafts.base44.app/guides/carte-historique)
+- [schema scientifique](https://vdcrafts.base44.app/guides/schema-scientifique)
+- [graphique](https://vdcrafts.base44.app/guides/graphique)
+- [frise chronologique](https://vdcrafts.base44.app/guides/frise-chronologique)
+- [carte mentale](https://vdcrafts.base44.app/guides/carte-mentale)
+- [figure geometrique](https://vdcrafts.base44.app/guides/figure-geometrique)
+- [presentation animee](https://vdcrafts.base44.app/guides/presentation-animee)
+- [page blanche](https://vdcrafts.base44.app/guides/page-blanche)
+
+## Réseaux officiels
+
+- [Linktree](https://linktr.ee/VDCrafts)
