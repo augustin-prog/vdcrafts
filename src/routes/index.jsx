@@ -34,7 +34,7 @@ export const Route = createFileRoute("/")({
 
 const FAMILIES = [
   { icon: MapIcon, color: "bg-brand-blue/15 text-brand-blue-ink", fr: "Cartes et croquis", en: "Maps and sketches", guide: "carte-geographique" },
-  { icon: BarChart3, color: "bg-brand-green/15 text-brand-green-ink", fr: "Graphiques et tableaux", en: "Charts and tables", guide: "carte-geographique" },
+  { icon: BarChart3, color: "bg-brand-green/15 text-brand-green-ink", fr: "Graphiques et tableaux", en: "Charts and tables", guide: "graphique" },
   { icon: FlaskConical, color: "bg-brand-yellow/20 text-brand-yellow-ink", fr: "Schémas et sciences", en: "Diagrams and science", guide: "schema-scientifique" },
   { icon: Shapes, color: "bg-brand-violet/15 text-brand-violet-ink", fr: "Mathématiques et géométrie", en: "Math and geometry", guide: "figure-geometrique" },
   { icon: Network, color: "bg-brand-cyan/15 text-brand-cyan-ink", fr: "Organisation et frises", en: "Organisation and timelines", guide: "carte-mentale" },
