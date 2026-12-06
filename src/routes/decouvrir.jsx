@@ -15,9 +15,9 @@ export const Route = createFileRoute("/decouvrir")({
         content:
           "Découvrez VDCrafts en action : carte qui se révèle, schéma animé, graphique commenté, et les usages réels selon votre public. Ce qui est disponible et ce qui est en préparation.",
       },
-      { property: "og:url", content: "https://vdcraft.base44.app/decouvrir" },
+      { property: "og:url", content: "https://vdcrafts.base44.app/decouvrir" },
     ],
-    links: [{ rel: "canonical", href: "https://vdcraft.base44.app/decouvrir" }],
+    links: [{ rel: "canonical", href: "https://vdcrafts.base44.app/decouvrir" }],
   }),
   component: DiscoverPage,
 });

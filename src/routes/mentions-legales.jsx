@@ -12,9 +12,9 @@ export const Route = createFileRoute("/mentions-legales")({
         content:
           "Éditeur, hébergement, propriété intellectuelle, sources cartographiques et limites de responsabilité de la plateforme VDCrafts.",
       },
-      { property: "og:url", content: "https://vdcraft.base44.app/mentions-legales" },
+      { property: "og:url", content: "https://vdcrafts.base44.app/mentions-legales" },
     ],
-    links: [{ rel: "canonical", href: "https://vdcraft.base44.app/mentions-legales" }],
+    links: [{ rel: "canonical", href: "https://vdcrafts.base44.app/mentions-legales" }],
   }),
   component: LegalPage,
 });
