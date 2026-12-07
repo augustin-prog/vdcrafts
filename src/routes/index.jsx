@@ -5,6 +5,7 @@ import SiteHeader from "@/components/site/SiteHeader";
 import SiteFooter from "@/components/site/SiteFooter";
 import CreateTypeDialog from "@/components/site/CreateTypeDialog";
 import HeroVisual, { CreationIllustration } from "@/components/site/HeroVisual";
+import CommunityLibrary from "@/components/site/CommunityLibrary";
 import { GUIDES } from "@/lib/guides";
 import { useAuth } from "@/lib/AuthContext";
 import { useLang } from "@/lib/i18n/LanguageContext";
@@ -133,7 +134,11 @@ function Home() {
           </div>
         </section>
 
-        <section className="py-12 sm:py-16">
+        <section id="communaute" className="scroll-mt-24 py-12 sm:py-16">
+          <div className={wrap}><CommunityLibrary compact /></div>
+        </section>
+
+        <section className="border-t border-border py-12 sm:py-16">
           <div className={wrap}>
             <div className="rounded-2xl border border-border bg-card p-5 sm:p-8">
               <div className="flex flex-wrap items-center justify-between gap-3"><h2 className={title}>{L("Créez gratuitement, à votre rythme.", "Create for free, at your own pace.")}</h2><Link to="/tarifs" className="text-sm font-semibold text-primary hover:underline">{L("Comparer les offres","Compare plans")} →</Link></div>
