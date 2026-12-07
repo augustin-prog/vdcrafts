@@ -128,7 +128,8 @@ function Home() {
             <div>
               <h2 className={title}>{L("Essayez les possibilités.", "Try the possibilities.")}</h2>
               <p className="mt-3 max-w-md text-sm leading-relaxed text-muted-foreground">{L("Explorez une carte, animez un schéma ou découvrez un graphique étape par étape.", "Explore a map, animate a diagram or discover a chart step by step.")}</p>
-              <Link to="/decouvrir" className={secondary + " mt-5"}>{L("Toutes les démonstrations", "All demos")}<ArrowRight className="h-4 w-4" /></Link>
+              <Link to="/decouvrir" className={secondary + " mt-5"}>{L("Démonstrations et tutoriels", "Demos and lessons")}<ArrowRight className="h-4 w-4" /></Link>
+              <Link to="/guides/$slug" params={{slug:"lentille-convergente"}} className="mt-3 block text-sm font-semibold text-primary hover:underline">{L("À découvrir : pourquoi une lentille renverse-t-elle une image ?", "Discover: why does a lens invert an image?")}</Link>
             </div>
             <DemoShowcase />
           </div>

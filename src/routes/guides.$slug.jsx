@@ -2,6 +2,7 @@ import { createFileRoute, Link, notFound } from "@tanstack/react-router";
 import { ArrowLeft, ArrowRight, Check } from "lucide-react";
 import PageShell from "@/components/site/PageShell";
 import TryButton from "@/components/site/TryButton";
+import LensLesson from "@/components/site/LensLesson";
 import { GUIDES, guideBySlug } from "@/lib/guides";
 import { useLang } from "@/lib/i18n/LanguageContext";
 
@@ -37,6 +38,13 @@ function GuidePage() {
   const previous = GUIDES[index - 1];
   const next = GUIDES[index + 1];
 
+  if (guide.lesson === "lens") return (
+    <PageShell eyebrow={tx(guide.category)} title={tx(guide.title)} intro={tx(guide.intro)}
+      aside={<Link to="/decouvrir" hash="cours" className="mt-4 inline-flex items-center gap-1.5 text-sm font-semibold text-primary hover:underline"><ArrowLeft className="h-4 w-4"/>{lang === "en" ? "All interactive lessons" : "Tous les cours interactifs"}</Link>}>
+      <LensLesson />
+    </PageShell>
+  );
+
   return (
     <PageShell
       eyebrow={lang === "en" ? "Guide" : "Guide"}
@@ -49,6 +57,7 @@ function GuidePage() {
         </Link>
       }
     >
+      {guide.slug === "schema-scientifique" && <Link to="/guides/$slug" params={{slug:"lentille-convergente"}} className="mb-5 flex items-center justify-between gap-3 rounded-xl border border-brand-cyan/30 bg-brand-cyan/5 p-4 text-sm font-semibold text-primary hover:underline">{lang === "en" ? "Interactive lesson: the converging lens" : "Cours interactif : la lentille convergente"}<ArrowRight className="h-4 w-4 shrink-0"/></Link>}
       {/* Illustration : les étapes du guide, reliées */}
       <div className="rounded-xl border border-border bg-card p-4 shadow-card">
         <div className="flex flex-wrap items-center gap-2">

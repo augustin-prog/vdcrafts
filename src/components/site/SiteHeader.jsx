@@ -41,7 +41,7 @@ export default function SiteHeader() {
   const explore = [
     { to: "/fonctionnalites", label: t("nav.features") },
     { to: "/outils", label: en ? "Creation tools" : "Outils de création" },
-    { to: "/decouvrir", label: en ? "Demos" : "Démonstrations" },
+    { to: "/decouvrir", label: en ? "Demos and lessons" : "Démonstrations et tutoriels" },
   ];
   const help = [
     { to: "/aide", label: en ? "Help and FAQ" : "Centre d'aide et FAQ" },
