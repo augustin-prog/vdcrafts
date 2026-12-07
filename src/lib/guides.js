@@ -4,6 +4,15 @@
  */
 export const GUIDES = [
   {
+    slug: "lentille-convergente",
+    lesson: "lens",
+    category: { fr: "Physique · Optique", en: "Physics · Optics" },
+    template: "science",
+    title: { fr: "Pourquoi une lentille convergente renverse-t-elle une image ?", en: "Why does a converging lens invert an image?" },
+    intro: { fr: "Suivez les rayons lumineux, déplacez l’objet et comprenez quand une image est réelle, renversée ou virtuelle. Un mini-cours interactif avec quiz, accessible sans compte.", en: "Follow light rays, move the object and understand when an image is real, inverted or virtual. An interactive mini-lesson with a quiz, no account required." },
+    steps: [],
+  },
+  {
     slug: "carte-geographique",
     template: "france",
     title: { fr: "Créer une carte géographique", en: "Create a geographic map" },
