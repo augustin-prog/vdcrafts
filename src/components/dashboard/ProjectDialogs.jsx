@@ -104,7 +104,7 @@ export default function ProjectDialogs({ dialog, folders = [], retentionDays, on
       <Modal onClose={onClose}>
         <h2 className="text-[13px] font-bold text-foreground">Mettre « {project?.title} » à la corbeille ?</h2>
         <p className="mt-1 text-[11.5px] leading-relaxed text-muted-foreground">
-          Le support sera conservé {retentionDays} jours dans la corbeille et pourra être restauré. Son lien de partage est désactivé.
+          Le support pourra être restauré depuis la corbeille. La suppression automatique est temporairement suspendue. Son lien de partage est désactivé.
         </p>
         <div className="mt-4 flex justify-end gap-2">
           <button type="button" onClick={onClose} className={secondary}>Annuler</button>
