@@ -59,11 +59,11 @@ export function CreationIllustration({ example=0, stage=3, en=false }) {
 export default function HeroVisual(){
   const {lang}=useLang();const en=lang==="en";const L=(fr,english)=>en?english:fr;
   const [position,setPosition]=useState(0);const [playing,setPlaying]=useState(false);
-  const example=Math.floor(position/4)%EXAMPLES.length;const stage=position%4;
+  const slide=Math.floor(position/4);const example=slide%EXAMPLES.length;const stage=position%4;
   const labels=[L("Page vierge","Blank page"),L("Structure","Structure"),L("Ajout des éléments","Add elements"),L("Personnalisation","Customisation")];
   const Tool=[MousePointer2,Type,BarChart3,Palette][stage];
   useEffect(()=>{const media=window.matchMedia("(prefers-reduced-motion: reduce)");if(media.matches)setPosition(3);else setPlaying(true);},[]);
-  useEffect(()=>{if(!playing)return;const t=window.setTimeout(()=>setPosition(p=>(p+1)%(EXAMPLES.length*4)),stage===3?2400:1250);return()=>window.clearTimeout(t);},[playing,position,stage]);
+  useEffect(()=>{if(slide===EXAMPLES.length){const t=window.setTimeout(()=>setPosition(0),520);return()=>window.clearTimeout(t);}if(!playing)return;const t=window.setTimeout(()=>setPosition(p=>p+1),stage===3?2400:1250);return()=>window.clearTimeout(t);},[playing,position,stage,slide]);
   const jump=n=>{setPlaying(false);setPosition(((n+EXAMPLES.length)%EXAMPLES.length)*4);};
   return <div className="relative min-w-0">
     <div aria-hidden="true" className="pointer-events-none absolute -inset-4 -z-10 rounded-[2rem] bg-gradient-to-br from-brand-blue/20 via-brand-green/15 to-brand-violet/20 blur-2xl"/>
@@ -72,7 +72,7 @@ export default function HeroVisual(){
       <div className="flex gap-2 bg-workspace p-2 sm:p-4">
         <div aria-hidden="true" className="flex shrink-0 flex-col gap-2 rounded-xl border border-border bg-card p-1.5 sm:p-2">{[MousePointer2,Type,BarChart3,Palette].map((Icon,i)=><span key={i} className={"flex h-8 w-8 items-center justify-center rounded-lg "+(i===stage?"bg-primary text-primary-foreground":"text-muted-foreground")}><Icon className="h-4 w-4"/></span>)}</div>
         <div className="min-w-0 flex-1 overflow-hidden rounded-xl border border-slate-200 bg-white p-3">
-          <div className="flex transition-transform duration-500 ease-in-out motion-reduce:transition-none" style={{transform:"translateX(-"+example*100+"%)"}}>{EXAMPLES.map((_,i)=><div key={i} className="w-full shrink-0" aria-hidden={i!==example}><CreationIllustration example={i} stage={i===example?stage:3} en={en}/></div>)}</div>
+          <div className={"flex ease-in-out motion-reduce:transition-none "+(position===0?"transition-none":"transition-transform duration-500")} style={{transform:"translateX(-"+slide*100+"%)"}}>{[...EXAMPLES,EXAMPLES[0]].map((_,i)=><div key={i} className="w-full shrink-0" aria-hidden={i!==slide}><CreationIllustration example={i%EXAMPLES.length} stage={i===slide?stage:3} en={en}/></div>)}</div>
         </div>
       </div>
       <div className="space-y-2 border-t border-border px-3 py-3 sm:px-4">
