@@ -78,16 +78,16 @@ function DiscoverPage() {
         <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
           {GUIDES.filter(guide => guide.lesson).map(guide => (
             <Link key={guide.slug} to="/guides/$slug" params={{slug:guide.slug}} className="group rounded-xl border border-border bg-card p-5 transition-colors hover:border-primary/50">
-              <svg viewBox="0 0 280 100" className="mb-3 w-full rounded-lg bg-brand-cyan/5" aria-hidden="true">
+              {guide.lesson === "lens" && <svg viewBox="0 0 280 100" className="mb-3 w-full rounded-lg bg-brand-cyan/5" aria-hidden="true">
                 <path d="M10 50H270" stroke="#94a3b8" strokeDasharray="4 4"/>
                 <ellipse cx="145" cy="50" rx="8" ry="43" fill="#12cbe8" fillOpacity=".15" stroke="#0891b2"/>
                 <path d="M35 50V25M30 31L35 25L40 31" fill="none" stroke="#ea580c" strokeWidth="3"/>
-                <path d="M35 25H145L240 67M35 25L145 50L240 72" fill="none" stroke="#d97706" strokeWidth="2"/>
-                <path d="M240 50V70M235 64L240 70L245 64" fill="none" stroke="#16a34a" strokeWidth="3"/>
-              </svg>
+                <path d="M35 25H145L200 62.5M35 25L145 50L200 62.5" fill="none" stroke="#d97706" strokeWidth="2"/>
+                <path d="M200 50V62.5M195 56.5L200 62.5L205 56.5" fill="none" stroke="#16a34a" strokeWidth="3"/>
+              </svg>}
               <p className="text-xs font-semibold text-brand-cyan-ink">{tx(guide.category)}</p>
               <h3 className="mt-2 text-base font-bold text-foreground">{tx(guide.title)}</h3>
-              <p className="mt-2 text-xs leading-relaxed text-muted-foreground">{lang === "en" ? "5 steps · interactive simulation · quiz" : "5 étapes · simulation interactive · quiz"}</p>
+              <p className="mt-2 text-xs leading-relaxed text-muted-foreground">{tx(guide.lessonSummary)}</p>
               <span className="mt-4 inline-flex items-center gap-2 text-sm font-semibold text-primary">{lang === "en" ? "Start lesson" : "Commencer le cours"}<ArrowRight className="h-4 w-4"/></span>
             </Link>
           ))}
