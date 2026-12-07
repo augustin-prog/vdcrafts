@@ -199,7 +199,7 @@ export default function QuotasEditor({ config, onSave, busy, lang = "fr" }) {
           className="mt-0.5 h-3.5 w-3.5 accent-[hsl(var(--primary))]"
         />
         <span>
-          {L("Autoriser l'activation simulée de l'offre Plus", "Allow simulated Plus activation")}
+          {L("Autoriser l’activation simulée de l’offre Pro (administrateurs uniquement)", "Allow simulated Pro activation (administrators only)")}
           <span className="mt-0.5 block text-[10px] leading-relaxed text-muted-foreground">
             {L(
               "À décocher avant toute commercialisation : plus aucune offre Plus n'est alors accordée sans vérification du prestataire, y compris pour les abonnements de test existants.",
