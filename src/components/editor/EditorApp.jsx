@@ -56,45 +56,64 @@ export default function EditorApp({ project, localMode = false, onSave, onBack, 
   const canvasApi = useRef(null);
   const saveTimer = useRef(null);
   const dirtyRef = useRef(false);
+  const saveQueue = useRef(Promise.resolve(true));
+  const revision = useRef(0);
+  const saveHandler = useRef(onSave);
+  saveHandler.current = onSave;
   const latestDoc = useRef(project?.content || null);
   const firstRun = useRef(true);
   const titleRef = useRef(title);
   titleRef.current = title;
 
-  const saveNow = useCallback(
-    async (doc) => {
-      if (localMode || !onSave) return;
-      const payload = doc || latestDoc.current;
-      if (!payload) return;
+  // Sérialiser les enregistrements : une requête ancienne ne peut plus
+  // terminer après une requête plus récente et écraser son contenu.
+  const saveNow = useCallback((doc) => {
+    if (localMode || !saveHandler.current) return Promise.resolve(true);
+    if (doc && doc !== latestDoc.current) {
+      latestDoc.current = doc;
+      revision.current += 1;
+      dirtyRef.current = true;
+    }
+    const payload = latestDoc.current;
+    if (!payload?.pages) return Promise.resolve(false);
+    const version = revision.current;
+    const savedTitle = titleRef.current;
+    const handler = saveHandler.current;
+    const task = async () => {
       setSaveState("saving");
       try {
-        await onSave({ content: payload, page_count: payload.pages.length, title: titleRef.current });
-        if (payload === latestDoc.current) dirtyRef.current = false;
-        setSaveState("saved");
+        await handler({ content: payload, page_count: payload.pages.length, title: savedTitle });
+        if (version === revision.current) {
+          dirtyRef.current = false;
+          setSaveState("saved");
+        } else {
+          setSaveState("dirty");
+        }
+        return true;
       } catch (err) {
+        dirtyRef.current = true;
         setSaveState("error");
-        // Refus de quota ou erreur réseau : la raison doit être visible.
-        toast.error(err?.message || "L'enregistrement a échoué");
+        toast.error(err?.message || "L’enregistrement a échoué");
+        return false;
       }
-    },
-    [localMode, onSave],
-  );
+    };
+    saveQueue.current = saveQueue.current.then(task, task);
+    return saveQueue.current;
+  }, [localMode]);
 
-  const handleDocChange = useCallback(
-    (doc) => {
-      latestDoc.current = doc;
-      if (localMode) return;
-      dirtyRef.current = true;
-      if (firstRun.current) {
-        firstRun.current = false;
-        return;
-      }
-      setSaveState("dirty");
-      clearTimeout(saveTimer.current);
-      saveTimer.current = setTimeout(() => saveNow(doc), 1200);
-    },
-    [localMode, saveNow],
-  );
+  const handleDocChange = useCallback((doc) => {
+    latestDoc.current = doc;
+    if (localMode) return;
+    if (firstRun.current) {
+      firstRun.current = false;
+      return;
+    }
+    revision.current += 1;
+    dirtyRef.current = true;
+    setSaveState("dirty");
+    clearTimeout(saveTimer.current);
+    saveTimer.current = setTimeout(() => saveNow(), 1200);
+  }, [localMode, saveNow]);
 
   // Aucune modification ne doit être perdue : la sauvegarde en attente est vidée
   // en quittant l'éditeur, et le navigateur prévient si tout n'est pas enregistré.
@@ -111,7 +130,7 @@ export default function EditorApp({ project, localMode = false, onSave, onBack, 
   useEffect(
     () => () => {
       clearTimeout(saveTimer.current);
-      if (dirtyRef.current && !localMode) saveNow(latestDoc.current);
+      if (dirtyRef.current && !localMode) saveNow();
     },
     [localMode, saveNow],
   );
@@ -164,6 +183,12 @@ export default function EditorApp({ project, localMode = false, onSave, onBack, 
   }, []);
 
   const compact = viewport.w > 0 && viewport.w < 1024;
+  // À l’ouverture et au changement d’orientation, un seul panneau mobile reste visible.
+  useEffect(() => {
+    if (!compact) return;
+    if (rightOpen) { setLeftOpen(false); setBottomOpen(false); }
+    else if (bottomOpen) setLeftOpen(false);
+  }, [compact, leftOpen, rightOpen, bottomOpen]);
   const showLeft = leftOpen && !focusMode;
   const showRight = rightOpen && !focusMode;
   const showBottom = bottomOpen && !focusMode;
@@ -207,7 +232,11 @@ export default function EditorApp({ project, localMode = false, onSave, onBack, 
 
   const handleBack = async () => {
     clearTimeout(saveTimer.current);
-    if (!localMode && dirtyRef.current) await saveNow(latestDoc.current);
+    if (!localMode) {
+      await saveQueue.current;
+      if (dirtyRef.current && !(await saveNow())) return;
+      if (dirtyRef.current) return;
+    }
     onBack?.();
   };
 
@@ -430,6 +459,10 @@ export default function EditorApp({ project, localMode = false, onSave, onBack, 
         title={title}
         onTitleChange={(v) => {
           setTitle(v);
+          titleRef.current = v;
+          if (localMode) return;
+          revision.current += 1;
+          dirtyRef.current = true;
           setSaveState("dirty");
           clearTimeout(saveTimer.current);
           saveTimer.current = setTimeout(() => saveNow(), 900);
@@ -619,11 +652,11 @@ export default function EditorApp({ project, localMode = false, onSave, onBack, 
           doc={doc}
           title={title}
           onExit={() => setPresenting(false)}
-          onSaveChanges={(nextDoc) => {
+          onSaveChanges={async (nextDoc) => {
             commit(() => nextDoc);
-            saveNow(nextDoc);
+            const saved = await saveNow(nextDoc);
             setPresenting(false);
-            toast.success("Les modifications de la séance sont enregistrées");
+            if (saved && !localMode) toast.success("Les modifications de la séance sont enregistrées");
           }}
         />
       ) : null}
