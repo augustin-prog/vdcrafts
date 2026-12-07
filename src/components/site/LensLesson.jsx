@@ -1,6 +1,6 @@
-import { useId, useState } from "react";
+import { useEffect, useId, useState } from "react";
 import { Link } from "@tanstack/react-router";
-import { ArrowLeft, ArrowRight, RotateCcw, CheckCircle2 } from "lucide-react";
+import { ArrowLeft, ArrowRight, RotateCcw, CheckCircle2, Play, Pause } from "lucide-react";
 import { useLang } from "@/lib/i18n/LanguageContext";
 import { computeLens } from "@/lib/editor/simulations";
 
@@ -55,6 +55,13 @@ export default function LensLesson() {
   const [step,setStep] = useState(0);
   const [distance,setDistance] = useState(30);
   const [answers,setAnswers] = useState({});
+  const [playing,setPlaying] = useState(false);
+  useEffect(() => {
+    if (!playing) return;
+    if (step === STEPS.length-1) { setPlaying(false); return; }
+    const timer = window.setTimeout(() => setStep(s => Math.min(STEPS.length-1,s+1)), 6500);
+    return () => window.clearTimeout(timer);
+  },[playing,step]);
   const result = computeLens({ focal: 10, distance, height: 6 });
   const format = n => new Intl.NumberFormat(en?"en":"fr",{ maximumFractionDigits:2 }).format(n);
   const questions = [
@@ -65,10 +72,10 @@ export default function LensLesson() {
     <div className="rounded-2xl border border-border bg-card p-4 sm:p-6">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <p className="text-sm font-bold text-brand-blue-ink">{L("Comprendre en 5 étapes","Understand in 5 steps")}</p>
-        <span className="text-sm text-muted-foreground">{step+1} / {STEPS.length}</span>
+        <div className="flex items-center gap-2"><span className="text-sm text-muted-foreground">{step+1} / {STEPS.length}</span><button type="button" onClick={()=>{if(playing){setPlaying(false);return;}if(step===4){setStep(0);setDistance(30);}setPlaying(true);}} className="inline-flex items-center gap-1.5 rounded-lg border border-border px-3 py-2 text-xs font-semibold hover:bg-accent">{playing?<Pause className="h-4 w-4"/>:<Play className="h-4 w-4"/>}{playing?L("Pause","Pause"):L("Lecture automatique","Auto play")}</button></div>
       </div>
       <div className="mt-3 grid grid-cols-5 gap-1" aria-label={L("Étapes du cours","Lesson steps")}>
-        {STEPS.map((item,i)=><button type="button" key={i} onClick={()=>{setStep(i);if(i<4)setDistance(30);}} aria-label={item[en?1:0]} aria-current={i===step?"step":undefined} className={"h-3 rounded-full "+(i<=step?"bg-primary":"bg-muted")} />)}
+        {STEPS.map((item,i)=><button type="button" key={i} onClick={()=>{setPlaying(false);setStep(i);if(i<4)setDistance(30);}} aria-label={item[en?1:0]} aria-current={i===step?"step":undefined} className={"h-3 rounded-full "+(i<=step?"bg-primary":"bg-muted")} />)}
       </div>
       <h2 className="mt-5 text-xl font-bold">{STEPS[step][en?1:0]}</h2>
       <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{STEPS[step][en?3:2]}</p>
@@ -87,8 +94,8 @@ export default function LensLesson() {
         <p className="mt-2 text-xs text-muted-foreground">{L("Modèle de lentille mince, focale 10 cm et objet de 6 cm. Les pointillés colorés représentent des prolongements virtuels.","Thin lens model, focal length 10 cm and object height 6 cm. Coloured dashed lines are virtual extensions.")}</p>
       </div>}
       <div className="mt-5 flex flex-wrap items-center justify-between gap-2">
-        <button type="button" onClick={()=>{setStep(s=>Math.max(0,s-1));setDistance(30);}} disabled={step===0} className="inline-flex items-center gap-2 rounded-lg border border-border px-3 py-2 text-sm font-semibold disabled:opacity-40"><ArrowLeft className="h-4 w-4"/>{L("Précédent","Previous")}</button>
-        {step<4?<button type="button" onClick={()=>setStep(s=>s+1)} className="inline-flex items-center gap-2 rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground">{L("Suivant","Next")}<ArrowRight className="h-4 w-4"/></button>:<button type="button" onClick={()=>{setStep(0);setDistance(30);}} className="inline-flex items-center gap-2 rounded-lg border border-border px-3 py-2 text-sm font-semibold"><RotateCcw className="h-4 w-4"/>{L("Recommencer","Restart")}</button>}
+        <button type="button" onClick={()=>{setPlaying(false);setStep(s=>Math.max(0,s-1));setDistance(30);}} disabled={step===0} className="inline-flex items-center gap-2 rounded-lg border border-border px-3 py-2 text-sm font-semibold disabled:opacity-40"><ArrowLeft className="h-4 w-4"/>{L("Précédent","Previous")}</button>
+        {step<4?<button type="button" onClick={()=>{setPlaying(false);setStep(s=>s+1);}} className="inline-flex items-center gap-2 rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground">{L("Suivant","Next")}<ArrowRight className="h-4 w-4"/></button>:<button type="button" onClick={()=>{setPlaying(false);setStep(0);setDistance(30);}} className="inline-flex items-center gap-2 rounded-lg border border-border px-3 py-2 text-sm font-semibold"><RotateCcw className="h-4 w-4"/>{L("Recommencer","Restart")}</button>}
       </div>
     </div>
     <div className="rounded-2xl border border-border bg-card p-4 sm:p-6">
