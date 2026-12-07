@@ -49,6 +49,15 @@ const contrast = (a, b) => {
   const x = luminance(a), y = luminance(b);
   return (Math.max(x, y) + .05) / (Math.min(x, y) + .05);
 };
+const downloadTextFile = (content, filename, type) => {
+  const blob = new Blob([content], { type });
+  const url = URL.createObjectURL(blob);
+  const anchor = document.createElement("a");
+  anchor.href = url;
+  anchor.download = filename;
+  anchor.click();
+  window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+};
 
 function extractPalette(image) {
   const canvas = document.createElement("canvas");
@@ -93,13 +102,14 @@ function VisualHarmonyPage() {
   const [imageUrl, setImageUrl] = useState("");
   const [fileName, setFileName] = useState("");
   const [palette, setPalette] = useState([]);
+  const [selectedColor, setSelectedColor] = useState("");
   const [scheme, setScheme] = useState("analogous");
   const [adjustments, setAdjustments] = useState({ brightness: 100, contrast: 100, saturation: 108 });
   const [siteReport, setSiteReport] = useState(null);
   const [scanning, setScanning] = useState(false);
 
   const suggestedPalette = useMemo(() => {
-    const source = palette[0] || DEFAULT_SWATCHES[0];
+    const source = (selectedColor && palette.includes(selectedColor) ? selectedColor : palette[0]) || DEFAULT_SWATCHES[0];
     const [h, s, l] = rgbToHsl(hexToRgb(source));
     const sat = clamp(s || .55, .38, .82);
     const light = clamp(l || .48, .34, .68);
@@ -107,7 +117,7 @@ function VisualHarmonyPage() {
       scheme === "monochrome" ? [0, 0, 0, 0, 0] :
       scheme === "triadic" ? [0, 120, 240, 40, 200] : [-35, -18, 0, 18, 35];
     return offsets.map((offset, index) => hslToHex((h + offset + 360) % 360, scheme === "monochrome" ? sat : sat * (index === 4 ? .78 : 1), scheme === "monochrome" ? clamp(light + (index - 2) * .13, .2, .82) : clamp(light + (index % 2 ? .10 : -.06), .28, .76)));
-  }, [palette, scheme]);
+  }, [palette, scheme, selectedColor]);
 
   const onFile = (file) => {
     if (!file) return;
@@ -124,6 +134,7 @@ function VisualHarmonyPage() {
     setImageUrl(url);
     setFileName(file.name);
     setPalette([]);
+    setSelectedColor("");
     setAdjustments({ brightness: 100, contrast: 100, saturation: 108 });
   };
 
@@ -256,9 +267,13 @@ function VisualHarmonyPage() {
 
             <div className="space-y-5">
               <HarmonyCard title="Palette détectée" description="Extraction des couleurs dominantes de votre image, sans envoyer le fichier à un service externe." icon={Palette}>
-                {palette.length ? <div className="grid grid-cols-3 gap-2">{palette.map((color) => <button key={color} type="button" onClick={() => navigator.clipboard?.writeText(color)} className="overflow-hidden rounded-xl border border-border text-left" title="Copier le code HEX"><span className="block h-12" style={{ backgroundColor: color }} /><span className="block px-2 py-1.5 text-[10px] font-bold text-foreground">{color}</span></button>)}</div> : <p className="rounded-xl bg-muted/40 p-4 text-xs text-muted-foreground">{imageUrl ? "Analyse de la palette en cours…" : "La palette apparaîtra après l'importation d'une image."}</p>}
+                {palette.length ? <div className="grid grid-cols-3 gap-2">{palette.map((color) => <button key={color} type="button" onClick={() => setSelectedColor(color)} className={`overflow-hidden rounded-xl border text-left transition ${(selectedColor || palette[0]) === color ? "border-primary ring-2 ring-primary/20" : "border-border"}`} title={`Utiliser ${color} comme couleur de base`}><span className="block h-12" style={{ backgroundColor: color }} /><span className="block px-2 py-1.5 text-[10px] font-bold text-foreground">{color}</span></button>)}</div> : <p className="rounded-xl bg-muted/40 p-4 text-xs text-muted-foreground">{imageUrl ? "Analyse de la palette en cours…" : "La palette apparaîtra après l'importation d'une image."}</p>}
                 <div className="mt-4 flex flex-wrap gap-2">{["analogous","complementary","triadic","monochrome"].map((item) => <button key={item} type="button" onClick={() => setScheme(item)} className={`rounded-lg px-2.5 py-1.5 text-[10px] font-bold capitalize ${scheme === item ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground hover:text-foreground"}`}>{item === "analogous" ? "Analogique" : item === "complementary" ? "Complémentaire" : item === "triadic" ? "Triadique" : "Monochromatique"}</button>)}</div>
-                <div className="mt-3 grid grid-cols-5 gap-1.5">{suggestedPalette.map((color,index) => <button key={index} type="button" onClick={() => navigator.clipboard?.writeText(color)} title={`Copier ${color}`} className="group overflow-hidden rounded-lg border border-border"><span className="block h-12" style={{ backgroundColor: color }} /><span className="block truncate px-1 py-1 text-[9px] font-semibold text-muted-foreground">{color}</span></button>)}</div>
+                <div className="mt-3 grid grid-cols-5 gap-1.5">{suggestedPalette.map((color,index) => <button key={index} type="button" onClick={() => navigator.clipboard?.writeText(color).then(() => toast.success(`${color} copié`)).catch(() => toast.error("Copie indisponible"))} title={`Copier ${color}`} className="group overflow-hidden rounded-lg border border-border"><span className="block h-12" style={{ backgroundColor: color }} /><span className="block truncate px-1 py-1 text-[9px] font-semibold text-muted-foreground">{color}</span></button>)}</div>
+                <div className="mt-3 flex flex-wrap gap-2">
+                  <button type="button" disabled={!palette.length} onClick={() => downloadTextFile(`:root {\\n${suggestedPalette.map((color, index) => `  --harmony-${index + 1}: ${color};`).join("\\n")}\\n}\\n`, "visual-harmony-palette.css", "text/css")} className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-border px-3 text-xs font-semibold hover:bg-muted disabled:cursor-not-allowed disabled:opacity-40"><Download className="h-3.5 w-3.5" /> Exporter CSS</button>
+                  <button type="button" disabled={!palette.length} onClick={() => downloadTextFile(JSON.stringify({ source: selectedColor || palette[0], scheme, colors: suggestedPalette }, null, 2), "visual-harmony-palette.json", "application/json")} className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-border px-3 text-xs font-semibold hover:bg-muted disabled:cursor-not-allowed disabled:opacity-40"><Download className="h-3.5 w-3.5" /> Exporter JSON</button>
+                </div>
               </HarmonyCard>
 
               <HarmonyCard title="Contraste & lisibilité" description="Vérifiez le contraste entre une couleur de texte et un fond selon le ratio WCAG." icon={Check}>
