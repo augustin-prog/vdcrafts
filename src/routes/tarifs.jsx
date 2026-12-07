@@ -31,7 +31,7 @@ export const Route = createFileRoute("/tarifs")({
 function PricingPage() {
   const data = Route.useLoaderData();
   const { lang } = useLang();
-  const { isAuthenticated, navigateToLogin } = useAuth();
+  const { isAuthenticated, user, navigateToLogin } = useAuth();
   const navigate = useNavigate();
   const [checkoutOpen, setCheckoutOpen] = useState(false);
   // Offre réellement active : un abonné Pro ne se voit pas proposer de souscrire à nouveau.
@@ -59,14 +59,13 @@ function PricingPage() {
   const plans = data?.plans || DEFAULT_PLANS;
   // Le paiement simulé peut être coupé par l'administrateur : l'offre Plus n'est
   // alors plus activable et n'accorde plus aucun droit.
-  const sandboxOpen = data?.billing?.sandbox_checkout_enabled !== false;
+  const sandboxOpen = data?.billing?.sandbox_checkout_enabled === true && isAuthenticated && user?.role === "admin";
   const plusPrice = formatPrice(plans.plus.price_cents, plans.plus.currency, lang);
   const n = (value) => (isUnlimited(value) ? L("sans quota", "no cap") : String(value));
 
   const guestPoints = [
     L("Création immédiate, sans compte", "Start right away, without an account"),
-    L("Sauvegarde locale temporaire dans le navigateur", "Temporary local save in the browser"),
-    L("Transfert du support à la création du compte", "Transfer the file when you create an account"),
+    L("Pensez à exporter votre support avant de quitter", "Export your project before leaving"),
     L("Aucun support enregistré en ligne", "No project stored online"),
     L(
       `${plans.guest.quotas.pages_per_project} pages, ${plans.guest.quotas.objects_per_project} objets et ${plans.guest.quotas.layers_per_project} calques par support`,
@@ -219,10 +218,7 @@ function PricingPage() {
           current={currentPlan === "plus"}
           currentLabel={L("Offre actuelle", "Current plan")}
           points={plusPoints}
-          note={L(
-            "Paiement simulé en mode test. Aucun débit, aucune carte réelle. L'abonnement se résilie à tout moment.",
-            "Simulated payment in test mode. No charge, no real card. Cancel anytime.",
-          )}
+          note={sandboxOpen ? L("Paiement simulé réservé aux administrateurs. Aucun débit réel.", "Simulated payment for administrators only. No real charge.") : L("Abonnement en préparation. Aucun paiement disponible pour le moment.", "Subscription in preparation. Payments are not available yet.")}
           cta={
             !sandboxOpen
               ? L("Bientôt disponible", "Coming soon")
