@@ -6,6 +6,7 @@ export const GUIDES = [
   {
     slug: "lentille-convergente",
     lesson: "lens",
+    lessonSummary: { fr: "5 étapes · simulation interactive · quiz", en: "5 steps · interactive simulation · quiz" },
     category: { fr: "Physique · Optique", en: "Physics · Optics" },
     template: "science",
     title: { fr: "Pourquoi une lentille convergente renverse-t-elle une image ?", en: "Why does a converging lens invert an image?" },
