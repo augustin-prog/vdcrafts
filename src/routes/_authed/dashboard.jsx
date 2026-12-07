@@ -363,6 +363,12 @@ function Dashboard() {
                     {trash.length}
                   </span>
                 </button>
+                <Link
+                  to="/visual-harmony"
+                  className="flex h-9 items-center gap-1.5 rounded-md border border-primary/25 bg-primary/5 px-3 text-[12.5px] font-semibold text-primary transition-colors hover:bg-primary/10"
+                >
+                  <Sparkles className="h-4 w-4" /> Visual Harmony
+                </Link>
                 {user?.role === "admin" ? (
                   <Link
                     to="/admin"
