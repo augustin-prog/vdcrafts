@@ -19,7 +19,7 @@ const primary = "h-8 rounded-md bg-primary px-3 text-[11.5px] font-semibold text
 const secondary = "h-8 rounded-md border border-border px-3 text-[11.5px] font-semibold transition-colors hover:bg-muted";
 
 /** Renommer, déplacer, éditer dossier/matière/tags, corbeille et suppression définitive. */
-export default function ProjectDialogs({ dialog, folders = [], retentionDays, onClose, onRename, onDetails, onMove, onTrash, onPurge, onEmpty }) {
+export default function ProjectDialogs({ dialog, folders = [], onClose, onRename, onDetails, onMove, onTrash, onPurge, onEmpty }) {
   const [name, setName] = useState("");
   const [folder, setFolder] = useState("");
   const [subject, setSubject] = useState("");
