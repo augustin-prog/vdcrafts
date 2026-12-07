@@ -59,18 +59,19 @@ function DemoPage() {
         project={project}
         localMode
         insertCategory={INSERT_CATEGORY[template.id] || "all"}
-        onBack={() => navigate({ to: "/" })}
-        onSignup={() => navigate({ to: "/register" })}
+        onBack={() => { if (window.confirm(lang === "en" ? "Leave the demo? Export your project first if you want to keep it." : "Quitter la démo ? Exportez votre support avant de partir si vous souhaitez le conserver.")) navigate({ to: "/" }); }}
+        onSignup={() => { if (window.confirm(lang === "en" ? "Create an account? Your demo project is not transferred automatically. Export it first to keep it." : "Créer un compte ? Votre support invité ne sera pas transféré automatiquement. Exportez-le d’abord pour le conserver.")) navigate({ to: "/register" }); }}
       />
       {EXAMPLE_TEMPLATE_IDS.includes(template.id) ? (
         <button
           type="button"
-          onClick={() =>
+          onClick={() => {
+            if (!window.confirm(lang === "en" ? "Replace the current demo project? Export it first to keep your work." : "Remplacer le support actuel ? Exportez-le d’abord pour conserver votre travail.")) return;
             navigate({
               to: "/demo",
               search: { template: template.id, map, example: withExample ? undefined : "1" },
-            })
-          }
+            });
+          }}
           className="fixed bottom-4 right-4 z-30 inline-flex items-center gap-1.5 rounded-full border border-border bg-card px-3 py-1.5 text-[11.5px] font-semibold text-foreground shadow-pop transition-colors hover:bg-accent"
         >
           <Sparkles className="h-3.5 w-3.5 text-brand-violet" />
