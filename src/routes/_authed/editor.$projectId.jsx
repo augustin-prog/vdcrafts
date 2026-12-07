@@ -1,10 +1,11 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { Loader2, ArrowLeft } from "lucide-react";
 import { base44 } from "@/api/base44Client";
 import { saveProjectContent } from "@/lib/project-fns";
 import EditorApp from "@/components/editor/EditorApp";
+import { isTrashed } from "@/lib/trash";
 
 export const Route = createFileRoute("/_authed/editor/$projectId")({
   head: () => ({ meta: [{ title: "Éditeur — VDCrafts" }] }),
@@ -17,12 +18,17 @@ function EditorPage() {
   const saveProject = useServerFn(saveProjectContent);
   const [project, setProject] = useState(null);
   const [error, setError] = useState(false);
+  const handleSave = useCallback(async (patch) => {
+    await saveProject({ data: { id: projectId, title: patch.title, content: patch.content, page_count: patch.page_count } });
+  }, [saveProject, projectId]);
 
   useEffect(() => {
     let alive = true;
     base44.entities.Project.get(projectId)
       .then((p) => {
-        if (alive) setProject(p);
+        if (!alive) return;
+        if (!p || isTrashed(p)) setError(true);
+        else setProject(p);
       })
       .catch(() => {
         if (alive) setError(true);
@@ -58,17 +64,8 @@ function EditorPage() {
   return (
     <EditorApp
       project={project}
-      onSave={async (patch) => {
-        // Les quotas de l'offre sont revérifiés côté serveur à chaque enregistrement.
-        await saveProject({
-          data: {
-            id: project.id,
-            title: patch.title,
-            content: patch.content,
-            page_count: patch.page_count,
-          },
-        });
-      }}
+      key={projectId}
+      onSave={handleSave}
       onBack={() => navigate({ to: "/dashboard" })}
     />
   );

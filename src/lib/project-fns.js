@@ -2,6 +2,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireUser } from "@/lib/auth-middleware";
 import { buildEntitlements } from "@/lib/billing/entitlements.server";
+import { isTrashed } from "@/lib/trash";
 
 /**
  * Création d'un support — contrôle des quotas côté serveur.
@@ -49,6 +50,10 @@ export const createProject = createServerFn({ method: "POST" })
 
     const pages = pagesOf(data.content);
     const objects = objectsOf(data.content);
+    const layers = layersOf(data.content);
+    if (limits.layers_per_project >= 0 && layers > limits.layers_per_project) {
+      throw refuse(`Ce support dépasse les ${limits.layers_per_project} calques autorisés par l’offre ${plan}.`);
+    }
     if (limits.pages_per_project >= 0 && pages.length > limits.pages_per_project) {
       throw refuse(`Ce support dépasse les ${limits.pages_per_project} pages autorisées par l'offre ${plan}.`);
     }
@@ -65,8 +70,9 @@ export const createProject = createServerFn({ method: "POST" })
       folder: data.folder || "",
       tags: data.tags || [],
       content: data.content || {},
-      page_count: data.page_count ?? pages.length,
+      page_count: pages.length,
       cover_color: data.cover_color || "#2475ED",
+      deleted_at: "",
       share_mode: "none",
       allow_copy: data.allow_copy !== false,
     });
@@ -104,6 +110,9 @@ export const saveProjectContent = createServerFn({ method: "POST" })
 
     // Lecture avec le client de l'utilisateur : seuls ses propres supports passent.
     const project = await base44.entities.Project.get(data.id);
+    if (!project || project.created_by_id !== context.user.id || isTrashed(project)) {
+      throw refuse("Ce support n’est pas accessible à l’enregistrement. Restaurez-le depuis la corbeille si nécessaire.");
+    }
 
     const pages = pagesOf(data.content);
     const objects = objectsOf(data.content);
@@ -129,7 +138,7 @@ export const saveProjectContent = createServerFn({ method: "POST" })
       );
     }
 
-    const patch = { content: data.content, page_count: data.page_count ?? pages.length };
+    const patch = { content: data.content, page_count: pages.length };
     if (data.title) patch.title = data.title;
 
     await base44.entities.Project.update(data.id, patch);

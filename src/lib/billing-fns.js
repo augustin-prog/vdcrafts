@@ -94,9 +94,13 @@ export const startSandboxSubscription = createServerFn({ method: "POST" })
   .handler(async ({ context }) => {
     const base44 = context.getBase44();
     const config = await loadConfig(base44);
+    assertAdmin(context);
     assertSandboxEnabled(config);
     const plan = config.plans.plus;
     const existing = await getSubscription(base44, context.user.id);
+    if (existing && (existing.sandbox !== true || existing.provider === "manual")) {
+      throw conflict("Un abonnement non simulé existe déjà");
+    }
 
     // Une seule période de test à la fois : on ne peut pas empiler les échéances
     // ni multiplier les factures en relançant le parcours tant que l'offre est active.
@@ -142,6 +146,7 @@ export const confirmSandboxPayment = createServerFn({ method: "POST" })
   .handler(async ({ data, context }) => {
     const base44 = context.getBase44();
     const config = await loadConfig(base44);
+    assertAdmin(context);
     assertSandboxEnabled(config);
     const subscription = await getSubscription(base44, context.user.id);
     // Seul un parcours ouvert par startSandboxSubscription, encore en attente et
@@ -178,7 +183,7 @@ export const confirmSandboxPayment = createServerFn({ method: "POST" })
     await base44.asServiceRole.entities.Invoice.create({
       user_id: context.user.id,
       number: invoiceNumber(now, subscription.id),
-      description: "Abonnement Plus — paiement simulé (mode test)",
+      description: "Abonnement Pro — paiement simulé (mode test)",
       amount_cents: amount,
       currency,
       status: "paid",
@@ -225,14 +230,16 @@ export const resumeSubscription = createServerFn({ method: "POST" })
 export const refundSandboxInvoice = createServerFn({ method: "POST" })
   .middleware([requireUser])
   .handler(async ({ context }) => {
+    assertAdmin(context);
     const base44 = context.getBase44();
+    assertSandboxEnabled(await loadConfig(base44));
     const subscription = await getSubscription(base44, context.user.id);
-    if (!subscription) {
+    if (!subscription || subscription.sandbox !== true || subscription.provider === "manual") {
       throw conflict("Aucun abonnement");
     }
 
     const invoices = await base44.asServiceRole.entities.Invoice.filter(
-      { user_id: context.user.id, status: "paid" },
+      { user_id: context.user.id, status: "paid", sandbox: true },
       { sort: "-created_date", limit: 1 },
     ).then(asList);
     const invoice = invoices[0];
@@ -263,9 +270,11 @@ export const updateSandboxCard = createServerFn({ method: "POST" })
     }),
   )
   .handler(async ({ data, context }) => {
+    assertAdmin(context);
     const base44 = context.getBase44();
+    assertSandboxEnabled(await loadConfig(base44));
     const subscription = await getSubscription(base44, context.user.id);
-    if (!subscription) {
+    if (!subscription || subscription.sandbox !== true || subscription.provider === "manual") {
       throw conflict("Aucun abonnement");
     }
     const payment_method = {

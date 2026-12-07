@@ -27,3 +27,11 @@ export function daysLeft(deletedAt, retentionDays) {
   const elapsed = (Date.now() - new Date(deletedAt).getTime()) / 86400000;
   return Math.max(0, Math.ceil(retentionDays - elapsed));
 }
+/** Seule une vraie date de suppression place un support dans la corbeille. */
+export function isTrashed(project) {
+  const value = project?.deleted_at;
+  return typeof value === "string" && value.trim() !== "" && Number.isFinite(Date.parse(value));
+}
+
+/** Inclut les anciens supports sans champ, nuls ou restaurés avec une chaîne vide. */
+export const activeProjectQuery = () => ({ $or: [{ deleted_at: { $exists: false } }, { deleted_at: null }, { deleted_at: "" }] });

@@ -19,7 +19,7 @@ const primary = "h-8 rounded-md bg-primary px-3 text-[11.5px] font-semibold text
 const secondary = "h-8 rounded-md border border-border px-3 text-[11.5px] font-semibold transition-colors hover:bg-muted";
 
 /** Renommer, déplacer, éditer dossier/matière/tags, corbeille et suppression définitive. */
-export default function ProjectDialogs({ dialog, folders = [], retentionDays, onClose, onRename, onDetails, onMove, onTrash, onPurge, onEmpty }) {
+export default function ProjectDialogs({ dialog, folders = [], onClose, onRename, onDetails, onMove, onTrash, onPurge, onEmpty }) {
   const [name, setName] = useState("");
   const [folder, setFolder] = useState("");
   const [subject, setSubject] = useState("");
@@ -104,7 +104,7 @@ export default function ProjectDialogs({ dialog, folders = [], retentionDays, on
       <Modal onClose={onClose}>
         <h2 className="text-[13px] font-bold text-foreground">Mettre « {project?.title} » à la corbeille ?</h2>
         <p className="mt-1 text-[11.5px] leading-relaxed text-muted-foreground">
-          Le support sera conservé {retentionDays} jours dans la corbeille et pourra être restauré. Son lien de partage est désactivé.
+          Le support pourra être restauré depuis la corbeille. La suppression automatique est temporairement suspendue. Son lien de partage est désactivé.
         </p>
         <div className="mt-4 flex justify-end gap-2">
           <button type="button" onClick={onClose} className={secondary}>Annuler</button>
