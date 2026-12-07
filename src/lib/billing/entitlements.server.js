@@ -1,4 +1,5 @@
 import { DEFAULT_AI, DEFAULT_BILLING, DEFAULT_PLANS, PLAN_IDS, effectiveLimit } from "./plans";
+import { activeProjectQuery } from "@/lib/trash";
 
 /**
  * Cœur des droits et des quotas, exécuté uniquement côté serveur.
@@ -110,6 +111,18 @@ export function resolvePlan(subscription, { sandboxEnabled = false, now = Date.n
   return "plus";
 }
 
+// Les anciens paiements simulés des comptes ordinaires n’accordent plus de droits.
+async function canUseSandbox(base44, userId, subscription, enabled) {
+  if (!enabled) return false;
+  if (!subscription || subscription.sandbox !== true || subscription.provider === "manual") return true;
+  try {
+    const user = await base44.asServiceRole.entities.User.get(userId);
+    return user?.role === "admin";
+  } catch {
+    return false;
+  }
+}
+
 export async function getSubscription(base44, userId) {
   const page = await base44.asServiceRole.entities.Subscription.filter({ user_id: userId }, { limit: 1 });
   return asList(page)[0] || null;
@@ -126,14 +139,14 @@ async function getCounter(base44, { scope, userId, period }) {
 export async function projectCount(base44, userId) {
   return base44.asServiceRole.entities.Project.count({
     created_by_id: userId,
-    deleted_at: { $exists: false },
+    ...activeProjectQuery(),
   });
 }
 
 export async function folderCount(base44, userId) {
   try {
     const result = await base44.asServiceRole.entities.Project.aggregate({
-      query: { created_by_id: userId, deleted_at: { $exists: false } },
+      query: { created_by_id: userId, ...activeProjectQuery() },
       groupBy: "folder",
     });
     const rows = result?.rows || [];
@@ -165,7 +178,7 @@ function publicSubscription(subscription) {
 export async function buildEntitlements(base44, userId) {
   const config = await loadConfig(base44);
   const subscription = await getSubscription(base44, userId);
-  const planId = resolvePlan(subscription, { sandboxEnabled: config.billing.sandbox_checkout_enabled });
+  const planId = resolvePlan(subscription, { sandboxEnabled: await canUseSandbox(base44, userId, subscription, config.billing.sandbox_checkout_enabled) });
   const plan = config.plans[planId];
   const period = periodKey();
 
@@ -228,7 +241,7 @@ export async function aiDecision(base44, { userId, config }) {
   if (!config.ai.enabled) return { allowed: false, reason: "disabled" };
 
   const subscription = await getSubscription(base44, userId);
-  const planId = resolvePlan(subscription, { sandboxEnabled: config.billing.sandbox_checkout_enabled });
+  const planId = resolvePlan(subscription, { sandboxEnabled: await canUseSandbox(base44, userId, subscription, config.billing.sandbox_checkout_enabled) });
   const plan = config.plans[planId];
   const limit = Number(plan.quotas.ai_generations_per_month || 0);
   const period = periodKey();
