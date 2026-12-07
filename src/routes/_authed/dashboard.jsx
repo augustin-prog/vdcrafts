@@ -531,7 +531,7 @@ function Dashboard() {
                 </span>
                 <h2 className="mt-3 text-[14px] font-bold text-foreground">La corbeille est vide</h2>
                 <p className="mt-1 max-w-sm text-[12px] leading-relaxed text-muted-foreground">
-                  Les supports que vous mettez à la corbeille apparaissent ici et peuvent être restaurés pendant {retentionDays} jours.
+                  Les supports que vous mettez volontairement à la corbeille apparaissent ici et peuvent être restaurés.
                 </p>
               </div>
             )
@@ -587,7 +587,6 @@ function Dashboard() {
       <ProjectDialogs
         dialog={dialog}
         folders={folders}
-        retentionDays={retentionDays}
         onClose={() => setDialog(null)}
         onRename={confirmRename}
         onDetails={confirmDetails}
