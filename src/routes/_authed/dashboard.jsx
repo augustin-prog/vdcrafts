@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { Clock, LayoutGrid, List, Plus, Search, ShieldCheck, Sparkles, Star, Trash2, X } from "lucide-react";
@@ -7,7 +7,7 @@ import { base44 } from "@/api/base44Client";
 import { checkProjectQuota } from "@/lib/billing-fns";
 import { createProject } from "@/lib/project-fns";
 import { createShareToken } from "@/lib/shareToken";
-import { daysLeft, readTrashDays } from "@/lib/trash";
+import { daysLeft, readTrashDays, isTrashed } from "@/lib/trash";
 import DashboardHeader from "@/components/dashboard/DashboardHeader";
 import DashboardSidebar from "@/components/dashboard/DashboardSidebar";
 import ProjectCard from "@/components/dashboard/ProjectCard";
@@ -43,7 +43,6 @@ function Dashboard() {
   const [dialog, setDialog] = useState(null);
   const [newOpen, setNewOpen] = useState(search.create === "1");
   const [retentionDays, setRetentionDays] = useState(30);
-  const purging = useRef(false);
   const checkQuota = useServerFn(checkProjectQuota);
   const createProjectFn = useServerFn(createProject);
 
@@ -52,44 +51,36 @@ function Dashboard() {
   const load = useCallback(async () => {
     setLoading(true);
     try {
-      const where = { deleted_at: { $exists: false } };
-      if (query.trim()) where.title = { $regex: query.trim(), $options: "i" };
-      const [activePage, trashPage] = await Promise.all([
-        base44.entities.Project.filter(where, { sort: "-updated_date", limit: 200 }),
-        base44.entities.Project.filter({ deleted_at: { $exists: true } }, { sort: "-deleted_at", limit: 100 }),
-      ]);
-      setProjects(list(activePage));
-      setTrash(list(trashPage));
+      // Les champs optionnels peuvent exister avec une valeur vide. On classe
+      // les supports d'après leur date réelle et non la présence du champ.
+      const all = [];
+      const pageSize = 100;
+      for (let skip = 0; ; skip += pageSize) {
+        const page = list(await base44.entities.Project.filter(
+          { created_by_id: user.id }, { sort: "-updated_date", limit: pageSize, skip },
+        ));
+        if (!page.length) break;
+        // Protection contre une pagination non prise en compte par le SDK.
+        if (all.some(item => item.id === page[0].id)) throw new Error("Pagination indisponible");
+        all.push(...page);
+        if (page.length < pageSize) break;
+      }
+      setProjects(all.filter(project => !isTrashed(project)));
+      setTrash(all.filter(isTrashed).sort((a,b) => Date.parse(b.deleted_at) - Date.parse(a.deleted_at)));
     } catch {
-      setProjects([]);
-      setTrash([]);
+      toast.error("Impossible de charger vos supports. Réessayez en actualisant la page.");
     } finally {
       setLoading(false);
     }
-  }, [query]);
+  }, [user.id]);
 
-  useEffect(() => {
-    const timer = setTimeout(load, query ? 300 : 0);
-    return () => clearTimeout(timer);
-  }, [load, query]);
+  useEffect(() => { load(); }, [load]);
 
   useEffect(() => {
     if (search.create === "1") setNewOpen(true);
   }, [search.create]);
 
-  // Corbeille : suppression définitive des éléments arrivés au terme de la conservation.
-  useEffect(() => {
-    if (!trash.length || purging.current) return;
-    const expired = trash.filter((project) => daysLeft(project.deleted_at, retentionDays) === 0);
-    if (!expired.length) return;
-    purging.current = true;
-    Promise.all(expired.map((project) => base44.entities.Project.delete(project.id)))
-      .then(load)
-      .catch(() => {})
-      .finally(() => {
-        purging.current = false;
-      });
-  }, [trash, retentionDays, load]);
+  // Purge automatique suspendue par précaution jusqu’à validation de la corbeille.
 
   const closeNewDialog = () => {
     setNewOpen(false);
@@ -106,6 +97,7 @@ function Dashboard() {
 
   const visible = useMemo(() => {
     let result = projects;
+    if (query.trim()) result = result.filter(project => String(project.title || "").toLowerCase().includes(query.trim().toLowerCase()));
     if (filter.type === "favorites") result = result.filter((project) => project.favorite);
     if (filter.type === "folder") result = result.filter((project) => project.folder === filter.value);
     if (filter.type === "subject") result = result.filter((project) => project.subject === filter.value);
@@ -115,7 +107,7 @@ function Dashboard() {
     else if (sort === "type") sorted.sort((a, b) => String(a.subject || "").localeCompare(String(b.subject || ""), "fr"));
     else sorted.sort((a, b) => new Date(b.updated_date || 0) - new Date(a.updated_date || 0));
     return sorted;
-  }, [projects, filter, sort]);
+  }, [projects, filter, sort, query]);
 
   const visibleTrash = useMemo(
     () => (query.trim() ? trash.filter((project) => String(project.title || "").toLowerCase().includes(query.trim().toLowerCase())) : trash),
@@ -224,7 +216,7 @@ function Dashboard() {
 
   const restore = async (project) => {
     try {
-      await base44.entities.Project.updateMany({ id: project.id }, { $unset: { deleted_at: "" } });
+      await base44.entities.Project.update(project.id, { deleted_at: "" });
       toast.success("Support restauré");
       load();
     } catch {
@@ -236,6 +228,8 @@ function Dashboard() {
     const project = dialog?.project;
     if (!project) return;
     try {
+      const current = await base44.entities.Project.get(project.id);
+      if (!isTrashed(current) || current.created_by_id !== user.id) throw new Error("Le support n’est plus dans la corbeille");
       await base44.entities.Project.delete(project.id);
       setDialog(null);
       toast.success("Support supprimé définitivement");
@@ -247,7 +241,10 @@ function Dashboard() {
 
   const emptyTrash = async () => {
     try {
-      await Promise.all(trash.map((project) => base44.entities.Project.delete(project.id)));
+      await Promise.all(trash.map(async project => {
+        const current = await base44.entities.Project.get(project.id);
+        if (isTrashed(current) && current.created_by_id === user.id) await base44.entities.Project.delete(project.id);
+      }));
       setDialog(null);
       toast.success("Corbeille vidée");
       load();
@@ -319,7 +316,7 @@ function Dashboard() {
               </h1>
               <p className="mt-0.5 text-[12px] text-muted-foreground">
                 {mode === "trash"
-                  ? `${trash.length} support(s) dans la corbeille · suppression définitive après ${retentionDays} jours (réglable dans les paramètres).`
+                  ? `${trash.length} support(s) dans la corbeille · suppression automatique temporairement suspendue.`
                   : "Vos supports, enregistrés automatiquement et privés par défaut."}
               </p>
             </div>
@@ -521,7 +518,7 @@ function Dashboard() {
                     project={project}
                     layout={view}
                     trashMode
-                    meta={`${daysLeft(project.deleted_at, retentionDays)} j restants`}
+                    meta={`${daysLeft(project.deleted_at, retentionDays)} j avant le délai prévu · purge suspendue`}
                     onRestore={restore}
                     onPurge={(p) => setDialog({ type: "purge", project: p })}
                   />
