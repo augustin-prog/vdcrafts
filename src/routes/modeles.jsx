@@ -3,6 +3,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { ArrowRight, Layers } from "lucide-react";
 import PageShell from "@/components/site/PageShell";
 import TryButton from "@/components/site/TryButton";
+import CommunityLibrary from "@/components/site/CommunityLibrary";
 import { TEMPLATES } from "@/lib/editor/templates";
 import { TEMPLATE_CATEGORIES, templateText } from "@/lib/templateLabels";
 import { useAuth } from "@/lib/AuthContext";
@@ -36,7 +37,7 @@ function TemplatesPage() {
   return (
     <PageShell
       eyebrow={lang === "en" ? "Templates" : "Modèles"}
-      title={lang === "en" ? "Start from a truly blank base." : "Partez d'une base réellement vide."}
+      title={lang === "en" ? "Find a starting point for your ideas." : "Trouvez un point de départ pour vos idées."}
       intro={
         lang === "en"
           ? "Templates only contain the background they need and an editable title. Each new file is independent from the original and from your other projects."
@@ -44,6 +45,8 @@ function TemplatesPage() {
       }
       wide
     >
+      <div className="mb-6 flex flex-wrap gap-3"><a href="#communaute" className="inline-flex items-center gap-2 rounded-lg border border-border px-4 py-2 text-sm font-semibold text-primary hover:bg-accent">{lang === "en" ? "Community templates and publishing" : "Modèles de la communauté et publication"}<ArrowRight className="h-4 w-4"/></a></div>
+      <h2 className="mb-3 text-xl font-bold">{lang === "en" ? "Official templates" : "Modèles officiels"}</h2>
       <div className="mb-5 flex flex-wrap gap-1.5">
         {categories.map((item) => (
           <button
@@ -107,6 +110,7 @@ function TemplatesPage() {
         </p>
         <TryButton className="h-9 px-3.5 text-[12px]" />
       </div>
+      <section id="communaute" className="mt-12 scroll-mt-24 border-t border-border pt-8"><CommunityLibrary /></section>
     </PageShell>
   );
 }
