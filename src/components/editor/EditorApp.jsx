@@ -15,13 +15,16 @@ import EditorCanvas from "./EditorCanvas";
 import CanvasToolbar from "./CanvasToolbar";
 import { readEditorPrefs, writeEditorPrefs } from "@/lib/editor/preferences";
 import Presentation from "./Presentation";
+import FormatDialog from "./FormatDialog";
+import ExportDialog from "./ExportDialog";
 
 export default function EditorApp({ project, localMode = false, onSave, onBack, onSignup, insertCategory = null }) {
   const [title, setTitle] = useState(project?.title || "Sans titre");
   const [saveState, setSaveState] = useState(localMode ? "local" : "saved");
   const [presenting, setPresenting] = useState(false);
   const [shareOpen, setShareOpen] = useState(false);
-  const [exportPreview, setExportPreview] = useState(null);
+  const [formatOpen, setFormatOpen] = useState(false);
+  const [exportDialog, setExportDialog] = useState(null);
   const [level, setLevel] = useState("avance");
   const [preview, setPreview] = useState(null);
   const [territoryMode, setTerritoryMode] = useState("paint");
@@ -347,21 +350,25 @@ export default function EditorApp({ project, localMode = false, onSave, onBack, 
     }
   };
 
-  // Aperçu avant export : la première page est rendue en image, puis confirmée.
-  const handleExport = async (format) => {
-    if (format === "json") {
-      runExport(format);
+  // PNG et JPEG passent par la fenêtre d'export (résolution, fond, pages) ;
+  // les autres formats gardent leur export direct.
+  const handleExport = (format) => {
+    if (format === "png" || format === "jpeg") {
+      setExportDialog({ format });
       return;
     }
-    const svg = svgRef.current;
-    if (!svg) return;
-    const { width, height } = doc.settings;
-    try {
-      const url = await exportRaster(svg, width, height, "png", 1);
-      setExportPreview({ format, url, width, height });
-    } catch {
-      toast.error("Aperçu impossible : vérifiez les images importées");
-    }
+    runExport(format);
+  };
+
+  // Changement de format : annulable, la vue se réajuste au nouveau cadre.
+  const handleFormatApply = (nextDoc, mode) => {
+    commit(() => nextDoc);
+    setFormatOpen(false);
+    setView(null);
+    toast.success("Format appliqué", {
+      description: mode === "crop" ? "Les objets hors cadre restent dans le projet." : undefined,
+      action: { label: "Annuler", onClick: () => undo() },
+    });
   };
 
   // Niveau de l'interface : débutant (outils essentiels) ou avancé (tout).
@@ -491,6 +498,7 @@ export default function EditorApp({ project, localMode = false, onSave, onBack, 
         onPresent={() => setPresenting(true)}
         onShare={() => setShareOpen(true)}
         onExport={handleExport}
+        onFormat={() => setFormatOpen(true)}
         onImportProject={handleImportProject}
         leftOpen={leftOpen}
         rightOpen={rightOpen}
@@ -661,52 +669,23 @@ export default function EditorApp({ project, localMode = false, onSave, onBack, 
         />
       ) : null}
 
-      {exportPreview ? (
-        <div
-          className="animate-ui-fade fixed inset-0 z-50 flex items-center justify-center bg-foreground/45 p-4 backdrop-blur-sm"
-          onClick={() => setExportPreview(null)}
-        >
-          <div
-            className="animate-ui-pop w-full max-w-lg rounded-xl border border-border bg-card p-5 shadow-float"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <h2 className="text-[14px] font-bold tracking-tight text-foreground">Aperçu avant export</h2>
-            <p className="mt-1 text-[11.5px] text-muted-foreground">
-              Page 1 sur {doc.pages.length} · {Math.round(exportPreview.width)} × {Math.round(exportPreview.height)} px
-            </p>
-            <div className="mt-3 max-h-[46vh] overflow-auto rounded-lg border border-border bg-workspace p-2">
-              <img
-                src={exportPreview.url}
-                alt="Aperçu du support"
-                className="mx-auto max-h-[42vh] w-auto rounded"
-              />
-            </div>
-            <p className="mt-2 text-[10.5px] leading-relaxed text-muted-foreground">
-              Les images et PDF sont statiques : les interactions et animations ne sont pas conservées. Le
-              fichier projet et le lien de présentation les conservent.
-            </p>
-            <div className="mt-4 flex justify-end gap-2">
-              <button
-                type="button"
-                onClick={() => setExportPreview(null)}
-                className="rounded-lg border border-border px-3 py-2 text-xs font-semibold hover:bg-muted"
-              >
-                Annuler
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  const format = exportPreview.format;
-                  setExportPreview(null);
-                  runExport(format);
-                }}
-                className="rounded-lg bg-primary px-3.5 py-2 text-xs font-bold text-primary-foreground"
-              >
-                Exporter
-              </button>
-            </div>
-          </div>
-        </div>
+      {formatOpen ? (
+        <FormatDialog
+          doc={doc}
+          pageIndex={pageIndex}
+          onApply={handleFormatApply}
+          onClose={() => setFormatOpen(false)}
+        />
+      ) : null}
+
+      {exportDialog ? (
+        <ExportDialog
+          doc={doc}
+          pageIndex={pageIndex}
+          title={title}
+          format={exportDialog.format}
+          onClose={() => setExportDialog(null)}
+        />
       ) : null}
 
       {shareOpen ? (

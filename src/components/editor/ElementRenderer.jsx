@@ -283,18 +283,29 @@ export default function ElementRenderer({
       body = <rect width={el.w} height={el.h} fill={fillValue} stroke={el.style.stroke} strokeWidth={sw} />;
   }
 
+  // Position et rotation restent portées par le groupe extérieur. Les animations
+  // CSS (rotation, échelle) s'appliquent à un groupe intérieur dont l'origine est
+  // le centre exact de l'objet : elles ne peuvent donc ni déplacer l'objet ni le
+  // faire pivoter autour du centre du support.
+  const cx = (el.w || 0) / 2;
+  const cy = (el.h || 0) / 2;
+
   return (
     <g
       data-el-id={el.id}
-      transform={`translate(${el.x} ${el.y}) rotate(${el.rotation || 0} ${el.w / 2} ${el.h / 2})`}
+      transform={`translate(${el.x + cx} ${el.y + cy}) rotate(${el.rotation || 0})`}
       opacity={el.opacity ?? 1}
-      style={{ cursor: el.locked ? "default" : "move", ...animationStyle }}
+      style={{ cursor: el.locked ? "default" : "move" }}
       onPointerDown={onPointerDown ? (event) => onPointerDown(event, el) : undefined}
       onDoubleClick={onDoubleClick ? (event) => onDoubleClick(event, el) : undefined}
     >
       {defs}
-      {hit}
-      {body}
+      <g style={animationStyle}>
+        <g transform={`translate(${-cx} ${-cy})`}>
+          {hit}
+          {body}
+        </g>
+      </g>
     </g>
   );
 }

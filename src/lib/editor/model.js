@@ -4,13 +4,8 @@ import { autoLabel } from "@/lib/i18n/autoLabels";
 
 export const uid = () => `e${Math.random().toString(36).slice(2, 10)}`;
 
-export const PAGE_PRESETS = [
-  { id: "wide", label: "Écran 16:9", width: 1280, height: 720 },
-  { id: "classic", label: "Classique 4:3", width: 1200, height: 900 },
-  { id: "a4l", label: "A4 paysage", width: 1123, height: 794 },
-  { id: "a4p", label: "A4 portrait", width: 794, height: 1123 },
-  { id: "square", label: "Carré", width: 1000, height: 1000 },
-];
+// Source unique : les formats sont définis dans constants.js.
+export { PAGE_PRESETS } from "./constants";
 
 export function defaultStyle(overrides = {}) {
   return {

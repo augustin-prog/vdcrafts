@@ -1,16 +1,30 @@
 export const APP_NAME = "VDCrafts";
 
+/**
+ * Source unique des formats de support. Utilisée par la création de projet et
+ * par le panneau « Format » de l'éditeur : un seul endroit à maintenir.
+ * `ratio` sert uniquement à proposer l'orientation pertinente.
+ */
 export const PAGE_PRESETS = [
-  { id: "wide", label: "Écran 16:9", width: 1280, height: 720 },
-  { id: "classic", label: "Classique 4:3", width: 1200, height: 900 },
-  { id: "a4l", label: "A4 paysage", width: 1123, height: 794 },
-  { id: "a4p", label: "A4 portrait", width: 794, height: 1123 },
-  { id: "square", label: "Carré", width: 1000, height: 1000 },
-  { id: "post", label: "Post 1:1", width: 1080, height: 1080 },
-  { id: "story", label: "Story 9:16", width: 1080, height: 1920 },
-  { id: "banner", label: "Bannière", width: 1200, height: 628 },
-  { id: "poster", label: "Affiche A2", width: 1191, height: 1684 },
+  { id: "story", label: "Story / Reels 9:16", width: 1080, height: 1920, ratio: "9:16" },
+  { id: "portrait45", label: "Portrait 4:5", width: 1080, height: 1350, ratio: "4:5" },
+  { id: "post", label: "Post carré 1:1", width: 1080, height: 1080, ratio: "1:1" },
+  { id: "square", label: "Carré", width: 1000, height: 1000, ratio: "1:1" },
+  { id: "hd", label: "Vidéo Full HD 16:9", width: 1920, height: 1080, ratio: "16:9" },
+  { id: "wide", label: "Écran 16:9", width: 1280, height: 720, ratio: "16:9" },
+  { id: "classic", label: "Classique 4:3", width: 1200, height: 900, ratio: "4:3" },
+  { id: "a4l", label: "A4 paysage", width: 1123, height: 794, ratio: "A4" },
+  { id: "a4p", label: "A4 portrait", width: 794, height: 1123, ratio: "A4" },
+  { id: "a3l", label: "A3 paysage", width: 1587, height: 1123, ratio: "A3" },
+  { id: "a3p", label: "A3 portrait", width: 1123, height: 1587, ratio: "A3" },
+  { id: "poster", label: "Affiche A2", width: 1191, height: 1684, ratio: "A2" },
+  { id: "banner", label: "Bannière", width: 1200, height: 628, ratio: "bannière" },
 ];
+
+/** Format correspondant exactement à des dimensions, ou null. */
+export function presetForSize(width, height) {
+  return PAGE_PRESETS.find((p) => p.width === width && p.height === height) || null;
+}
 
 export const PALETTE = [
   { name: "Bleu nuit", value: "#0b1b33" },

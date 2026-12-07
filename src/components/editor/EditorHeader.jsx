@@ -22,6 +22,7 @@ import {
   Sparkles,
   Maximize2,
   Minimize2,
+  Frame,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { LogoMark } from "@/components/brand/Logo";
@@ -123,6 +124,7 @@ export default function EditorHeader({
   onPresent,
   onShare,
   onExport,
+  onFormat,
   onImportProject,
   leftOpen,
   rightOpen,
@@ -268,6 +270,17 @@ export default function EditorHeader({
             active={focusMode}
           />
         </div>
+
+        <button
+          type="button"
+          onClick={onFormat}
+          title="Format du support"
+          aria-label="Format du support"
+          className="flex h-8 shrink-0 items-center gap-1.5 rounded-md px-1.5 text-[12px] font-medium text-foreground/80 transition-colors hover:bg-muted hover:text-foreground sm:px-2"
+        >
+          <Frame className="h-4 w-4" />
+          <span className="hidden xl:inline">Format</span>
+        </button>
 
         <div className="relative">
           <button

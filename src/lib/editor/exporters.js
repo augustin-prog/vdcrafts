@@ -31,22 +31,71 @@ export function serializeCanvas(svgEl, width, height) {
   return new XMLSerializer().serializeToString(clone);
 }
 
-function svgToImage(svgString, width, height, scale) {
+/* ------------------------------ limites mémoire ------------------------------ */
+
+// Au-delà, les navigateurs (surtout Safari) refusent ou vident le canevas.
+export const MAX_EXPORT_SIDE = 8192;
+export const MAX_EXPORT_PIXELS = 40000000;
+
+export function exportSizeCheck(width, height, scale) {
+  const w = Math.round((Number(width) || 0) * scale);
+  const h = Math.round((Number(height) || 0) * scale);
+  if (!w || !h) return { ok: false, width: w, height: h, message: "Dimensions invalides." };
+  if (w > MAX_EXPORT_SIDE || h > MAX_EXPORT_SIDE) {
+    return {
+      ok: false,
+      width: w,
+      height: h,
+      message: `Trop grand pour un navigateur (${w} × ${h} px, maximum ${MAX_EXPORT_SIDE} px de côté). Réduisez le facteur.`,
+    };
+  }
+  if (w * h > MAX_EXPORT_PIXELS) {
+    return {
+      ok: false,
+      width: w,
+      height: h,
+      message: `Trop grand pour la mémoire disponible (${w} × ${h} px). Réduisez le facteur ou la page.`,
+    };
+  }
+  return { ok: true, width: w, height: h, megapixels: (w * h) / 1e6 };
+}
+
+/** Sérialise un SVG en fixant séparément le cadre de dessin et la taille finale. */
+export function serializeSvg(svgEl, { viewWidth, viewHeight, width, height }) {
+  const clone = svgEl.cloneNode(true);
+  clone.querySelectorAll("[data-ui]").forEach((node) => node.remove());
+  clone.setAttribute("xmlns", "http://www.w3.org/2000/svg");
+  clone.setAttribute("xmlns:xlink", "http://www.w3.org/1999/xlink");
+  clone.setAttribute("width", String(width));
+  clone.setAttribute("height", String(height));
+  clone.setAttribute("viewBox", `0 0 ${viewWidth} ${viewHeight}`);
+  return new XMLSerializer().serializeToString(clone);
+}
+
+/** Rasterise une chaîne SVG à sa taille finale. `background` null = transparent. */
+export function rasterizeSvg(svgString, width, height, { background = "#ffffff" } = {}) {
   return new Promise((resolve, reject) => {
     const blob = new Blob([svgString], { type: "image/svg+xml;charset=utf-8" });
     const url = URL.createObjectURL(blob);
     const img = new Image();
     img.crossOrigin = "anonymous";
     img.onload = () => {
-      const canvas = document.createElement("canvas");
-      canvas.width = Math.round(width * scale);
-      canvas.height = Math.round(height * scale);
-      const ctx = canvas.getContext("2d");
-      ctx.fillStyle = "#ffffff";
-      ctx.fillRect(0, 0, canvas.width, canvas.height);
-      ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
-      URL.revokeObjectURL(url);
-      resolve(canvas);
+      try {
+        const canvas = document.createElement("canvas");
+        canvas.width = Math.round(width);
+        canvas.height = Math.round(height);
+        const ctx = canvas.getContext("2d");
+        if (background) {
+          ctx.fillStyle = background;
+          ctx.fillRect(0, 0, canvas.width, canvas.height);
+        }
+        ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+        resolve(canvas);
+      } catch (error) {
+        reject(error);
+      } finally {
+        URL.revokeObjectURL(url);
+      }
     };
     img.onerror = () => {
       URL.revokeObjectURL(url);
@@ -58,7 +107,7 @@ function svgToImage(svgString, width, height, scale) {
 
 export async function exportRaster(svgEl, width, height, format = "png", scale = 2) {
   const svgString = serializeCanvas(svgEl, width, height);
-  const canvas = await svgToImage(svgString, width, height, scale);
+  const canvas = await rasterizeSvg(svgString, width * scale, height * scale, { background: "#ffffff" });
   const mime = format === "jpeg" ? "image/jpeg" : "image/png";
   return canvas.toDataURL(mime, 0.94);
 }

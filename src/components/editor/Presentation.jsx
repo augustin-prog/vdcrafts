@@ -84,6 +84,9 @@ export default function Presentation({ doc, title, onExit, onSaveChanges }) {
   const [animating, setAnimating] = useState(null);
   const [showLayers, setShowLayers] = useState(false);
   const [chrome, setChrome] = useState(true);
+  // Mode sans interface : uniquement la création, pour une démonstration ou un enregistrement.
+  const [clean, setClean] = useState(false);
+  const chromeOn = chrome && !clean;
   const [auto, setAuto] = useState(false);
   const [elapsed, setElapsed] = useState(0);
   const [showNotes, setShowNotes] = useState(false);
@@ -334,6 +337,13 @@ export default function Presentation({ doc, title, onExit, onSaveChanges }) {
           setPopup(null);
           return;
         }
+        // Sortir d'abord du mode sans interface, puis de la présentation.
+        if (clean) {
+          setClean(false);
+          setShowToolbar(true);
+          setChrome(true);
+          return;
+        }
         onExit();
         return;
       }
@@ -369,7 +379,7 @@ export default function Presentation({ doc, title, onExit, onSaveChanges }) {
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [onExit, popup, stepIndex, steps.length, pageIndex, doc.pages.length, page.elements, fire]);
+  }, [onExit, popup, clean, stepIndex, steps.length, pageIndex, doc.pages.length, page.elements, fire]);
 
   const handleWheel = (event) => {
     if (!view) return;
@@ -537,7 +547,7 @@ export default function Presentation({ doc, title, onExit, onSaveChanges }) {
       <div
         className={cn(
           "absolute inset-x-0 top-0 z-30 flex items-center gap-2 px-4 py-2.5 text-white/80 transition-opacity duration-200",
-          chrome ? "opacity-100" : "pointer-events-none opacity-0",
+          chromeOn ? "opacity-100" : "pointer-events-none opacity-0",
         )}
         style={{ background: "linear-gradient(to bottom, rgba(11,18,32,0.94), rgba(11,18,32,0))" }}
       >
@@ -570,6 +580,18 @@ export default function Presentation({ doc, title, onExit, onSaveChanges }) {
           title="Notes du présentateur"
         >
           <FileText className="h-3.5 w-3.5" />
+        </button>
+        <button
+          type="button"
+          onClick={() => {
+            setClean(true);
+            setShowToolbar(false);
+            setChrome(false);
+          }}
+          className="rounded-md p-1.5 text-white/60 transition-colors hover:bg-white/10 hover:text-white"
+          title="Mode sans interface : uniquement la création (Échap pour sortir)"
+        >
+          <EyeOff className="h-3.5 w-3.5" />
         </button>
         <button
           type="button"
@@ -662,7 +684,7 @@ export default function Presentation({ doc, title, onExit, onSaveChanges }) {
               })
           : null}
 
-        {showLayers ? (
+        {showLayers && !clean ? (
           <div className="absolute right-3 top-3 w-52 rounded-lg border border-white/10 bg-[#101b2e] p-2 text-white shadow-2xl">
             <p className="mb-1.5 text-[10px] font-bold uppercase tracking-wider text-white/50">Calques</p>
             {page.layers.map((layer) => {
@@ -688,7 +710,7 @@ export default function Presentation({ doc, title, onExit, onSaveChanges }) {
           </div>
         ) : null}
 
-        {showNotes ? (
+        {showNotes && !clean ? (
           <div className="absolute bottom-20 left-1/2 z-20 w-[min(560px,90%)] -translate-x-1/2 rounded-xl border border-white/10 bg-[#111C2E]/95 p-3 text-white/80 shadow-float backdrop-blur">
             <p className="mb-1 text-[9.5px] font-bold uppercase tracking-[0.14em] text-white/40">
               Notes du présentateur
@@ -717,13 +739,13 @@ export default function Presentation({ doc, title, onExit, onSaveChanges }) {
           </div>
         ) : null}
 
-        {!showToolbar ? (
+        {clean ? null : !showToolbar ? (
           <button
             type="button"
             onClick={() => setShowToolbar(true)}
             className={cn(
               "absolute bottom-4 left-1/2 -translate-x-1/2 rounded-full border border-white/10 bg-white/10 px-3.5 py-1.5 text-[11px] font-semibold text-white/75 backdrop-blur transition-opacity hover:bg-white/20",
-              chrome ? "opacity-100" : "pointer-events-none opacity-0",
+              chromeOn ? "opacity-100" : "pointer-events-none opacity-0",
             )}
           >
             Afficher la barre d'outils
@@ -732,7 +754,7 @@ export default function Presentation({ doc, title, onExit, onSaveChanges }) {
           <div
             className={cn(
               "absolute bottom-4 left-1/2 flex -translate-x-1/2 items-center gap-0.5 rounded-xl border border-white/10 bg-[#111C2E]/95 px-2 py-1.5 shadow-float backdrop-blur transition-opacity duration-200",
-              chrome ? "opacity-100" : "pointer-events-none opacity-0",
+              chromeOn ? "opacity-100" : "pointer-events-none opacity-0",
             )}
           >
             <button
@@ -845,6 +867,23 @@ export default function Presentation({ doc, title, onExit, onSaveChanges }) {
             </button>
           </div>
         )}
+
+        {clean ? (
+          <button
+            type="button"
+            onClick={() => {
+              setClean(false);
+              setShowToolbar(true);
+              setChrome(true);
+            }}
+            className={cn(
+              "absolute right-3 top-3 z-40 rounded-full border border-white/15 bg-white/10 px-3 py-1.5 text-[11px] font-semibold text-white/80 backdrop-blur transition-opacity duration-200 hover:bg-white/20",
+              chrome ? "opacity-100" : "pointer-events-none opacity-0",
+            )}
+          >
+            Quitter le mode sans interface (Échap)
+          </button>
+        ) : null}
       </div>
     </div>
   );

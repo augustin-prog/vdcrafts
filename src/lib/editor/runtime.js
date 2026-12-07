@@ -183,7 +183,7 @@ export function animationStyleFor(animation, key) {
     animationTimingFunction: animation.easing || "ease",
     animationIterationCount: animation.repeat === "infinite" ? "infinite" : animation.repeat || 1,
     animationFillMode: "both",
-    transformOrigin: "center",
-    animationKey: key,
+    // Origine du groupe animé : le centre de l'objet (voir ElementRenderer).
+    transformOrigin: "0 0",
   };
 }
