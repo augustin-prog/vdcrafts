@@ -58,7 +58,7 @@ function tokenize(source) {
       i = j;
       continue;
     }
-    if ("+-*/^%()".includes(ch)) {
+    if ("+-*/^%();".includes(ch)) {
       tokens.push({ t: ch });
       i += 1;
       continue;
@@ -136,12 +136,12 @@ function parse(tokens) {
         }
         if (!peek() || peek().t !== ")") throw new Error("Parenthèse fermante manquante");
         next();
-        if (FUNCTIONS[name]) return { op: "fn", name, args };
-        if (TWO_ARG[name]) return { op: "fn2", name, args };
+        if (Object.hasOwn(FUNCTIONS, name) && args.length === 1) return { op: "fn", name, args };
+        if (Object.hasOwn(TWO_ARG, name) && args.length === 2) return { op: "fn2", name, args };
         throw new Error(`Fonction inconnue : ${name}`);
       }
       if (name === "x") return { op: "x" };
-      if (name in CONSTANTS) return { op: "num", v: CONSTANTS[name] };
+      if (Object.hasOwn(CONSTANTS, name)) return { op: "num", v: CONSTANTS[name] };
       throw new Error(`Symbole inconnu : ${name}`);
     }
     throw new Error("Expression invalide");
@@ -198,6 +198,7 @@ function evaluateNode(node, x) {
 export function compileExpression(source) {
   const text = String(source || "").trim();
   if (!text) return { ok: false, error: "Expression vide", evaluate: () => NaN };
+  if (text.length > 1024) return { ok: false, error: "Expression trop longue", evaluate: () => NaN };
   try {
     const tree = parse(tokenize(text));
     return {

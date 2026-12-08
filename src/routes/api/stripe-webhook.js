@@ -79,6 +79,9 @@ async function applyEvent(base44, event) {
 
   switch (type) {
     case "checkout.session.completed": {
+      if (object.mode !== "subscription" || object.payment_status !== "paid") {
+        return { status: "ignored", message: "Paiement de souscription non confirmé" };
+      }
       const amount = Number(object.amount_total || 0);
       await upsertSubscription(base44, userId, {
         plan: "plus",
@@ -155,7 +158,7 @@ async function applyEvent(base44, event) {
     case "customer.subscription.updated": {
       await upsertSubscription(base44, userId, {
         cancel_at_period_end: Boolean(object.cancel_at_period_end),
-        status: object.status === "past_due" ? "past_due" : "active",
+        status: ["active", "trialing", "past_due", "canceled"].includes(object.status) ? object.status : object.status === "unpaid" ? "past_due" : "incomplete",
       });
       return { status: "processed", user_id: userId };
     }
@@ -210,6 +213,7 @@ export const Route = createFileRoute("/api/stripe-webhook")({
           return json({ error: "invalid_payload" }, 400);
         }
 
+        if (event?.livemode !== false) return json({ error: "test_events_only" }, 400);
         const eventId = String(event?.id || "");
         if (!eventId) return json({ error: "missing_event_id" }, 400);
 
