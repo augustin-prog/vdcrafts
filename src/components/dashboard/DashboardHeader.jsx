@@ -34,7 +34,7 @@ export default function DashboardHeader({ query, onQueryChange }) {
           <LayoutGrid className="h-3.5 w-3.5" /> Mon espace
         </Link>
         <Link to="/visual-harmony" className={navClass} activeProps={{ className: navActive }}>
-          <Sparkles className="h-3.5 w-3.5" /> Visual Harmony
+          <Sparkles className="h-3.5 w-3.5" /> Mise en forme IA
         </Link>
         <Link to="/dashboard" search={{ create: "1" }} className={navClass}>
           <Plus className="h-3.5 w-3.5" /> Créer
