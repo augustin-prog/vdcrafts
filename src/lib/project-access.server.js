@@ -23,10 +23,11 @@ export async function checkFolderQuota(base44, userId, folder, limit, excludedId
   // Un dossier déjà utilisé ne consomme aucun nouveau quota.
   const existing = await entity(base44).count({ $and: [...clauses, { folder }] });
   if (existing > 0) return;
-  const result = await entity(base44).aggregate({ query: { $and: clauses }, groupBy: "folder" });
+  const result = await entity(base44).aggregate({ query: { $and: clauses }, groupBy: "folder", limit: Math.min(1000, Math.max(10, limit + 2)) });
   if (!Array.isArray(result?.rows)) throw new Error("Impossible de vérifier le quota des dossiers.");
   const folders = new Set(result.rows.map(row => String(row?.folder || "").trim()).filter(Boolean));
   if (folders.size >= limit) throw refuse(`Limite de dossiers atteinte (${limit}).`);
+  if (result.truncated) throw new Error("Impossible de vérifier complètement le quota des dossiers.");
 }
 export async function createOwnedProject(base44, userId, data) {
   const { limits, usage, plan } = await buildEntitlements(base44, userId);
@@ -87,8 +88,14 @@ export async function updateOwnedMetadata(base44, userId, id, patch) {
   }
   const mode = next.share_mode ?? project.share_mode;
   const token = next.share_token ?? project.share_token;
-  if (mode && mode !== "none" && !/^[a-f0-9]{36}$/.test(token || "")) {
-    throw refuse("Générez un nouveau lien de partage sécurisé.");
+  // Les anciennes URL valides restent utilisables. Seuls les nouveaux jetons
+  // doivent suivre le format cryptographique actuel ; renommer un ancien
+  // projet partagé ne doit jamais être bloqué par le format de son lien.
+  const sharingChanged = next.share_mode !== undefined || next.share_token !== undefined;
+  if (sharingChanged && mode && mode !== "none") {
+    const existingToken = token === project.share_token && typeof token === "string" && token.length >= 24 && token.length <= 80;
+    if (!existingToken && !/^[a-f0-9]{36}$/.test(token || "")) throw refuse("Générez un nouveau lien de partage sécurisé.");
+    if (!existingToken && await entity(base44).count({ share_token: token, id: { $ne: id } }) > 0) throw refuse("Ce lien existe déjà. Générez un nouveau lien.");
   }
   await entity(base44).update(id, next);
   return { saved: true };
