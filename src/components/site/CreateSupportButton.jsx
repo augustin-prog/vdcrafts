@@ -1,7 +1,8 @@
 import { useNavigate } from "@tanstack/react-router";
 import { ArrowRight } from "lucide-react";
 import { useEffect, useState } from "react";
-import { base44 } from "@/api/base44Client";
+import { useServerFn } from "@tanstack/react-start";
+import { getMyProjectCount } from "@/lib/project-fns";
 import { useAuth } from "@/lib/AuthContext";
 
 /**
@@ -15,6 +16,7 @@ export default function CreateSupportButton({ className }) {
   const { isAuthenticated, isLoadingAuth, user } = useAuth();
   const navigate = useNavigate();
   const [count, setCount] = useState(null);
+  const getCount = useServerFn(getMyProjectCount);
 
   useEffect(() => {
     if (!isAuthenticated) {
@@ -23,7 +25,7 @@ export default function CreateSupportButton({ className }) {
     }
     let alive = true;
     setCount(null);
-    base44.entities.Project.count({})
+    getCount()
       .then((total) => {
         if (alive) setCount(typeof total === "number" ? total : null);
       })
@@ -33,7 +35,7 @@ export default function CreateSupportButton({ className }) {
     return () => {
       alive = false;
     };
-  }, [isAuthenticated, user?.id]);
+  }, [isAuthenticated, user?.id, getCount]);
 
   const label = isLoadingAuth
     ? "Créer un support"

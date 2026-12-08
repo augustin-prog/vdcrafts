@@ -2,8 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { Loader2, ArrowLeft } from "lucide-react";
-import { base44 } from "@/api/base44Client";
-import { saveProjectContent } from "@/lib/project-fns";
+import { saveProjectContent, getMyProject } from "@/lib/project-fns";
 import EditorApp from "@/components/editor/EditorApp";
 import { isTrashed } from "@/lib/trash";
 
@@ -16,6 +15,7 @@ function EditorPage() {
   const { projectId } = Route.useParams();
   const navigate = useNavigate();
   const saveProject = useServerFn(saveProjectContent);
+  const getProject = useServerFn(getMyProject);
   const [project, setProject] = useState(null);
   const [error, setError] = useState(false);
   const handleSave = useCallback(async (patch) => {
@@ -24,7 +24,7 @@ function EditorPage() {
 
   useEffect(() => {
     let alive = true;
-    base44.entities.Project.get(projectId)
+    getProject({ data: { id: projectId } })
       .then((p) => {
         if (!alive) return;
         if (!p || isTrashed(p)) setError(true);
@@ -36,7 +36,7 @@ function EditorPage() {
     return () => {
       alive = false;
     };
-  }, [projectId]);
+  }, [projectId, getProject]);
 
   if (error) {
     return (

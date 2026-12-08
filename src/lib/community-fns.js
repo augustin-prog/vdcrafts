@@ -1,7 +1,8 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireUser } from "@/lib/auth-middleware";
-import { buildEntitlements } from "@/lib/billing/entitlements.server";
+import { createOwnedProject, getOwnedProject } from "@/lib/project-access.server";
+import { ownedProjectQuery, ownsProject } from "@/lib/project-security";
 import { isTrashed } from "@/lib/trash";
 
 export const COMMUNITY_CATEGORIES = ["maps","charts","science","geometry","organisation","presentation","other"];
@@ -81,12 +82,12 @@ export const getMyCommunity = createServerFn({method:"GET"}).middleware([require
     const e=entities(context),userId=context.user.id;
     const [profile,templates,projects,reactions]=await Promise.all([
       profileFor(e,userId),all(e.CommunityTemplate,{author_id:userId}),
-      all(context.getBase44().entities.Project,{created_by_id:userId}),all(e.CommunityReaction,{user_id:userId,kind:"like"})
+      all(e.Project,ownedProjectQuery(userId)),all(e.CommunityReaction,{user_id:userId,kind:"like"})
     ]);
     return {
       profile:{enabled:profile?.enabled===true,alias:profile?.alias||""},
       templates:templates.map(t=>({id:t.id,title:t.title,category:t.category,published:t.published===true})),
-      projects:projects.filter(p=>!isTrashed(p)&&p.created_by_id===userId).map(p=>({id:p.id,title:p.title||"Sans titre"})),
+      projects:projects.filter(p=>!isTrashed(p)&&ownsProject(p,userId)).map(p=>({id:p.id,title:p.title||"Sans titre"})),
       liked:reactions.map(r=>r.template_id),
     };
   });
@@ -113,8 +114,8 @@ export const publishCommunityTemplate = createServerFn({method:"POST"}).middlewa
     const e=entities(context),userId=context.user.id;
     const p=await profileFor(e,userId);
     if(!p?.enabled) throw denied("Activez d’abord votre profil public.");
-    const project=await context.getBase44().entities.Project.get(data.projectId);
-    if(!project || project.created_by_id!==userId || isTrashed(project)) throw denied("Ce support ne vous appartient pas ou est supprimé.");
+    const project=await getOwnedProject(context.getBase44(),userId,data.projectId);
+    if(isTrashed(project)) throw denied("Ce support ne vous appartient pas ou est supprimé.");
     const content=safeSnapshot(project.content);
     const existing=await find(e.CommunityTemplate,{author_id:userId,source_project_id:project.id});
     const patch={author_id:userId,source_project_id:project.id,title:data.title,description:data.description,category:data.category,content,published:true};
@@ -152,12 +153,7 @@ export const useCommunityTemplate = createServerFn({method:"POST"}).middleware([
   .handler(async ({data,context})=>{
     const e=entities(context),t=await publishedTemplate(e,data.templateId);
     const base44=context.getBase44(),userId=context.user.id,doc=safeSnapshot(t.content);
-    const {limits,usage}=await buildEntitlements(base44,userId);
-    const pages=doc.pages.length;
-    const objects=doc.pages.reduce((n,p)=>n+(Array.isArray(p.elements)?p.elements.length:0),0);
-    const layers=doc.pages.reduce((n,p)=>n+(Array.isArray(p.layers)?p.layers.length:0),0);
-    if(limits.projects>=0&&usage.projects>=limits.projects || limits.pages_per_project>=0&&pages>limits.pages_per_project || limits.objects_per_project>=0&&objects>limits.objects_per_project || limits.layers_per_project>=0&&layers>limits.layers_per_project) throw denied("Ce modèle dépasse les limites de votre offre.");
-    const project=await base44.entities.Project.create({title:t.title,description:"",subject:"",folder:"",content:doc,page_count:pages,cover_color:"#2475ED",deleted_at:"",share_mode:"none",allow_copy:true});
+    const project=await createOwnedProject(base44,userId,{title:t.title,content:doc,allow_copy:true});
     // Une utilisation = un compte ayant créé une copie. Les compteurs ne
     // peuvent pas être gonflés en répétant l'action avec le même compte.
     try{

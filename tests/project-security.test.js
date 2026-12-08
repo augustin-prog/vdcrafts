@@ -1,0 +1,13 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { projectOwnerId, ownsProject, ownedProjectQuery, contentCounts, contentViolations } from "../src/lib/project-security.js";
+const limits = { pages_per_project: 2, objects_per_project: 3, layers_per_project: 2 };
+test("legacy creator remains owner", () => assert.equal(projectOwnerId({created_by_id:"a"}), "a"));
+test("server owner takes precedence over service creator", () => assert.equal(projectOwnerId({owner_id:"b",created_by_id:"service"}), "b"));
+test("foreign and anonymous ownership denied", () => {assert.equal(ownsProject({owner_id:"a"},"b"),false);assert.equal(ownsProject({},undefined),false);assert.equal(ownsProject({owner_id:"b",created_by_id:"a"},"a"),false);});
+test("query includes legacy and new ownership", () => {const q=ownedProjectQuery("a");assert.equal(q.$or[0].owner_id,"a");assert.equal(q.$or[1].$and[0].created_by_id,"a");assert.throws(()=>ownedProjectQuery(""));});
+test("counts actual document, not reported count", () => assert.deepEqual(contentCounts({page_count:999,pages:[{elements:[{},{}],layers:[{}]},{elements:[{}],layers:[{}]}]}),{pages:2,objects:3,layers:2}));
+test("invalid content rejected", () => {assert.throws(()=>contentCounts({pages:{}}));assert.throws(()=>contentCounts({pages:[{elements:{}}]}));});
+test("creation respects each limit", () => assert.deepEqual(contentViolations(limits,{pages:3,objects:4,layers:3}),["2 pages","3 objets","2 calques"]));
+test("older oversized project stays editable but cannot grow", () => {assert.deepEqual(contentViolations(limits,{pages:4,objects:5,layers:3},{pages:4,objects:5,layers:3}),[]);assert.deepEqual(contentViolations(limits,{pages:5,objects:5,layers:3},{pages:4,objects:5,layers:3}),["2 pages"]);});
+test("unlimited quotas remain unlimited",()=>assert.deepEqual(contentViolations({pages_per_project:-1,objects_per_project:-1,layers_per_project:-1},{pages:100,objects:1000,layers:100}),[]));
