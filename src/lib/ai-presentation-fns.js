@@ -62,7 +62,7 @@ export const formatPresentationWithAI = createServerFn({ method: "POST" })
       pages: pages.map((page, pageIndex) => ({
         id: page.id,
         index: pageIndex + 1,
-        name: page.name || \`Page \${pageIndex + 1}\`,
+        name: page.name || `Page ${pageIndex + 1}`,
         background: page.background || "#ffffff",
         elements: page.elements.map((element) => ({
           id: element.id,
@@ -79,7 +79,7 @@ export const formatPresentationWithAI = createServerFn({ method: "POST" })
       })),
     };
 
-    const prompt = \`Tu es un directeur artistique expert en présentations pédagogiques et professionnelles. Ta mission : refaire entièrement la mise en page de TOUTES les diapositives fournies pour obtenir une présentation cohérente, lisible, soignée et visuellement forte.
+    const prompt = `Tu es un directeur artistique expert en présentations pédagogiques et professionnelles. Ta mission : refaire entièrement la mise en page de TOUTES les diapositives fournies pour obtenir une présentation cohérente, lisible, soignée et visuellement forte.
 
 RÈGLES ABSOLUES :
 - Réponds uniquement avec un objet JSON valide, sans Markdown ni commentaire.
@@ -92,14 +92,14 @@ RÈGLES ABSOLUES :
 - Les éléments verrouillés gardent exactement leur géométrie et leur style. Les éléments invisibles gardent leur géométrie.
 - N'invente aucun contenu.
 
-STYLE DEMANDÉ : \${data.style}
-Consignes complémentaires du client : \${data.instructions || "Aucune."}
+STYLE DEMANDÉ : ${data.style}
+Consignes complémentaires du client : ${data.instructions || "Aucune."}
 
 FORMAT DE SORTIE STRICT :
 {"pages":[{"id":"ID_DE_PAGE","background":"#FFFFFF","elements":[{"id":"ID_EXISTANT","x":20,"y":20,"w":300,"h":80,"style":{"fill":"#FFFFFF","stroke":"#E5E7EB","strokeWidth":1,"textColor":"#17243C","fontSize":24,"fontWeight":"700","italic":false,"align":"left","fontFamily":"Manrope, sans-serif","radius":12}}]}]}
 
-Taille du canevas : \${data.content.settings.width} × \${data.content.settings.height}. Chaque page doit être retravaillée. Voici les données :
-\${JSON.stringify(summary)}\`;
+Taille du canevas : ${data.content.settings.width} × ${data.content.settings.height}. Chaque page doit être retravaillée. Voici les données :
+${JSON.stringify(summary)}`;
 
     const result = await chat({
       adapter: gatewayModel(base44),
