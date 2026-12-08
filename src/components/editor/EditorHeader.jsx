@@ -23,6 +23,7 @@ import {
   Maximize2,
   Minimize2,
   Frame,
+  WandSparkles,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { LogoMark } from "@/components/brand/Logo";
@@ -125,6 +126,7 @@ export default function EditorHeader({
   onShare,
   onExport,
   onFormat,
+  onAIFormat,
   onImportProject,
   leftOpen,
   rightOpen,
@@ -280,6 +282,16 @@ export default function EditorHeader({
         >
           <Frame className="h-4 w-4" />
           <span className="hidden xl:inline">Format</span>
+        </button>
+        <button
+          type="button"
+          onClick={onAIFormat}
+          title="Refaire toute la mise en forme avec l'IA"
+          aria-label="Mise en forme complète par IA"
+          className="flex h-8 shrink-0 items-center gap-1.5 rounded-md bg-primary/10 px-2 text-[12px] font-bold text-primary transition-colors hover:bg-primary/15"
+        >
+          <WandSparkles className="h-4 w-4" />
+          <span className="hidden sm:inline">IA Design</span>
         </button>
 
         <div className="relative">
