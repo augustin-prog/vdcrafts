@@ -1,8 +1,11 @@
+import { VIDEO_LESSONS } from "./videoLessons";
+const SUBJECTS={geography:["Géographie","Geography"],design:["Création visuelle","Visual design"],astronomy:["Astronomie","Astronomy"],math:["Mathématiques","Mathematics"],biology:["SVT","Biology"],technology:["Technologie","Technology"],economics:["Économie","Economics"],history:["Histoire","History"]};
 /**
  * Guides par type de support. Chaque guide décrit uniquement des outils
  * réellement présents dans l'éditeur et renvoie au modèle correspondant.
  */
 export const GUIDES = [
+ ...VIDEO_LESSONS.map(([slug,subject,template,fr,en,factsFr,factsEn])=>({slug,lesson:"topic",subject,schoolLevel:"general",difficulty:"beginner",template,title:{fr,en},category:{fr:SUBJECTS[subject][0],en:SUBJECTS[subject][1]},intro:{fr:factsFr[0],en:factsEn[0]},lessonSummary:{fr:"5 étapes · fiche · exercice",en:"5 steps · revision sheet · exercise"},steps:[]})),
  {slug:"dispersion-lumineuse",lesson:"dispersion",category:{fr:"Physique · Optique",en:"Physics · Optics"},template:"science",title:{fr:"Pourquoi un prisme sépare-t-il les couleurs ?",en:"Why does a prism separate colours?"},intro:{fr:"Explorez la réfraction et le spectre lumineux.",en:"Explore refraction and the light spectrum."},lessonSummary:{fr:"6 étapes · simulation · QCM (5 questions)",en:"6 steps · simulation · quiz (5 questions)"},steps:[]},
  {slug:"chute-resistance-air",lesson:"fall",category:{fr:"Physique · Mécanique",en:"Physics · Mechanics"},template:"science",title:{fr:"Pourquoi les objets ne tombent-ils pas toujours à la même vitesse ?",en:"Why do objects not always fall at the same speed?"},intro:{fr:"Comparez une chute dans le vide et dans l’air.",en:"Compare falling in vacuum and in air."},lessonSummary:{fr:"6 étapes · simulation · QCM (5 questions)",en:"6 steps · simulation · quiz (5 questions)"},steps:[]},
   {
