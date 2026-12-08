@@ -3,7 +3,6 @@ import { z } from "zod";
 import {
   aiDecision,
   loadConfig,
-  recordAiBlocked,
   recordAiGeneration,
 } from "@/lib/billing/entitlements.server";
 
@@ -99,7 +98,7 @@ const Message = z.object({
 export const askAssistant = createServerFn({ method: "POST" })
   .validator(
     z.object({
-      messages: z.array(Message).min(1).max(12),
+      messages: z.array(Message).min(1).max(12).refine((messages) => messages.at(-1)?.role === "user", "Dernier message invalide"),
       assistant: z.enum(["vizio", "crafta"]).optional(),
       lang: z.enum(["fr", "en"]).optional(),
     }),
@@ -124,7 +123,7 @@ export const askAssistant = createServerFn({ method: "POST" })
     const config = await loadConfig(base44);
     const decision = await aiDecision(base44, { userId: user.id, config });
     if (!decision.allowed) {
-      await recordAiBlocked(base44, { userId: user.id }).catch(() => {});
+      // Ne pas effectuer une écriture pour chaque requête déjà refusée.
       const template = LIMIT_MESSAGES[lang][decision.reason] || LIMIT_MESSAGES[lang].disabled;
       return {
         answer: template.replace("{limit}", String(decision.limit ?? 0)),
@@ -151,10 +150,10 @@ ${transcript}
 
 ${instruction}`;
 
+    // Réserver le quota avant la dépense. Une erreur de comptabilisation bloque
+    // la génération ; un échec du fournisseur conserve la réservation par prudence.
+    await recordAiGeneration(base44, { userId: user.id, config });
     const answer = await base44.asServiceRole.integrations.Core.InvokeLLM({ prompt });
-
-    // 3. Seuls les appels génératifs sont comptés, avec leur coût réel en crédits.
-    await recordAiGeneration(base44, { userId: user.id, config }).catch(() => {});
 
     return {
       answer: String(answer || "").trim(),

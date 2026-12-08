@@ -255,7 +255,8 @@ export async function aiDecision(base44, { userId, config }) {
   const budgetUsed = Number(globalCounter?.ai_credits || 0);
   const budgetLimit = Number(config.ai.global_monthly_budget_credits || 0);
 
-  if (config.ai.stop_when_budget_reached && budgetLimit > 0 && budgetUsed >= budgetLimit) {
+  const nextCost = Math.max(1, Number(config.ai.credits_per_generation) || 1);
+  if (config.ai.stop_when_budget_reached && budgetLimit > 0 && budgetUsed + nextCost > budgetLimit) {
     return { allowed: false, reason: "budget", planId, limit, used, remaining: 0 };
   }
   if (limit <= 0) return { allowed: false, reason: "no_quota", planId, limit, used, remaining: 0 };
@@ -305,7 +306,7 @@ async function bumpCounter(base44, { scope, userId, period, credits }) {
   await admin.entities.UsageCounter.update(existing.id, update);
 }
 
-/** Compte un appel génératif réellement effectué, pour l'utilisateur et au global. */
+/** Compte une réservation avant génération, pour l'utilisateur et au global. */
 export async function recordAiGeneration(base44, { userId, config }) {
   const credits = Math.max(1, Number(config.ai.credits_per_generation) || 1);
   const period = periodKey();

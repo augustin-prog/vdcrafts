@@ -1,7 +1,8 @@
 import { useState } from "react";
 import { toast } from "sonner";
 import { Loader2, Send, Check } from "lucide-react";
-import { base44 } from "@/api/base44Client";
+import { useServerFn } from "@tanstack/react-start";
+import { sendContactMessage } from "@/lib/server-fns";
 
 const field =
   "w-full rounded-md border border-border bg-background px-3 py-2 text-[13px] text-foreground outline-none transition-colors focus:border-primary";
@@ -9,6 +10,7 @@ const field =
 const topics = ["Question", "Signaler un bug", "Suggestion", "Données personnelles"];
 
 export default function ContactForm() {
+  const sendContact = useServerFn(sendContactMessage);
   const [form, setForm] = useState({ name: "", email: "", topic: "Question", message: "" });
   const [sending, setSending] = useState(false);
   const [sent, setSent] = useState(false);
@@ -23,12 +25,12 @@ export default function ContactForm() {
     }
     setSending(true);
     try {
-      await base44.entities.ContactMessage.create({
+      await sendContact({ data: {
         name: form.name.trim(),
         email: form.email.trim(),
         topic: form.topic,
         message: form.message.trim(),
-      });
+      } });
       setForm({ name: "", email: "", topic: "Question", message: "" });
       setSent(true);
     } catch {
@@ -65,12 +67,13 @@ export default function ContactForm() {
       <div className="grid gap-3 sm:grid-cols-2">
         <label className="block">
           <span className="mb-1 block text-[11.5px] font-semibold text-foreground">Nom (facultatif)</span>
-          <input value={form.name} onChange={set("name")} className={field} autoComplete="name" />
+          <input value={form.name} maxLength={120} onChange={set("name")} className={field} autoComplete="name" />
         </label>
         <label className="block">
           <span className="mb-1 block text-[11.5px] font-semibold text-foreground">Adresse e-mail</span>
           <input
             value={form.email}
+            maxLength={254}
             onChange={set("email")}
             className={field}
             type="email"
@@ -97,6 +100,8 @@ export default function ContactForm() {
           value={form.message}
           onChange={set("message")}
           rows={6}
+          minLength={10}
+          maxLength={5000}
           required
           className={`${field} resize-y leading-relaxed`}
           placeholder="Décrivez votre question ou le problème rencontré."

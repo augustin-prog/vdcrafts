@@ -3,10 +3,12 @@
   "name": "ContactMessage",
   "properties": {
     "name": {
-      "type": "string"
+      "type": "string",
+      "maxLength": 120
     },
     "email": {
-      "type": "string"
+      "type": "string",
+      "maxLength": 254
     },
     "topic": {
       "type": "string",
@@ -14,7 +16,7 @@
         "Question",
         "Signaler un bug",
         "Suggestion",
-        "Donn\u00e9es personnelles"
+        "Données personnelles"
       ],
       "enumColors": [
         "blue",
@@ -24,7 +26,9 @@
       ]
     },
     "message": {
-      "type": "string"
+      "type": "string",
+      "maxLength": 5000,
+      "minLength": 10
     },
     "description": {
       "type": "string",
@@ -36,18 +40,15 @@
     "message"
   ],
   "rls": {
-    "create": {},
+    "create": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
     "read": {
-      "$or": [
-        {
-          "created_by_id": "{{user.id}}"
-        },
-        {
-          "user_condition": {
-            "role": "admin"
-          }
-        }
-      ]
+      "user_condition": {
+        "role": "admin"
+      }
     },
     "update": {
       "user_condition": {
