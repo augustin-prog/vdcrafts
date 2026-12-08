@@ -183,6 +183,12 @@ export default function GraphProps({ el, onChange }) {
             value={node.text || ""}
             onChange={(value) => updateNode({ text: value })}
           />
+          <div className="grid grid-cols-2 gap-2">
+            <NumberField label={L("Largeur du bloc","Block width")} value={node.w} min={30} max={2000} onChange={v=>applyStructural(setNode(graph,node.id,{w:Math.max(30,Math.min(2000,v))}))}/>
+            <NumberField label={L("Hauteur du bloc","Block height")} value={node.h} min={24} max={2000} onChange={v=>applyStructural(setNode(graph,node.id,{h:Math.max(24,Math.min(2000,v))}))}/>
+          </div>
+          <NumberField label={L("Taille du texte","Font size")} value={node.fontSize || Math.max(9,Math.min(18,node.h*0.3))} min={6} max={72} onChange={v=>updateNode({fontSize:Math.max(6,Math.min(72,v))})}/>
+          <SelectField label={L("Police du bloc","Block font")} value={node.fontFamily||""} options={[{value:"",label:L("Par défaut","Default")},...["Arial","Georgia","Verdana","Times New Roman","Courier New"].map(value=>({value,label:value}))]} onChange={v=>updateNode({fontFamily:v})}/>
           <TextField
             label={L("Étiquette du lien", "Link label")}
             value={node.edgeLabel || ""}
@@ -207,6 +213,7 @@ export default function GraphProps({ el, onChange }) {
             ]}
             onChange={(value) => updateNode({ shape: value })}
           />
+          <p className="text-[10px] text-muted-foreground">{L("Options facultatives : enrichir un bloc avec une image, une adresse ou une note. La note apparaît au survol.","Optional: enrich a block with an image, address or note. The note appears on hover.")}</p>
           <TextField
             label={L("Lien (URL)", "Link (URL)")}
             value={node.link || ""}

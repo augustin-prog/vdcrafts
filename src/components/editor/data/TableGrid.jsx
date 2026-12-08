@@ -78,6 +78,7 @@ export default function TableGrid({ table: raw, onChange, L = (fr) => fr }) {
                   return (
                     <td
                       key={ci}
+                      style={{background:table.cellFills[key] || (isHeader ? table.headerFill : undefined)}}
                       colSpan={merge?.cs || 1}
                       rowSpan={merge?.rs || 1}
                       className={cn(
@@ -116,7 +117,7 @@ export default function TableGrid({ table: raw, onChange, L = (fr) => fr }) {
       </div>
 
       <div className="flex items-center gap-2">
-        <span className="text-[9.5px] font-medium text-muted-foreground">{L("Fond de la cellule", "Cell fill")}</span>
+        <span className="text-[9.5px] font-medium text-muted-foreground">{L("Fond de la cellule", "Cell fill")} {selected.r+1}, {selected.c+1}</span>
         <input
           type="color"
           value={table.cellFills[cellKey(selected.r, selected.c)] || "#ffffff"}

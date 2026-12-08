@@ -62,9 +62,7 @@ export default function TableFigure({ table: raw, w, h, style = {} }) {
               const width = spanWidth(ci, cs);
               const height = rowH * rs;
               const align = alignment(ci, isHeader);
-              const fill = isHeader
-                ? table.headerFill
-                : table.cellFills[key] || (table.stripe && ri % 2 === 1 ? "rgba(15,23,42,0.035)" : "transparent");
+              const fill = table.cellFills[key] || (isHeader ? table.headerFill : (table.stripe && ri % 2 === 1 ? "rgba(15,23,42,0.035)" : "transparent"));
               return (
                 <g key={key}>
                   <rect x={x} y={ri * rowH} width={width} height={height} fill={fill} />
@@ -86,7 +84,7 @@ export default function TableFigure({ table: raw, w, h, style = {} }) {
                     fontSize={fontSize}
                     fontWeight={isHeader ? "700" : "500"}
                     fill={isHeader && table.headerTextColor ? table.headerTextColor : ink}
-                    fontFamily={style.fontFamily || "Manrope, sans-serif"}
+                    fontFamily={table.fontFamily || style.fontFamily || "Manrope, sans-serif"}
                   >
                     {cellText(row, ci)}
                   </text>
@@ -118,7 +116,7 @@ export default function TableFigure({ table: raw, w, h, style = {} }) {
                     fontSize={fontSize}
                     fontWeight="700"
                     fill={ink}
-                    fontFamily={style.fontFamily || "Manrope, sans-serif"}
+                    fontFamily={table.fontFamily || style.fontFamily || "Manrope, sans-serif"}
                   >
                     {typeof value === "number" ? formatNumber(value, { decimals, trim: true }) : value}
                   </text>

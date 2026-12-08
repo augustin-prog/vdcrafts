@@ -584,6 +584,8 @@ function Dashboard() {
       </div>
 
       <NewProjectDialog
+        projects={projects}
+        folders={folders}
         open={newOpen}
         initialTemplate={search.template}
         onClose={closeNewDialog}

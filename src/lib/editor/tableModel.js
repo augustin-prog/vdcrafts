@@ -33,6 +33,7 @@ export function ensureTable(table = {}) {
     headerTextColor: table.headerTextColor || "",
     borderColor: table.borderColor || "",
     fontSize: table.fontSize || 0,
+    fontFamily: table.fontFamily || "",
     decimals: table.decimals ?? 1,
     aligns: Array.isArray(table.aligns) ? table.aligns : [],
     widths: Array.isArray(table.widths) ? table.widths : [],

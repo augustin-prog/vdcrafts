@@ -38,7 +38,7 @@ export default function CommonProps({ el, onChange, onStyle }) {
         />
       </PanelSection>
 
-      <PanelSection title={isLine ? "Trait" : "Remplissage et contour"}>
+      {!["graph","chart","table"].includes(el.type) && <PanelSection title={isLine ? "Trait" : "Remplissage et contour"}>
         {!isLine ? (
           <ColorField label="Remplissage" value={s.fill} allowNone onChange={(v) => onStyle({ fill: v })} />
         ) : null}
@@ -75,7 +75,7 @@ export default function CommonProps({ el, onChange, onStyle }) {
         {el.type === "shape" && (el.shape === "rect" || el.shape === "square") ? (
           <NumberField label="Arrondi des angles" value={s.radius || 0} min={0} onChange={(v) => onStyle({ radius: v })} />
         ) : null}
-      </PanelSection>
+      </PanelSection>}
     </>
   );
 }

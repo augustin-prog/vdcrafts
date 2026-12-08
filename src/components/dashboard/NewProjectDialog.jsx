@@ -27,7 +27,7 @@ const UNITS = [
 const inputClass =
   "h-9 w-full rounded-md border border-border bg-background px-2.5 text-[12px] text-foreground outline-none transition-colors focus:border-primary focus:ring-2 focus:ring-primary/15";
 
-export default function NewProjectDialog({ open, onClose, onCreated, initialTemplate }) {
+export default function NewProjectDialog({ open, onClose, onCreated, initialTemplate, projects = [], folders = [] }) {
   const checkQuota = useServerFn(checkProjectQuota);
   const createProjectFn = useServerFn(createProject);
   const [category, setCategory] = useState("Tous");
@@ -61,6 +61,7 @@ export default function NewProjectDialog({ open, onClose, onCreated, initialTemp
 
   if (!open) return null;
 
+  const suggestions = key => [...new Set((key === "folder" ? [...folders, ...projects.map(p=>p.folder)] : projects.map(p=>p[key])).filter(v=>typeof v==="string"&&v.trim()))].sort((a,b)=>a.localeCompare(b,"fr"));
   const template = templateById(templateId);
   const filtered = TEMPLATES.filter((t) => category === "Tous" || t.category === category);
 
@@ -288,19 +289,23 @@ export default function NewProjectDialog({ open, onClose, onCreated, initialTemp
                   <label className="mb-1 block text-[11px] font-medium text-muted-foreground">Matière</label>
                   <input
                     value={form.subject}
+                    list={"new-project-subject"}
                     onChange={(e) => setForm({ ...form, subject: e.target.value })}
                     placeholder="Géographie"
                     className={inputClass}
                   />
+                  <datalist id="new-project-subject">{suggestions("subject").map(v=><option key={v} value={v}/>)}</datalist>
                 </div>
                 <div>
                   <label className="mb-1 block text-[11px] font-medium text-muted-foreground">Classe</label>
                   <input
                     value={form.level}
+                    list={"new-project-level"}
                     onChange={(e) => setForm({ ...form, level: e.target.value })}
                     placeholder="5e"
                     className={inputClass}
                   />
+                  <datalist id="new-project-level">{suggestions("level").map(v=><option key={v} value={v}/>)}</datalist>
                 </div>
               </div>
               <div className="grid grid-cols-2 gap-2">
@@ -308,19 +313,23 @@ export default function NewProjectDialog({ open, onClose, onCreated, initialTemp
                   <label className="mb-1 block text-[11px] font-medium text-muted-foreground">Chapitre</label>
                   <input
                     value={form.chapter}
+                    list={"new-project-chapter"}
                     onChange={(e) => setForm({ ...form, chapter: e.target.value })}
                     placeholder="Thème 1"
                     className={inputClass}
                   />
+                  <datalist id="new-project-chapter">{suggestions("chapter").map(v=><option key={v} value={v}/>)}</datalist>
                 </div>
                 <div>
                   <label className="mb-1 block text-[11px] font-medium text-muted-foreground">Dossier</label>
                   <input
                     value={form.folder}
+                    list={"new-project-folder"}
                     onChange={(e) => setForm({ ...form, folder: e.target.value })}
                     placeholder="Mon dossier"
                     className={inputClass}
                   />
+                  <datalist id="new-project-folder">{suggestions("folder").map(v=><option key={v} value={v}/>)}</datalist>
                 </div>
               </div>
 
@@ -328,12 +337,12 @@ export default function NewProjectDialog({ open, onClose, onCreated, initialTemp
                 <p className="mb-2 text-[10px] font-bold uppercase tracking-[0.12em] text-muted-foreground">Format de page</p>
                 <select
                   value={form.preset}
-                  onChange={(e) => setForm({ ...form, preset: e.target.value })}
+                  onChange={(e) => {const preset=PAGE_PRESETS.find(p=>p.id===e.target.value);setForm({...form,preset:e.target.value,orientation:preset?(preset.width<preset.height?"portrait":"landscape"):form.orientation});}}
                   className={inputClass}
                 >
-                  {PAGE_PRESETS.map((p) => (
+                  {PAGE_PRESETS.filter(p=>!["a4p","a3p"].includes(p.id)).map((p) => (
                     <option key={p.id} value={p.id}>
-                      {p.label} — {p.width} × {p.height}
+                      {p.label.replace(/^(A[34]) paysage$/, "$1")} — {p.width} × {p.height}
                     </option>
                   ))}
                   <option value="custom">Format personnalisé</option>

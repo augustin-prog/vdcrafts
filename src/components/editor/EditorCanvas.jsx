@@ -963,16 +963,19 @@ const h = r.height / scale;
                     <circle
                       cx={rotatePointPos.x}
                       cy={rotatePointPos.y}
-                      r={handleSize * 0.62}
+                      r={handleSize * 0.9}
                       fill="#ffffff"
                       stroke="#2475ED"
                       strokeWidth={unit * 1.3}
-                      className="cursor-rotate"
+                      className="cursor-grab"
                       onPointerDown={(event) => {
                         event.stopPropagation();
                         startDrag(event, { mode: "rotate", element: { ...single }, pushed: false });
                       }}
                     />
+                    <g pointerEvents="none" transform={`translate(${rotatePointPos.x} ${rotatePointPos.y}) scale(${unit})`}>
+                      <path d="M4 -2 A4.5 4.5 0 1 0 3 4 M4 -5 V-1 H0" stroke="#111111" strokeWidth="1.5" fill="none" strokeLinecap="round" strokeLinejoin="round"/>
+                    </g>
                     {corners.map(({ id, point }) => (
                       <rect
                         key={id}
@@ -986,7 +989,7 @@ const h = r.height / scale;
                         strokeWidth={unit * 1.3}
                         style={{
                           cursor:
-                            id === "n" || id === "s" ? "ns-resize" : id === "e" || id === "w" ? "ew-resize" : "nwse-resize",
+                            id === "n" || id === "s" ? "ns-resize" : id === "e" || id === "w" ? "ew-resize" : id === "ne" || id === "sw" ? "nesw-resize" : "nwse-resize",
                         }}
                         onPointerDown={(event) => {
                           event.stopPropagation();

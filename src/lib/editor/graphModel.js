@@ -24,6 +24,8 @@ export function makeNode(props = {}) {
     h: props.h ?? NODE_H,
     fill: props.fill ?? "#ffffff",
     textColor: props.textColor ?? "#0b1b33",
+    fontSize: props.fontSize ?? null,
+    fontFamily: props.fontFamily ?? "",
     shape: props.shape ?? "rect",
     note: props.note ?? "",
     image: props.image ?? "",
@@ -112,9 +114,13 @@ export function isHidden(graph, node) {
 export function addChild(graph, parentId, options = {}) {
   const parent = nodeById(graph, parentId);
   if (!parent) return graph;
+  const used = new Set(graphNodes(graph).map(n=>n.text));
+  const prefix = graph.kind === "mind" ? "Branche" : "Nouveau bloc";
+  let number = 1;
+  while(used.has(`${prefix} ${number}`)) number++;
   const node = makeNode({
     parentId,
-    text: options.text || (graph.kind === "mind" ? "Branche" : "Nouveau bloc"),
+    text: options.text || `${prefix} ${number}`,
     x: parent.x,
     y: parent.y + (parent.h || NODE_H) + 48,
     w: parent.w,

@@ -325,21 +325,22 @@ export default function GeometryProps({ el, onChange }) {
 
       <PanelSection title={`Objets (${objects.length})`} defaultOpen={false}>
         <div className="space-y-1">
-          {objects.map((object, index) => (
-            <div key={object.id} className="flex items-center gap-1 rounded-md border border-border bg-card px-1.5 py-1">
-              <span className="min-w-0 flex-1 truncate text-[10.5px] text-foreground">
-                {GEO_OBJECT_KINDS[object.kind] || object.kind}
-              </span>
-              <button
-                type="button"
-                onClick={() => setObjects(objects.filter((_, i) => i !== index))}
-                aria-label="Supprimer l'objet"
-                className="rounded p-0.5 text-muted-foreground transition-colors hover:bg-destructive/10 hover:text-destructive"
-              >
-                <Trash2 className="h-3 w-3" />
-              </button>
-            </div>
-          ))}
+          {objects.map((object, index) => {
+            const pointLabel = id => points.find(p=>p.id===id)?.name || id;
+            const update = patch => setObjects(objects.map((item,i)=>i===index?{...item,...patch}:item));
+            const references = [["a","Point A"],["b","Point B"],["center","Centre"],["through","Point de passage"],["vertex","Sommet"]].filter(([key])=>typeof object[key]==="string");
+            return <details key={object.id} className="rounded-md border border-border bg-card p-2">
+              <summary className="cursor-pointer text-[11px] font-semibold">{GEO_OBJECT_KINDS[object.kind] || object.kind} {index+1}</summary>
+              <div className="mt-2 space-y-2">
+                {references.map(([key,label])=><SelectField key={key} label={label} value={object[key]} options={points.map(p=>({value:p.id,label:p.name||p.id}))} onChange={value=>update({[key]:value})}/>)}
+                {Array.isArray(object.points)&&<p className="text-[10px]">Sommets : {object.points.map(pointLabel).join(", ")}</p>}
+                {object.ref&&<p className="text-[10px]">Objet de référence : {GEO_OBJECT_KINDS[objects.find(o=>o.id===object.ref)?.kind]||object.ref}</p>}
+                {typeof object.radius==="number"&&<NumberField label="Rayon" min={0.01} step={0.1} value={object.radius} onChange={value=>update({radius:Math.max(0.01,value)})}/>}
+                {["segment","vector","circle","angle"].includes(object.kind)&&<ToggleRow label="Afficher la mesure" checked={object.measure!==false} onChange={value=>update({measure:value})}/>}
+                <SmallButton icon={Trash2} variant="outline" onClick={()=>setObjects(objects.filter((_,i)=>i!==index))}>Supprimer cet objet</SmallButton>
+              </div>
+            </details>;
+          })}
           {curves.map((curve, index) => (
             <div key={curve.id} className="flex items-center gap-1 rounded-md border border-border bg-card px-1.5 py-1">
               <span className="min-w-0 flex-1 truncate font-mono text-[10px] text-foreground">y = {curve.expr}</span>
@@ -491,7 +492,7 @@ export default function GeometryProps({ el, onChange }) {
           Ajouter
         </SmallButton>
         <p className="text-[9.5px] leading-relaxed text-muted-foreground">
-          Sélectionnez l'objet puis faites glisser un point libre : toutes les dépendances sont recalculées.
+          Sélectionnez la construction, puis déplacez ses points libres pour modifier les objets liés. Les points construits dépendent de leurs références et ne peuvent pas être déplacés librement. Pour déplacer toute la figure, utilisez Position et taille.
         </p>
         <p className="text-[9.5px] leading-relaxed text-muted-foreground">
           Points : {Object.values(GEO_POINT_KINDS).join(" · ")}
