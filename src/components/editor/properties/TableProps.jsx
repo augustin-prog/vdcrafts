@@ -8,6 +8,7 @@ import {
 } from "@/lib/editor/tableModel";
 import {
   ColorField,
+  SelectField,
   NumberField,
   PanelSection,
   SmallButton,
@@ -172,7 +173,8 @@ export default function TableProps({ el, onChange, onCreateChart }) {
         ) : null}
       </PanelSection>
 
-      <PanelSection title={L("Cellules", "Cells")}>
+      <PanelSection title={L("Cellules et couleurs individuelles", "Cells and individual colors")}>
+        <p className="text-xs text-muted-foreground">{L("Cliquez sur une cellule dans la grille, puis choisissez son fond.","Click a cell in the grid, then choose its fill.")}</p>
         <TableGrid table={table} onChange={(next) => onChange({ table: next })} L={L} />
       </PanelSection>
     </>
