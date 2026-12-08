@@ -1,10 +1,12 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import { useServerFn } from "@tanstack/react-start";
 import { toast } from "sonner";
 import { Link2, Copy, Check, MapPin, X, Trash2 } from "lucide-react";
 import { base44 } from "@/api/base44Client";
 import { useEditor } from "@/lib/editor/useEditor";
 import { createShareToken } from "@/lib/shareToken";
 import { createDoc } from "@/lib/editor/model";
+import { formatPresentationWithAI } from "@/lib/ai-presentation-fns";
 import { downloadBlob, exportPDF, exportProject, exportRaster, exportSVG, slugify } from "@/lib/editor/exporters";
 import EditorHeader from "./EditorHeader";
 import LeftPanel from "./LeftPanel";
@@ -17,6 +19,7 @@ import { readEditorPrefs, writeEditorPrefs } from "@/lib/editor/preferences";
 import Presentation from "./Presentation";
 import FormatDialog from "./FormatDialog";
 import ExportDialog from "./ExportDialog";
+import AIPresentationDialog from "./AIPresentationDialog";
 
 export default function EditorApp({ project, localMode = false, onSave, onBack, onSignup, insertCategory = null }) {
   const [title, setTitle] = useState(project?.title || "Sans titre");
@@ -24,6 +27,9 @@ export default function EditorApp({ project, localMode = false, onSave, onBack, 
   const [presenting, setPresenting] = useState(false);
   const [shareOpen, setShareOpen] = useState(false);
   const [formatOpen, setFormatOpen] = useState(false);
+  const [aiFormatOpen, setAiFormatOpen] = useState(false);
+  const [aiFormatting, setAiFormatting] = useState(false);
+  const formatWithAI = useServerFn(formatPresentationWithAI);
   const [exportDialog, setExportDialog] = useState(null);
   const [level, setLevel] = useState("avance");
   const [preview, setPreview] = useState(null);
@@ -249,6 +255,27 @@ export default function EditorApp({ project, localMode = false, onSave, onBack, 
   });
 
   const { doc, page, selection, setSelection, setTool, updateElements, deleteElements, duplicateElements, copySelection, paste, undo, redo, groupSelection, ungroupSelection, commit, pageIndex, setPageIndex, addPage, duplicatePage, deletePage, renamePage, captureStep, applyStep, deleteStep, stepIndex, saveStyle, deleteStyle } = editor;
+
+  const handleAIFormat = async ({ style, instructions }) => {
+    if (!project?.id || localMode) {
+      toast.error("La mise en forme IA nécessite une présentation enregistrée dans votre espace.");
+      return;
+    }
+    setAiFormatting(true);
+    try {
+      const result = await formatWithAI({ data: { projectId: project.id, content: doc, style, instructions } });
+      if (!result?.content?.pages?.length) throw new Error("L'IA n'a pas renvoyé de mise en page.");
+      commit(() => result.content);
+      setAiFormatOpen(false);
+      toast.success("Toute la présentation a été mise en forme", {
+        description: `${result.summary.pages} pages · ${result.summary.elements} éléments réorganisés. Vous pouvez annuler avec Ctrl+Z.`,
+      });
+    } catch (error) {
+      toast.error(error?.message || "La mise en forme IA a échoué.");
+    } finally {
+      setAiFormatting(false);
+    }
+  };
 
   // Retire un seul territoire du fond de carte. Le fond d'origine n'est jamais
   // modifié : l'identifiant est seulement mémorisé dans `map.hidden`, donc
@@ -808,6 +835,12 @@ export default function EditorApp({ project, localMode = false, onSave, onBack, 
           </div>
         </div>
       ) : null}
+      <AIPresentationDialog
+        open={aiFormatOpen}
+        loading={aiFormatting}
+        onClose={() => setAiFormatOpen(false)}
+        onApply={handleAIFormat}
+      />
     </div>
   );
 }
