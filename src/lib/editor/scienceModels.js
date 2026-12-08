@@ -19,10 +19,11 @@ export function computeFall(p={}){
  const mass=clamp(n(p.mass,1),0.1,10),drag=clamp(n(p.drag,0.1),0,2),height=clamp(n(p.height,50),10,200),g=9.81,t=clamp(n(p.t,2),0,20);
  const vt=drag===0?Infinity:Math.sqrt(mass*g/drag);
  const vacuumImpact=Math.sqrt(2*height/g);
- const airImpact=drag===0?vacuumImpact:vt/g*Math.acosh(Math.exp(height*g/(vt*vt)));
+ const z=height*drag/mass;
+ const airImpact=drag===0?vacuumImpact:vt/g*(z+Math.log1p(Math.sqrt(-Math.expm1(-2*z))));
  const sample=time=>{
  const a=Math.min(time,airImpact),b=Math.min(time,vacuumImpact);
- const fall=drag===0?0.5*g*a*a:vt*vt/g*Math.log(Math.cosh(g*a/vt));
+ const fall=drag===0?0.5*g*a*a:vt*vt/g*(Math.abs(g*a/vt)+Math.log1p(Math.exp(-2*Math.abs(g*a/vt)))-Math.LN2);
  return {t:time,air:Math.min(height,fall),vacuum:Math.min(height,0.5*g*b*b),airSpeed:time>=airImpact?0:drag===0?g*a:vt*Math.tanh(g*a/vt),vacuumSpeed:time>=vacuumImpact?0:g*b};
  };
  return {kind:"fall",mass,drag,height,t,terminal:Number.isFinite(vt)?vt:null,airImpact,vacuumImpact,...sample(t),warnings:[]};
