@@ -4,12 +4,13 @@ import { chat } from "@tanstack/ai";
 import { requireUser } from "@/lib/auth-middleware";
 import { gatewayModel } from "@/lib/ai.server";
 import { isTrashed } from "@/lib/trash";
-import { loadConfig, aiDecision, recordAiGeneration, recordAiBlocked } from "@/lib/billing/entitlements.server";
+import { loadConfig, aiDecision, recordAiGeneration } from "@/lib/billing/entitlements.server";
+import { parsePresentationReply, hasCompleteLayout } from "./ai-presentation-response.js";
 
 const Input = z.object({
   projectId: z.string().min(1).max(80),
   content: z.object({
-    settings: z.object({ width: z.number(), height: z.number() }).passthrough(),
+    settings: z.object({ width: z.number().finite().min(12).max(100000), height: z.number().finite().min(12).max(100000) }).passthrough(),
     pages: z.array(z.object({
       id: z.string(),
       name: z.string().optional(),
@@ -51,11 +52,19 @@ export const formatPresentationWithAI = createServerFn({ method: "POST" })
       throw Object.assign(new Error("Cette présentation n'est pas accessible."), { status: 403 });
     }
 
+    const pages = data.content.pages;
+    const elementsCount = pages.reduce((sum, page) => sum + page.elements.length, 0);
+    if (elementsCount > 500) return { error: "Cette présentation contient trop d'éléments (maximum : 500)." };
+    if (!elementsCount) return { error: "Ajoutez des éléments à votre présentation avant de lancer la mise en forme." };
+    if (new Set(pages.map(page => page.id)).size !== pages.length || pages.some(page =>
+      page.elements.some(element => typeof element.id !== "string" || !element.id) ||
+      new Set(page.elements.map(element => element.id)).size !== page.elements.length
+    )) return { error: "Les identifiants de cette présentation sont invalides." };
+
     // Applique le quota IA mensuel côté serveur à IA Design également.
     const config = await loadConfig(base44);
     const decision = await aiDecision(base44, { userId: context.user.id, config });
     if (!decision.allowed) {
-      await recordAiBlocked(base44, { userId: context.user.id });
       const messages = {
         user_quota: `Vous avez utilisé vos ${decision.limit} générations IA ce mois-ci. Passez à Pro pour bénéficier de 50 générations par mois.`,
         no_quota: "La génération IA n'est pas incluse dans votre offre actuelle.",
@@ -69,11 +78,6 @@ export const formatPresentationWithAI = createServerFn({ method: "POST" })
         remaining: decision.remaining ?? 0,
       });
     }
-    await recordAiGeneration(base44, { userId: context.user.id, config });
-
-    const pages = data.content.pages;
-    const elementsCount = pages.reduce((sum, page) => sum + page.elements.length, 0);
-    if (elementsCount > 500) throw new Error("Cette présentation contient trop d'éléments pour une mise en forme IA en une seule fois (maximum : 500).");
 
     const summary = {
       title: project.title || "Présentation",
@@ -94,7 +98,7 @@ export const formatPresentationWithAI = createServerFn({ method: "POST" })
           rotation: element.rotation || 0,
           locked: Boolean(element.locked),
           visible: element.visible !== false,
-          style: element.style || {},
+          style: safeStyle(element.style, {}),
           dataTitle: element.chart?.title || element.table?.title || element.timeline?.title || "",
         })),
       })),
@@ -122,6 +126,9 @@ FORMAT DE SORTIE STRICT :
 Taille du canevas : ${data.content.settings.width} × ${data.content.settings.height}. Chaque page doit être retravaillée. Voici les données :
 ${JSON.stringify(summary)}`;
 
+    if (prompt.length > 300000) return { error: "La présentation est trop volumineuse pour une seule génération IA." };
+    await recordAiGeneration(base44, { userId: context.user.id, config });
+
     const result = await chat({
       adapter: gatewayModel(base44),
       messages: [{ role: "user", content: prompt }],
@@ -129,16 +136,9 @@ ${JSON.stringify(summary)}`;
       modelOptions: { temperature: 0.2, max_tokens: 12000 },
     });
 
-    let generated;
-    try {
-      const raw = String(result.text || "").trim().replace(/^\x60{3}(?:json)?\s*/i, "").replace(/\s*\x60{3}$/, "");
-      generated = JSON.parse(raw);
-    } catch {
-      throw new Error("L'IA n'a pas renvoyé une mise en page exploitable. Réessayez avec moins d'éléments.");
-    }
-
-    if (!Array.isArray(generated.pages) || generated.pages.length !== pages.length) {
-      throw new Error("La mise en page générée est incomplète. Aucun changement n'a été appliqué.");
+    const generated = parsePresentationReply(result);
+    if (!hasCompleteLayout(generated, pages)) {
+      return { error: "La réponse IA est invalide ou incomplète. Aucun changement n’a été appliqué. Réessayez avec une présentation plus courte." };
     }
 
     const pageResults = new Map(generated.pages.map((page) => [page.id, page]));

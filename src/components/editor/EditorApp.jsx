@@ -264,6 +264,7 @@ export default function EditorApp({ project, localMode = false, onSave, onBack, 
     setAiFormatting(true);
     try {
       const result = await formatWithAI({ data: { projectId: project.id, content: doc, style, instructions } });
+      if (result?.error) { toast.error(result.error); return; }
       if (!result?.content?.pages?.length) throw new Error("L'IA n'a pas renvoyé de mise en page.");
       commit(() => result.content);
       setAiFormatOpen(false);
