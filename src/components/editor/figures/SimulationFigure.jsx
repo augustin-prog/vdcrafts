@@ -1,3 +1,4 @@
+import NewScienceFigure from "./NewScienceFigure";
 import { useEffect, useState } from "react";
 import { SIM_BY_KIND, computeSimulation } from "@/lib/editor/simulations";
 
@@ -461,7 +462,11 @@ function CircuitView({ sim, w, h, fs, ink, accent, font }) {
  * Simulation scientifique : lentille mince, mouvement rectiligne ou circuit.
  * Tout est calculé localement à partir des paramètres de l'élément.
  */
-export default function SimulationFigure({ el, w, h, style = {} }) {
+export default function SimulationFigure(props) {
+  if(["dispersion","fall"].includes(props.el?.sim?.kind)) return <NewScienceFigure sim={props.el.sim} w={props.w} h={props.h}/>;
+  return <LegacySimulationFigure {...props}/>;
+}
+function LegacySimulationFigure({ el, w, h, style = {} }) {
   const sim = el?.sim || {};
   const meta = SIM_BY_KIND[sim.kind] || SIM_BY_KIND.lens;
   // Nom de la configuration affichée, utile quand plusieurs réglages coexistent.

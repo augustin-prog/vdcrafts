@@ -3,6 +3,8 @@
  * réellement présents dans l'éditeur et renvoie au modèle correspondant.
  */
 export const GUIDES = [
+ {slug:"dispersion-lumineuse",lesson:"dispersion",category:{fr:"Physique · Optique",en:"Physics · Optics"},template:"science",title:{fr:"Pourquoi un prisme sépare-t-il les couleurs ?",en:"Why does a prism separate colours?"},intro:{fr:"Explorez la réfraction et le spectre lumineux.",en:"Explore refraction and the light spectrum."},lessonSummary:{fr:"3 étapes · simulation · quiz",en:"3 steps · simulation · quiz"},steps:[]},
+ {slug:"chute-resistance-air",lesson:"fall",category:{fr:"Physique · Mécanique",en:"Physics · Mechanics"},template:"science",title:{fr:"Pourquoi les objets ne tombent-ils pas toujours à la même vitesse ?",en:"Why do objects not always fall at the same speed?"},intro:{fr:"Comparez une chute dans le vide et dans l’air.",en:"Compare falling in vacuum and in air."},lessonSummary:{fr:"3 étapes · simulation · quiz",en:"3 steps · simulation · quiz"},steps:[]},
   {
     slug: "lentille-convergente",
     lesson: "lens",

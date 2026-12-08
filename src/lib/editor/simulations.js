@@ -1,3 +1,4 @@
+import { computeDispersion, computeFall } from "./scienceModels";
 /**
  * Simulations scientifiques déterministes de VDCrafts.
  * Aucun appel IA : chaque résultat est calculé localement à partir des
@@ -5,6 +6,8 @@
  */
 
 export const SIM_KINDS = [
+ {value:"dispersion",label:"Dispersion lumineuse",labelEn:"Light dispersion",short:"Prisme",formulas:["n(λ) = 1.5 + B/λ²","n₁ sin i = n₂ sin r"],assumptions:["Prisme idéal dans l’air ; indice de Cauchy illustratif, λ en µm."]},
+ {value:"fall",label:"Chute avec et sans air",labelEn:"Fall with and without air",short:"Chute",formulas:["F = mg − cv²","v limite = √(mg/c)"],assumptions:["Départ au repos ; g constant ; résistance quadratique ; arrêt au sol."]},
   {
     value: "lens",
     label: "Lentille mince",
@@ -237,12 +240,16 @@ export function computeCircuit(params = {}) {
 }
 
 export function computeSimulation(sim = {}) {
+  if(sim.kind==="dispersion") return computeDispersion(sim);
+  if(sim.kind==="fall") return computeFall(sim);
   if (sim.kind === "motion") return computeMotion(sim);
   if (sim.kind === "circuit") return computeCircuit(sim);
   return computeLens(sim);
 }
 
 export const SIM_DEFAULTS = {
+ dispersion:{kind:"dispersion",incidence:45,apex:45,dispersion:0.004},
+ fall:{kind:"fall",mass:1,drag:0.1,height:50,t:2},
   lens: {
     kind: "lens",
     focal: 10,
