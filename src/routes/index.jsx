@@ -9,9 +9,9 @@ import CommunityLibrary from "@/components/site/CommunityLibrary";
 import { GUIDES } from "@/lib/guides";
 import { groupLessons } from "@/lib/learningSubjects";
 import { Atom, Globe, Calculator, Orbit, Dna, Landmark, Network, BarChart3, Palette, BookOpen } from "lucide-react";
-const SUBJECT_ICONS={atom:Atom,globe:Globe,calculator:Calculator,orbit:Orbit,dna:Dna,landmark:Landmark,network:Network,chart:BarChart3,palette:Palette,book:BookOpen};
 import { useAuth } from "@/lib/AuthContext";
 import { useLang } from "@/lib/i18n/LanguageContext";
+const SUBJECT_ICONS={atom:Atom,globe:Globe,calculator:Calculator,orbit:Orbit,dna:Dna,landmark:Landmark,network:Network,chart:BarChart3,palette:Palette,book:BookOpen};
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -79,7 +79,7 @@ const secondary = "inline-flex min-h-11 items-center justify-center gap-2 rounde
 const title = "text-2xl font-extrabold tracking-tight text-foreground sm:text-3xl";
 
 function Home() {
-  const { lang, tx } = useLang();
+  const { lang } = useLang();
   const { isAuthenticated, isLoadingAuth } = useAuth();
   const en = lang === "en";
   const L = (fr, enText) => en ? enText : fr;
