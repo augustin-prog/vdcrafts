@@ -1,0 +1,57 @@
+{
+  "name": "CommunityTemplate",
+  "type": "object",
+  "properties": {
+    "author_id": {
+      "type": "string"
+    },
+    "source_project_id": {
+      "type": "string"
+    },
+    "title": {
+      "type": "string"
+    },
+    "description": {
+      "type": "string"
+    },
+    "category": {
+      "type": "string"
+    },
+    "content": {
+      "type": "object"
+    },
+    "published": {
+      "type": "boolean"
+    }
+  },
+  "required": [
+    "author_id",
+    "source_project_id",
+    "title",
+    "category",
+    "content",
+    "published"
+  ],
+  "rls": {
+    "read": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "create": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "update": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}
