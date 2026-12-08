@@ -7,8 +7,11 @@ import CreateTypeDialog from "@/components/site/CreateTypeDialog";
 import HeroVisual, { CreationIllustration } from "@/components/site/HeroVisual";
 import CommunityLibrary from "@/components/site/CommunityLibrary";
 import { GUIDES } from "@/lib/guides";
+import { groupLessons } from "@/lib/learningSubjects";
+import { Atom, Globe, Calculator, Orbit, Dna, Landmark, Network, BarChart3, Palette, BookOpen } from "lucide-react";
 import { useAuth } from "@/lib/AuthContext";
 import { useLang } from "@/lib/i18n/LanguageContext";
+const SUBJECT_ICONS={atom:Atom,globe:Globe,calculator:Calculator,orbit:Orbit,dna:Dna,landmark:Landmark,network:Network,chart:BarChart3,palette:Palette,book:BookOpen};
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -76,12 +79,13 @@ const secondary = "inline-flex min-h-11 items-center justify-center gap-2 rounde
 const title = "text-2xl font-extrabold tracking-tight text-foreground sm:text-3xl";
 
 function Home() {
-  const { lang, tx } = useLang();
+  const { lang } = useLang();
   const { isAuthenticated, isLoadingAuth } = useAuth();
   const en = lang === "en";
   const L = (fr, enText) => en ? enText : fr;
   const [createOpen, setCreateOpen] = useState(false);
   const courses = GUIDES.filter(guide => guide.lesson);
+  const subjects = groupLessons(courses);
 
   return (
     <div className="min-h-screen bg-background">
@@ -123,14 +127,10 @@ function Home() {
 
         <section id="cours" className="scroll-mt-24 border-t border-border py-8 sm:py-10">
           <div className={wrap}>
-            <h2 className={title}>{L("Cours et tutoriels", "Lessons and tutorials")}</h2>
-            <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-              {courses.map(guide=>(
-                <Link key={guide.slug} to="/guides/$slug" params={{slug:guide.slug}} className="flex items-center gap-3 overflow-hidden rounded-xl border border-border bg-card p-3 hover:border-primary/50">
-                  {guide.lesson==="lens"&&<div className="w-24 shrink-0 overflow-hidden rounded-md border border-border bg-white sm:w-32"><CreationIllustration example={2} en={en}/></div>}
-                  <div className="min-w-0 flex-1"><p className="text-xs text-muted-foreground">{tx(guide.category)}</p><h3 className="mt-1 text-sm font-bold leading-snug">{tx(guide.title)}</h3><span className="mt-2 inline-flex items-center gap-1 text-xs font-semibold text-primary">{L("Commencer le cours", "Start lesson")}<ArrowRight className="h-3.5 w-3.5"/></span></div>
-                </Link>
-              ))}
+            <div className="flex flex-wrap items-center justify-between gap-3"><h2 className={title}>{L("Apprendre et réviser", "Learn and review")}</h2><Link to="/decouvrir" hash="cours" className="inline-flex items-center gap-1 text-sm font-semibold text-primary hover:underline">{L("Tous les cours","All lessons")}<ArrowRight className="h-4 w-4"/></Link></div>
+            <p className="mt-2 text-sm text-muted-foreground">{courses.length} {L("cours gratuits, classés par matière.","free lessons, grouped by subject.")}</p>
+            <div className="mt-4 grid grid-cols-2 gap-3 md:grid-cols-3">
+              {subjects.map(subject=>{const Icon=SUBJECT_ICONS[subject.icon]||BookOpen;return <Link key={subject.id} to="/decouvrir" hash={"matiere-"+subject.id} className="flex min-w-0 items-center gap-3 rounded-xl border border-border bg-card p-3 hover:border-primary/50"><span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg" style={{background:subject.color+"18",color:subject.color}}><Icon className="h-5 w-5"/></span><span className="min-w-0"><span className="block text-sm font-bold">{subject[en?"en":"fr"]}</span><span className="text-xs text-muted-foreground">{subject.lessons.length} {L("cours","lessons")}</span></span></Link>;})}
             </div>
           </div>
         </section>
