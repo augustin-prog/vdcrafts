@@ -42,6 +42,7 @@ export default function SiteHeader() {
     { to: "/fonctionnalites", label: t("nav.features") },
     { to: "/outils", label: en ? "Creation tools" : "Outils de création" },
     { to: "/decouvrir", label: en ? "Demos and lessons" : "Démonstrations et tutoriels" },
+    ...(isAuthenticated ? [{ to: "/visual-harmony", label: "Visual Harmony" }] : []),
   ];
   const help = [
     { to: "/aide", label: en ? "Help and FAQ" : "Centre d'aide et FAQ" },

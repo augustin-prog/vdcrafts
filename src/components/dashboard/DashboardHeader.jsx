@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Link } from "@tanstack/react-router";
-import { Search, LogOut, User, ChevronDown, Home, LayoutGrid, Settings, Plus, Tag } from "lucide-react";
+import { Search, LogOut, User, ChevronDown, Home, LayoutGrid, Settings, Plus, Tag, Sparkles } from "lucide-react";
 import ThemeToggle from "@/components/ui/theme-toggle";
 import Logo from "@/components/brand/Logo";
 import LanguageSwitcher from "@/components/site/LanguageSwitcher";
@@ -32,6 +32,9 @@ export default function DashboardHeader({ query, onQueryChange }) {
         </Link>
         <Link to="/dashboard" className={navClass} activeProps={{ className: navActive }}>
           <LayoutGrid className="h-3.5 w-3.5" /> Mon espace
+        </Link>
+        <Link to="/visual-harmony" className={navClass} activeProps={{ className: navActive }}>
+          <Sparkles className="h-3.5 w-3.5" /> Visual Harmony
         </Link>
         <Link to="/dashboard" search={{ create: "1" }} className={navClass}>
           <Plus className="h-3.5 w-3.5" /> Créer
