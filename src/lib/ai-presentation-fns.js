@@ -4,6 +4,7 @@ import { chat } from "@tanstack/ai";
 import { requireUser } from "@/lib/auth-middleware";
 import { gatewayModel } from "@/lib/ai.server";
 import { isTrashed } from "@/lib/trash";
+import { loadConfig, aiDecision, recordAiGeneration, recordAiBlocked } from "@/lib/billing/entitlements.server";
 
 const Input = z.object({
   projectId: z.string().min(1).max(80),
@@ -49,6 +50,26 @@ export const formatPresentationWithAI = createServerFn({ method: "POST" })
     if (!project || project.created_by_id !== context.user.id || isTrashed(project)) {
       throw Object.assign(new Error("Cette présentation n'est pas accessible."), { status: 403 });
     }
+
+    // Applique le quota IA mensuel côté serveur à IA Design également.
+    const config = await loadConfig(base44);
+    const decision = await aiDecision(base44, { userId: context.user.id, config });
+    if (!decision.allowed) {
+      await recordAiBlocked(base44, { userId: context.user.id });
+      const messages = {
+        user_quota: `Vous avez utilisé vos ${decision.limit} générations IA ce mois-ci. Passez à Pro pour bénéficier de 50 générations par mois.`,
+        no_quota: "La génération IA n'est pas incluse dans votre offre actuelle.",
+        budget: "Le budget IA mensuel est momentanément épuisé. Réessayez plus tard.",
+        rate: "Trop de demandes IA en peu de temps. Réessayez dans une minute.",
+        disabled: "La génération IA est temporairement désactivée.",
+      };
+      throw Object.assign(new Error(messages[decision.reason] || "Génération IA indisponible."), {
+        status: 429,
+        code: decision.reason,
+        remaining: decision.remaining ?? 0,
+      });
+    }
+    await recordAiGeneration(base44, { userId: context.user.id, config });
 
     const pages = data.content.pages;
     const elementsCount = pages.reduce((sum, page) => sum + page.elements.length, 0);
