@@ -110,7 +110,7 @@ Taille du canevas : \${data.content.settings.width} × \${data.content.settings.
 
     let generated;
     try {
-      const raw = String(result.text || "").trim().replace(/^\`\`\`(?:json)?\s*/i, "").replace(/\s*\`\`\`$/, "");
+      const raw = String(result.text || "").trim().replace(/^\x60{3}(?:json)?\s*/i, "").replace(/\s*\x60{3}$/, "");
       generated = JSON.parse(raw);
     } catch {
       throw new Error("L'IA n'a pas renvoyé une mise en page exploitable. Réessayez avec moins d'éléments.");
