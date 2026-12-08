@@ -174,6 +174,7 @@ export default function GraphFigure({ graph = {}, w, h, style = {}, markerId, ap
           const fill = useLevel ? levelColor : node.fill;
           const textColor = useLevel ? "#ffffff" : node.textColor;
           const radius = node.shape === "pill" ? node.h / 2 : node.shape === "ellipse" ? node.h / 2 : Math.min(12, node.h * 0.22);
+          const fontSize = Math.max(6,Math.min(72,Number(node.fontSize)||Math.max(9,Math.min(18,node.h*0.3))));
           const maxChars = Math.max(6, Math.floor((node.w - 16) / (fontSize * 0.56)));
           const lines = wrapLines(node.text, maxChars);
           const lineHeight = fontSize * 1.22;
@@ -234,7 +235,7 @@ export default function GraphFigure({ graph = {}, w, h, style = {}, markerId, ap
                 fontSize={fontSize}
                 fontWeight="600"
                 fill={textColor}
-                fontFamily={font}
+                fontFamily={node.fontFamily || font}
               >
                 {lines.map((line, index) => (
                   <tspan key={index} x={node.image ? node.h + 2 : node.w / 2} dy={index === 0 ? 0 : lineHeight}>
