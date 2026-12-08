@@ -1,3 +1,4 @@
+import TopicLesson from "@/components/site/TopicLesson";
 import LearningExtras from "@/components/site/LearningExtras";
 import ScienceLesson from "@/components/site/ScienceLesson";
 import { createFileRoute, Link, notFound } from "@tanstack/react-router";
@@ -40,6 +41,7 @@ function GuidePage() {
   const previous = GUIDES[index - 1];
   const next = GUIDES[index + 1];
 
+  if (guide.lesson==="topic") return <PageShell eyebrow={tx(guide.category)} title={tx(guide.title)} intro={tx(guide.intro)} aside={<Link to="/decouvrir" hash="cours" className="text-sm text-primary">{lang==="en"?"All lessons":"Tous les cours"}</Link>}><LearningExtras key={guide.slug} guide={guide}><TopicLesson key={guide.slug} slug={guide.slug}/></LearningExtras></PageShell>;
   if (["dispersion","fall"].includes(guide.lesson)) return <PageShell eyebrow={tx(guide.category)} title={tx(guide.title)} intro={tx(guide.intro)} aside={<Link to="/decouvrir" hash="cours" className="text-sm text-primary">{lang==="en"?"All lessons":"Tous les cours"}</Link>}><LearningExtras key={guide.slug} guide={guide}><ScienceLesson key={guide.lesson} kind={guide.lesson}/></LearningExtras></PageShell>;
   if (guide.lesson === "lens") return (
     <PageShell eyebrow={tx(guide.category)} title={tx(guide.title)} intro={tx(guide.intro)}
