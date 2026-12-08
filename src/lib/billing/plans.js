@@ -70,7 +70,7 @@ export const DEFAULT_PLANS = {
       objects_per_project: 500,
       folders: 5,
       layers_per_project: 30,
-      ai_generations_per_month: 5,
+      ai_generations_per_month: 2,
       storage_mb: 200,
     },
     technical: {
