@@ -11,9 +11,7 @@ const Line=({x1,y1,x2,y2,color=C.muted,width=2,dash})=><line {...{x1,y1,x2,y2}} 
 const Box=({x,y,w,h,fill=C.dark,stroke=C.muted,r=12,children})=><g><rect x={x} y={y} width={w} height={h} rx={r} fill={fill} stroke={stroke}/>{children}</g>;
 const Dot=({x,y,r=8,color=C.cyan})=><circle cx={x} cy={y} r={r} fill={color}/>;
 const Arrow=({x,y,dx,dy,color=C.cyan})=>{const angle=Math.atan2(dy,dx)*180/Math.PI;return <g><Line x1={x} y1={y} x2={x+dx} y2={y+dy} color={color} width={3}/><path d="M0 0 L-10 -5 L-10 5 Z" fill={color} transform={`translate(${x+dx} ${y+dy}) rotate(${angle})`}/></g>};
-const Pill=({x,y,children,color=C.cyan})=><g><rect x={x-76} y={y-20} width="152" height="32" rx="16" fill={color} fillOpacity=".15" stroke={color}/><Txt x={x} y={y+1} size={13} color={color}>{children}</Txt></g>;
 const stage=(p,a,b)=>ease((p-a)/(b-a));
-const PLOT={left:85,right:550,top:70,bottom:260};
 
 export const MOTION_SLUGS=[
 "lentille-convergente","dispersion-lumineuse","chute-resistance-air",
@@ -65,14 +63,14 @@ function Scene({slug,p,en}){
  }
  case "groenland-afrique":{
  const side=mix(160,160*Math.sqrt(2.17/30),q);
- return <><rect x="95" y="95" width="160" height="160" rx="6" fill={C.green}/><rect x={425-side/2} y={175-side/2} width={side} height={side} rx="6" fill={C.blue}/><Txt x={175} y={80}>{L("Afrique","Africa")}</Txt><Txt x={425} y={80}>{L("Groenland","Greenland")}</Txt><Txt x={175} y={282}>30 M km²</Txt><Txt x={425} y={282}>2,17 M km²</Txt><Txt y={326} color={C.yellow}>{L("Comparaison de surfaces · ≈ 14 fois","Area comparison · ≈ 14 times")}</Txt></>;
+ return <><rect x="95" y="95" width="160" height="160" rx="6" fill={C.green}/><rect x={425-side/2} y={175-side/2} width={side} height={side} rx="6" fill={C.blue}/><Txt x={175} y={80}>{L("Afrique","Africa")}</Txt><Txt x={425} y={80}>{L("Groenland","Greenland")}</Txt><Txt x={175} y={282}>30 M km²</Txt><Txt x={425} y={282}>2,17 M km²</Txt><Txt y={326} color={C.yellow}>{p<.85?L("Mise à l’échelle des surfaces…","Scaling the areas…"):L("Surfaces proportionnelles · ≈ 14 fois","Proportional areas · ≈ 14 times")}</Txt></>;
  }
  case "logos-simplification":{
  return <><g transform={`translate(320 175) scale(${mix(1,.52,q)})`}><path d="M-100 70 L0 -100 L100 70 L40 70 L0 0 L-40 70 Z" fill={C.cyan}/><g opacity={1-q}>{Array.from({length:12},(_,i)=><circle key={i} cx={Math.cos(i*Math.PI/6)*123} cy={Math.sin(i*Math.PI/6)*123} r="9" fill={palette[i%6]}/>)}<circle r="142" fill="none" stroke={C.purple} strokeWidth="4"/><path d="M-75 40L0 -60L75 40" fill="none" stroke={C.white} strokeWidth="5"/></g></g><Txt y={327}>{L("Préserver les signes distinctifs","Keep distinctive cues")}</Txt></>;
  }
  case "taille-soleil":{
  const sunR=mix(22,120,q),earthR=120/109;
- return <><circle cx="255" cy="172" r={sunR} fill={C.yellow}/><circle cx="255" cy="172" r={sunR+8} fill="none" stroke={C.orange} strokeOpacity=".6" strokeWidth="2"/><Dot x={505} y={172} r={mix(22,earthR,q)} color={C.blue}/><Txt x={255} y={325}>{L("Soleil","Sun")} · 1,39 M km</Txt><Txt x={505} y={213}>{L("Terre","Earth")}</Txt><Txt x={505} y={233} size={13}>12 742 km</Txt><Txt x={505} y={265} color={C.yellow}>109 : 1</Txt></>;
+ return <><circle cx="255" cy="172" r={sunR} fill={C.yellow}/><circle cx="255" cy="172" r={sunR+8} fill="none" stroke={C.orange} strokeOpacity=".6" strokeWidth="2"/><Dot x={505} y={172} r={mix(22,earthR,q)} color={C.blue}/><Txt x={255} y={325}>{L("Soleil","Sun")} · 1,39 M km</Txt><Txt x={505} y={213}>{L("Terre","Earth")}</Txt><Txt x={505} y={233} size={13}>12 742 km</Txt><Txt x={505} y={265} color={C.yellow}>{p<.85?L("Mise à l’échelle","Scaling"):"109 : 1"}</Txt></>;
  }
  case "plier-papier":{
  const n=Math.floor(p*42),distance=.1*2**n/1e6;
@@ -84,7 +82,7 @@ function Scene({slug,p,en}){
  return <><rect x="50" y="100" width="540" height="135" rx="65" fill="#450a0a" stroke="#f87171" strokeWidth="2"/>{Array.from({length:9},(_,i)=>{const xx=70+((i*63+p*480)%500);return <g key={i} transform={`translate(${xx} ${150+20*Math.sin(i*2+p*8)}) rotate(${i*35})`}><ellipse rx="23" ry="12" fill={xx<320?"#ef4444":"#991b1b"} stroke="#f87171" strokeWidth="1.5"/><ellipse rx="9" ry="5" fill="#450a0a" opacity=".55"/></g>;})}<Line x1={320} y1={85} x2={320} y2={250} dash="4 5"/><Txt x={165} y={70}>{L("Riche en O₂","O₂-rich")}</Txt><Txt x={475} y={70}>{L("Moins oxygéné","Less oxygenated")}</Txt><Txt y={307} color={C.orange}>{L("Rouge vif → rouge sombre","Bright red → dark red")}</Txt><Dot x={x} y={270} r={4}/></>;
  }
  case "cables-sous-marins":{
- const x=65+510*p,y=190+52*Math.sin(Math.PI*p);
+ const x=65+510*p;
  return <><rect x="32" y="112" width="576" height="165" rx="10" fill="#0c4a6e"/><path d="M32 112 H115 L150 220 H32Z M608 112H525L490 220H608Z" fill="#166534"/><path d="M65 190 Q320 294 575 190" stroke={C.yellow} strokeWidth="4" fill="none"/>{[.25,.5,.75].map(t=><Dot key={t} x={65+510*t} y={190+104*t*(1-t)*2} r={4} color={C.orange}/>)}<Dot x={x} y={190+208*p*(1-p)} r={7} color={C.white}/><Txt x={100} y={90}>{L("Station A","Station A")}</Txt><Txt x={540} y={90}>{L("Station B","Station B")}</Txt><Txt y={315}>{L("Signal lumineux dans la fibre","Light signal in the fibre")}</Txt></>;
  }
  case "shrinkflation":{
