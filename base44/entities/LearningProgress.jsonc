@@ -1,0 +1,44 @@
+{
+  "name": "LearningProgress",
+  "type": "object",
+  "properties": {
+    "user_id": {
+      "type": "string"
+    },
+    "slug": {
+      "type": "string"
+    },
+    "favorite": {
+      "type": "boolean"
+    },
+    "visited": {
+      "type": "boolean"
+    }
+  },
+  "required": [
+    "user_id",
+    "slug"
+  ],
+  "rls": {
+    "read": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "create": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "update": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}
