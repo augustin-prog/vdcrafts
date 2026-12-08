@@ -526,6 +526,7 @@ export default function EditorApp({ project, localMode = false, onSave, onBack, 
         onShare={() => setShareOpen(true)}
         onExport={handleExport}
         onFormat={() => setFormatOpen(true)}
+        onAIFormat={() => setAiFormatOpen(true)}
         onImportProject={handleImportProject}
         leftOpen={leftOpen}
         rightOpen={rightOpen}
