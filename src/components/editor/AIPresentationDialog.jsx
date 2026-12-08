@@ -31,7 +31,7 @@ export default function AIPresentationDialog({ open, loading, onClose, onApply }
           <p className="mb-2 text-xs font-bold text-foreground">Choisissez une direction artistique</p>
           <div className="grid gap-2 sm:grid-cols-2">
             {styles.map((item) => (
-              <button key={item.value} type="button" onClick={() => setStyle(item.value)} aria-pressed={style === item.value} className={\`rounded-xl border p-3 text-left transition \${style === item.value ? "border-primary bg-primary/5 ring-2 ring-primary/15" : "border-border hover:bg-muted/60"}\`}>
+              <button key={item.value} type="button" onClick={() => setStyle(item.value)} aria-pressed={style === item.value} className={`rounded-xl border p-3 text-left transition ${style === item.value ? "border-primary bg-primary/5 ring-2 ring-primary/15" : "border-border hover:bg-muted/60"}`}>
                 <span className="flex items-center justify-between gap-2 text-xs font-bold text-foreground">{item.label}{style === item.value ? <CheckCircle2 className="h-4 w-4 text-primary" /> : null}</span>
                 <span className="mt-1 block text-[11px] text-muted-foreground">{item.detail}</span>
               </button>
