@@ -11,7 +11,7 @@ export const LEARNING_SUBJECTS = {
  design:{fr:"Design et création visuelle",en:"Design and visual creation",icon:"palette",color:"#9333ea"},
  other:{fr:"Autres matières",en:"Other subjects",icon:"book",color:"#64748b"}
 };
-export const subjectOf=g=>g.subject || (["lens","dispersion","fall"].includes(g.lesson)?"physics":"other");
+export const subjectOf=g=>Object.hasOwn(LEARNING_SUBJECTS,g.subject)?g.subject:(["lens","dispersion","fall"].includes(g.lesson)?"physics":"other");
 export function groupLessons(guides){
  return Object.entries(LEARNING_SUBJECTS).map(([id,meta])=>({id,...meta,lessons:guides.filter(g=>g.lesson&&subjectOf(g)===id)})).filter(g=>g.lessons.length);
 }
