@@ -177,6 +177,11 @@ export function ColorField({ label = "Couleur", value, onChange, allowNone = fal
           </button>
         ) : null}
       </div>
+      {open && <div className="mt-2 flex items-center gap-2 rounded-md border border-border p-2">
+        <label className="relative flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-full" style={{background:"conic-gradient(red,yellow,lime,cyan,blue,magenta,red)"}} title="Sélecteur de couleur personnalisé">
+          <input type="color" aria-label="Choisir une couleur personnalisée" value={/^#[0-9a-f]{6}$/i.test(value||"")?value:"#2475ed"} onChange={e=>onChange(e.target.value)} className="absolute inset-0 h-full w-full cursor-pointer opacity-0"/>
+        </label><span className="text-[10px] text-muted-foreground">Couleur personnalisée : cliquez sur le cercle pour ouvrir le sélecteur.</span>
+      </div>}
       {open || !compact ? (
         <div className="mt-1.5 grid grid-cols-8 gap-1">
           {PALETTE.map((c) => (
