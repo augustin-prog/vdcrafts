@@ -44,6 +44,34 @@ export default function CommunityLibrary({ compact=false }) {
   };
   const visible=items.filter(t=>category==="all"||t.category===category).sort((a,b)=>sort==="likes"?b.likes-a.likes||b.uses-a.uses:sort==="uses"?b.uses-a.uses||b.likes-a.likes:b.likes+b.uses-a.likes-a.uses||b.uses-a.uses);
   const catLabel=key=>{const c=CATEGORIES.find(x=>x[0]===key);return c?c[en?2:1]:key;};
+  // L'accueil ne montre que les modèles réellement publiés. Aucun
+  // emplacement vide, message d'erreur, formulaire ou texte promotionnel.
+  if (compact) {
+    if (loading || error || !visible.length) return null;
+    return (
+      <section id="communaute" className="scroll-mt-24 border-t border-border py-8 sm:py-10">
+        <div className="mx-auto w-full max-w-[1160px] px-4 sm:px-6">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <h2 className="text-2xl font-extrabold tracking-tight text-foreground sm:text-3xl">{L("Modèles populaires", "Popular templates")}</h2>
+            <Link to="/modeles" hash="communaute" className="inline-flex items-center gap-1 text-sm font-semibold text-primary hover:underline">{L("Voir tous les modèles", "See all templates")}<ArrowRight className="h-4 w-4"/></Link>
+          </div>
+          <div className="mt-4 grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-6">
+            {visible.slice(0,6).map(t=>(
+              <Link key={t.id} to="/modeles" hash="communaute" className="min-w-0 rounded-xl border border-border bg-card p-3 hover:border-primary/50">
+                <p className="text-xs text-muted-foreground">{catLabel(t.category)}</p>
+                <h3 className="mt-1 break-words text-sm font-bold">{t.title}</h3>
+                <p className="mt-1 truncate text-xs text-muted-foreground">{L("Par","By")} {t.author}</p>
+                <div className="mt-3 flex flex-wrap gap-3 text-xs text-muted-foreground">
+                  <span className="inline-flex items-center gap-1" title={L("J’aime","Likes")}><Heart className="h-3.5 w-3.5"/>{t.likes}</span>
+                  <span className="inline-flex items-center gap-1" title={L("Utilisateurs","Users")}><Copy className="h-3.5 w-3.5"/>{t.uses}</span>
+                </div>
+              </Link>
+            ))}
+          </div>
+        </div>
+      </section>
+    );
+  }
   return <div className="space-y-5">
     <div className="flex flex-wrap items-end justify-between gap-3">
       <div><h2 className="text-2xl font-extrabold tracking-tight">{L("Modèles de la communauté","Community templates")}</h2><p className="mt-2 text-sm text-muted-foreground">{L("Des créations partagées volontairement, à réutiliser dans votre propre espace.","Creations shared voluntarily, ready to reuse in your own workspace.")}</p></div>
