@@ -213,6 +213,8 @@ const buildLegend = (values) => {
 };
 
 export const INSERT_ITEMS = [
+ {id:"sim-dispersion",cat:"science",sub:SUB.simulations,fr:"Dispersion lumineuse",en:"Light dispersion",hintFr:"Prisme et spectre",hintEn:"Prism and spectrum",keywords:"optique prisme lumière",icon:Atom,build:()=>[createElement("sim",{sim:{kind:"dispersion"},w:760,h:480})]},
+ {id:"sim-fall",cat:"science",sub:SUB.simulations,fr:"Chute avec et sans air",en:"Fall with and without air",hintFr:"Comparaison des chutes",hintEn:"Compare falling bodies",keywords:"gravité chute frottements",icon:Atom,build:()=>[createElement("sim",{sim:{kind:"fall"},w:760,h:480})]},
   ...mapItems,
   {
     id: "map-blank",
