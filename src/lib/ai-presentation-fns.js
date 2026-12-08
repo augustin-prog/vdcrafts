@@ -1,11 +1,9 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
-import { chat } from "@tanstack/ai";
 import { requireUser } from "@/lib/auth-middleware";
-import { gatewayModel } from "@/lib/ai.server";
 import { isTrashed } from "@/lib/trash";
 import { loadConfig, aiDecision, recordAiGeneration } from "@/lib/billing/entitlements.server";
-import { parsePresentationReply, hasCompleteLayout } from "./ai-presentation-response.js";
+import { parsePresentationReply, hasCompleteLayout, layoutResponseSchema } from "./ai-presentation-response.js";
 
 const Input = z.object({
   projectId: z.string().min(1).max(80),
@@ -55,7 +53,7 @@ export const formatPresentationWithAI = createServerFn({ method: "POST" })
     const pages = data.content.pages;
     const elementsCount = pages.reduce((sum, page) => sum + page.elements.length, 0);
     if (elementsCount > 500) return { error: "Cette présentation contient trop d'éléments (maximum : 500)." };
-    if (!elementsCount) return { error: "Ajoutez des éléments à votre présentation avant de lancer la mise en forme." };
+    if (!pages.some(page => page.elements.some(element => !element.locked && element.visible !== false))) return { error: "Ajoutez ou déverrouillez des éléments visibles avant de lancer la mise en forme." };
     if (new Set(pages.map(page => page.id)).size !== pages.length || pages.some(page =>
       page.elements.some(element => typeof element.id !== "string" || !element.id) ||
       new Set(page.elements.map(element => element.id)).size !== page.elements.length
@@ -110,7 +108,9 @@ RÈGLES ABSOLUES :
 - Réponds uniquement avec un objet JSON valide, sans Markdown ni commentaire.
 - Ne modifie jamais le texte, les données, les identifiants, les types, les images, les graphiques, les tableaux, les frises, les interactions, les animations ou le nombre d'éléments.
 - Tu ne fournis que les positions, dimensions, styles visuels et fonds de page.
-- Chaque identifiant d'élément doit apparaître exactement une fois dans la page d'origine correspondante.
+- Chaque identifiant de page doit apparaître exactement une fois.
+- Fournis uniquement les éléments visibles et non verrouillés. Chaque identifiant de ces éléments doit apparaître exactement une fois dans sa page d'origine.
+- Pour chaque élément, les quatre nombres x, y, w, h sont obligatoires, en pixels. Dans style, indique uniquement les propriétés que tu veux modifier. Une page sans élément modifiable contient elements: [].
 - Conserve les proportions utiles des objets. Ne superpose pas les éléments, ne les fais pas sortir du canevas et prévois des marges régulières.
 - Hiérarchise les titres, sous-titres, contenus et visuels. Utilise des tailles lisibles et un contraste élevé.
 - Applique une identité visuelle commune à toutes les pages : palette courte, typographie cohérente, espacements et alignements réguliers.
@@ -129,16 +129,25 @@ ${JSON.stringify(summary)}`;
     if (prompt.length > 300000) return { error: "La présentation est trop volumineuse pour une seule génération IA." };
     await recordAiGeneration(base44, { userId: context.user.id, config });
 
-    const result = await chat({
-      adapter: gatewayModel(base44),
-      messages: [{ role: "user", content: prompt }],
-      stream: false,
-      modelOptions: { temperature: 0.2, max_tokens: 12000 },
-    });
+    // Native Base44 structured output: one request, no tools and no automatic retry.
+    let result;
+    try {
+      result = await base44.asServiceRole.integrations.Core.InvokeLLM({
+        prompt,
+        response_json_schema: layoutResponseSchema,
+        add_context_from_internet: false,
+      });
+    } catch (error) {
+      const status = Number(error?.status || error?.statusCode);
+      // Do not log prompts, provider messages or project contents.
+      console.warn("AI_DESIGN_V2_PROVIDER", Number.isInteger(status) ? status : "unknown");
+      return { error: "Le service IA n’a pas pu générer la mise en page. Aucun changement appliqué. (DESIGN-V2-PROVIDER)" };
+    }
 
     const generated = parsePresentationReply(result);
     if (!hasCompleteLayout(generated, pages)) {
-      return { error: "La réponse IA est invalide ou incomplète. Aucun changement n’a été appliqué. Réessayez avec une présentation plus courte." };
+      console.warn("AI_DESIGN_V2_INVALID_LAYOUT");
+      return { error: "La proposition IA est invalide ou incomplète. Aucun changement appliqué. (DESIGN-V2-LAYOUT)" };
     }
 
     const pageResults = new Map(generated.pages.map((page) => [page.id, page]));
@@ -146,7 +155,8 @@ ${JSON.stringify(summary)}`;
       const suggestion = pageResults.get(page.id);
       if (!suggestion || !Array.isArray(suggestion.elements)) throw new Error("Une page est absente de la proposition IA.");
       const suggestions = new Map(suggestion.elements.map((element) => [element.id, element]));
-      if (suggestions.size !== page.elements.length || page.elements.some((element) => !suggestions.has(element.id))) {
+      const editable = page.elements.filter(element => !element.locked && element.visible !== false);
+      if (suggestions.size !== editable.length || editable.some((element) => !suggestions.has(element.id))) {
         throw new Error("L'IA a modifié la liste des éléments. Aucun changement n'a été appliqué.");
       }
       const width = data.content.settings.width;
