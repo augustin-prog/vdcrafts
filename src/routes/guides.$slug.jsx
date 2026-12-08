@@ -1,3 +1,4 @@
+import ScienceLesson from "@/components/site/ScienceLesson";
 import { createFileRoute, Link, notFound } from "@tanstack/react-router";
 import { ArrowLeft, ArrowRight, Check } from "lucide-react";
 import PageShell from "@/components/site/PageShell";
@@ -38,6 +39,7 @@ function GuidePage() {
   const previous = GUIDES[index - 1];
   const next = GUIDES[index + 1];
 
+  if (["dispersion","fall"].includes(guide.lesson)) return <PageShell eyebrow={tx(guide.category)} title={tx(guide.title)} intro={tx(guide.intro)} aside={<Link to="/decouvrir" hash="cours" className="text-sm text-primary">{lang==="en"?"All lessons":"Tous les cours"}</Link>}><ScienceLesson key={guide.lesson} kind={guide.lesson}/></PageShell>;
   if (guide.lesson === "lens") return (
     <PageShell eyebrow={tx(guide.category)} title={tx(guide.title)} intro={tx(guide.intro)}
       aside={<Link to="/decouvrir" hash="cours" className="mt-4 inline-flex items-center gap-1.5 text-sm font-semibold text-primary hover:underline"><ArrowLeft className="h-4 w-4"/>{lang === "en" ? "All interactive lessons" : "Tous les cours interactifs"}</Link>}>
