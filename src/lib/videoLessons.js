@@ -260,15 +260,15 @@ export const VIDEO_LESSONS = [
     "How much DNA is in a human cell?",
     [
       "L’ADN porte une grande partie de l’information génétique.",
-      "Une cellule humaine diploïde typique possède 46 chromosomes nucléaires.",
-      "Déroulé, son ADN nucléaire mesure environ deux mètres.",
+      "Une cellule humaine diploïde typique possède 46 chromosomes nucléaires ; avant réplication, leur ADN représente environ deux mètres.",
+      "Déroulé, cet ADN nucléaire avant réplication mesure environ deux mètres au total (pas une seule molécule).",
       "L’ADN est compacté notamment grâce aux histones.",
       "Les globules rouges humains matures n’ont pas de noyau."
     ],
     [
       "DNA carries much genetic information.",
-      "A typical diploid human cell has 46 nuclear chromosomes.",
-      "Its nuclear DNA, stretched out, measures about two metres.",
+      "A typical diploid human cell has 46 nuclear chromosomes; before replication their DNA totals about two metres.",
+      "Before replication, this nuclear DNA measures about two metres in total (not a single molecule).",
       "DNA is packed partly using histones.",
       "Mature human red blood cells have no nucleus."
     ],
@@ -282,14 +282,14 @@ export const VIDEO_LESSONS = [
     "Pourquoi changer de porte au jeu de Monty Hall ?",
     "Why switch doors in the Monty Hall problem?",
     [
-      "Trois portes cachent une voiture et deux chèvres.",
+      "Trois portes cachent une voiture et deux chèvres ; la voiture est placée au hasard avec une probabilité de 1/3 par porte.",
       "Le joueur choisit une porte au hasard.",
       "L’animateur connaît la réponse, ouvre toujours une autre porte avec une chèvre et propose toujours de changer.",
       "Le choix initial a une chance sur trois de cacher la voiture.",
       "Avec ces règles, changer de porte gagne dans deux cas sur trois."
     ],
     [
-      "Three doors hide one car and two goats.",
+      "Three doors hide one car and two goats; the car is placed randomly with probability 1/3 behind each door.",
       "The player initially chooses a door at random.",
       "The host knows the answer, always opens another door containing a goat and always offers a switch.",
       "The initial choice has a one-in-three chance of hiding the car.",
