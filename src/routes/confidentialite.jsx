@@ -27,6 +27,7 @@ const SECTIONS = [
       { fr: "Compte : adresse e-mail, nom affiché et rôle, fournis à l'inscription ou à la connexion.", en: "Account: email address, display name and role, provided at sign-up or sign-in." },
       { fr: "Supports : le contenu de vos projets, leurs titres, dossiers, matières, tags et réglages de partage.", en: "Content: your project content, titles, folders, subjects, tags and sharing settings." },
       { fr: "Messages de contact : le nom, l'adresse et le message envoyés depuis la page Contact.", en: "Contact messages: the name, address and message sent from the Contact page." },
+      { fr: "Protection anti-robot : Cloudflare Turnstile traite des signaux techniques du navigateur et de la connexion pour vérifier les envois du formulaire. VDCrafts lui transmet le jeton de vérification, pas le contenu du message.", en: "Bot protection: Cloudflare Turnstile processes technical browser and connection signals to verify contact form submissions. VDCrafts sends it the verification token, not the message content." },
       { fr: "Préférences locales : langue, thème, préférences de l'assistant, conservées dans votre navigateur.", en: "Local preferences: language, theme and assistant preferences, stored in your browser." },
     ],
   },
