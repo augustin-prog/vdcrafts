@@ -22,9 +22,9 @@ function NavGroup({ label, links }) {
         </button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="start" className="min-w-[210px] rounded-xl p-1.5">
-        {links.map(({ to, label }) => (
-          <DropdownMenuItem asChild key={to}>
-            <Link to={to} className="cursor-pointer rounded-lg px-3 py-2.5 text-sm" activeProps={activeClass}>{label}</Link>
+        {links.map(({ to, label, hash }) => (
+          <DropdownMenuItem asChild key={to+(hash||"")}>
+            <Link to={to} hash={hash} className="cursor-pointer rounded-lg px-3 py-2.5 text-sm" activeProps={activeClass}>{label}</Link>
           </DropdownMenuItem>
         ))}
       </DropdownMenuContent>
@@ -47,6 +47,7 @@ export default function SiteHeader() {
   const help = [
     { to: "/aide", label: en ? "Help and FAQ" : "Centre d'aide et FAQ" },
     { to: "/a-propos", label: en ? "About VDCrafts" : "À propos de VDCrafts" },
+    { to: "/a-propos", hash: "a-venir", label: en ? "Coming soon" : "À venir" },
   ];
   const openCreate = () => { setOpen(false); setCreateOpen(true); };
   const close = () => setOpen(false);
@@ -91,7 +92,7 @@ export default function SiteHeader() {
               <Link to="/tarifs" onClick={close} className={mobileLink}>{en ? "Plans" : "Offres"}</Link>
               <details className="rounded-lg">
                 <summary className="cursor-pointer rounded-lg px-3 py-2.5 text-sm font-medium hover:bg-accent">{en ? "Help & info" : "Aide et infos"}</summary>
-                <div className="ml-3 border-l border-border pl-2">{help.map(({to,label}) => <Link key={to} to={to} onClick={close} className={mobileLink}>{label}</Link>)}</div>
+                <div className="ml-3 border-l border-border pl-2">{help.map(({to,label,hash}) => <Link key={to+(hash||"")} to={to} hash={hash} onClick={close} className={mobileLink}>{label}</Link>)}</div>
               </details>
             </nav>
             <div className="grid gap-1 border-t border-border pt-3 lg:ml-auto lg:max-w-xs lg:border-0 lg:pt-0">
