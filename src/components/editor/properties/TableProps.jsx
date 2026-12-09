@@ -4,6 +4,7 @@ import {
   CELL_FORMATS,
   FOOTER_OPS,
   ensureTable,
+  footerRows,
   tableCols,
 } from "@/lib/editor/tableModel";
 import {
@@ -43,7 +44,11 @@ export default function TableProps({ el, onChange, onCreateChart }) {
 
   return (
     <>
-      <PanelSection title={L("Tableau", "Table")}>
+      <PanelSection title={L("Modifier les cellules", "Edit cells")}>
+        <TableGrid key={el.id} table={table} onChange={(next) => onChange({ table: next })} L={L}
+          defaultFontSize={table.fontSize || Math.max(8, Math.min(16, (el.h || 100) / Math.max(1,table.rows.length+footerRows(table).length) * 0.4))}/>
+      </PanelSection>
+      <PanelSection title={L("Style général du tableau", "Overall table style")}>
         <ToggleRow
           label={L("Première ligne d'en-tête", "Header row")}
           checked={table.header}
@@ -57,7 +62,7 @@ export default function TableProps({ el, onChange, onCreateChart }) {
         />
         <div className="grid grid-cols-2 gap-2">
           <NumberField
-            label={L("Taille du texte", "Font size")}
+            label={L("Taille par défaut", "Default font size")}
             value={table.fontSize || 14}
             min={6}
             max={48}
@@ -173,10 +178,7 @@ export default function TableProps({ el, onChange, onCreateChart }) {
         ) : null}
       </PanelSection>
 
-      <PanelSection title={L("Cellules et couleurs individuelles", "Cells and individual colors")}>
-        <p className="text-xs text-muted-foreground">{L("Cliquez sur une cellule dans la grille, puis choisissez son fond.","Click a cell in the grid, then choose its fill.")}</p>
-        <TableGrid table={table} onChange={(next) => onChange({ table: next })} L={L} />
-      </PanelSection>
+
     </>
   );
 }
