@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
-import { Activity, ArrowLeft, Loader2, ShieldCheck, SlidersHorizontal, Users } from "lucide-react";
+import { Activity, ArrowLeft, Inbox, Loader2, ShieldCheck, SlidersHorizontal, Users } from "lucide-react";
 import { toast } from "sonner";
 import Logo from "@/components/brand/Logo";
 import ThemeToggle from "@/components/ui/theme-toggle";
@@ -9,7 +9,9 @@ import LanguageSwitcher from "@/components/site/LanguageSwitcher";
 import QuotasEditor from "@/components/admin/QuotasEditor";
 import UsersTable from "@/components/admin/UsersTable";
 import AdminStatsPanel from "@/components/admin/AdminStatsPanel";
+import ContactMessages from "@/components/admin/ContactMessages";
 import { adminGetOverview, adminSetUserPlan, adminUpdateConfig } from "@/lib/billing-fns";
+import { adminListMessages, adminSetMessageStatus } from "@/lib/admin-messages-fns";
 import { useLang } from "@/lib/i18n/LanguageContext";
 
 export const Route = createFileRoute("/_authed/admin")({
@@ -19,6 +21,7 @@ export const Route = createFileRoute("/_authed/admin")({
 
 const SECTIONS = [
   { id: "offres", fr: "Offres et quotas", en: "Plans and quotas", icon: SlidersHorizontal },
+  { id: "messages", fr: "Messages", en: "Messages", icon: Inbox },
   { id: "comptes", fr: "Comptes", en: "Accounts", icon: Users },
   { id: "abonnements", fr: "Abonnements", en: "Subscriptions", icon: ShieldCheck },
   { id: "consommation", fr: "Consommation IA", en: "AI usage", icon: Activity },
@@ -31,11 +34,15 @@ function AdminPage() {
   const overview = useServerFn(adminGetOverview);
   const updateConfig = useServerFn(adminUpdateConfig);
   const setPlan = useServerFn(adminSetUserPlan);
+  const listMessages = useServerFn(adminListMessages);
+  const setMessageStatus = useServerFn(adminSetMessageStatus);
 
   const [data, setData] = useState(null);
+  const [messages, setMessages] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState("");
+  const [messageBusy, setMessageBusy] = useState("");
 
   const L = (fr, en) => (lang === "en" ? en : fr);
   const isAdmin = user?.role === "admin";
@@ -44,13 +51,15 @@ function AdminPage() {
     setLoading(true);
     setError("");
     try {
-      setData(await overview());
+      const [overviewData, messageList] = await Promise.all([overview(), listMessages()]);
+      setData(overviewData);
+      setMessages(Array.isArray(messageList) ? messageList : []);
     } catch (err) {
       setError(err?.message || L("Accès refusé", "Access denied"));
     } finally {
       setLoading(false);
     }
-  }, [overview, lang]);
+  }, [overview, listMessages, lang]);
 
   useEffect(() => {
     if (isAdmin) reload();
@@ -89,6 +98,32 @@ function AdminPage() {
       setBusy("");
     }
   };
+
+  const toggleMessage = async (row) => {
+    const status = row.status === "traite" ? "nouveau" : "traite";
+    setMessageBusy(row.id);
+    try {
+      await setMessageStatus({ data: { id: row.id, status } });
+      setMessages((prev) =>
+        prev.map((item) =>
+          item.id === row.id
+            ? {
+                ...item,
+                status,
+                handled_at: status === "traite" ? new Date().toISOString() : "",
+                handled_by: status === "traite" ? user.email || "" : "",
+              }
+            : item,
+        ),
+      );
+    } catch (err) {
+      toast.error(err?.message || L("Modification impossible", "Update failed"));
+    } finally {
+      setMessageBusy("");
+    }
+  };
+
+  const untreated = messages.filter((row) => row.status !== "traite").length;
 
   if (!isAdmin) {
     return (
@@ -154,6 +189,11 @@ function AdminPage() {
               className="inline-flex items-center gap-1.5 rounded-md border border-border bg-card px-2.5 py-1 text-[11px] font-semibold text-foreground/80 transition-colors hover:bg-accent"
             >
               <section.icon className="h-3 w-3" /> {L(section.fr, section.en)}
+              {section.id === "messages" && untreated > 0 ? (
+                <span className="rounded-full bg-primary px-1.5 text-[9px] font-bold text-primary-foreground">
+                  {untreated}
+                </span>
+              ) : null}
             </a>
           ))}
         </nav>
@@ -183,6 +223,32 @@ function AdminPage() {
               </p>
               <div className="mt-3">
                 <QuotasEditor config={data.config} onSave={saveQuotas} busy={busy === "config"} lang={lang} />
+              </div>
+            </section>
+
+            <section id="messages" className="rounded-xl border border-border bg-card p-4 shadow-card">
+              <h2 className="flex items-center gap-1.5 text-[13px] font-bold text-foreground">
+                <Inbox className="h-3.5 w-3.5 text-brand-cyan-ink" />
+                {L("Messages du formulaire de contact", "Contact form messages")}
+                {untreated ? (
+                  <span className="rounded-full bg-brand-yellow/20 px-1.5 py-0.5 text-[9px] font-bold uppercase text-brand-yellow-ink">
+                    {untreated} {L("non traité(s)", "not handled")}
+                  </span>
+                ) : null}
+              </h2>
+              <p className="mt-1 text-[11.5px] leading-relaxed text-muted-foreground">
+                {L(
+                  "Chaque message est enregistré et notifié par e-mail aux administrateurs. Seuls les administrateurs peuvent lire ces messages.",
+                  "Every message is stored and emailed to administrators. Only administrators can read these messages.",
+                )}
+              </p>
+              <div className="mt-1">
+                <ContactMessages
+                  messages={messages}
+                  onToggle={toggleMessage}
+                  busyId={messageBusy}
+                  lang={lang}
+                />
               </div>
             </section>
 

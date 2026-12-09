@@ -1,0 +1,68 @@
+<mjml>
+  <mj-head>
+    <mj-title>Nouveau message de contact : {{topic}}</mj-title>
+    <mj-preview>{{name}} vous a écrit depuis le formulaire de contact</mj-preview>
+    <mj-attributes>
+      <mj-all font-family="Inter, Arial, Helvetica, sans-serif" />
+      <mj-section background-color="#ffffff" padding="0 36px" />
+      <mj-text color="#16233b" font-size="15px" line-height="1.6" padding="0" />
+      <mj-button background-color="#2676ed" color="#000000" border-radius="12px" font-weight="700" inner-padding="13px 26px" align="left" />
+    </mj-attributes>
+    <mj-style>.msg { white-space: pre-wrap; }</mj-style>
+  </mj-head>
+  <mj-body background-color="#f3f6fc">
+    <mj-section background-color="#2676ed" padding="20px 36px">
+      <mj-column>
+        <mj-image src="https://media.base44.com/images/public/6afe3f97410a73ef2262273b/210d4b70e8228ff9a5e2f848b3f2e857_logo.png" width="36px" align="left" alt="VDCrafts" />
+        <mj-text color="#000000" font-size="16px" font-weight="700" padding="10px 0 0">VDCrafts</mj-text>
+      </mj-column>
+    </mj-section>
+
+    <mj-section padding="36px 36px 8px">
+      <mj-column>
+        <mj-text font-size="26px" line-height="1.2" font-weight="800">Nouveau message de contact</mj-text>
+        <mj-text color="#5e6b82" font-size="14px" padding="10px 0 0">
+          Un visiteur a envoyé un message depuis le formulaire de contact du site.
+        </mj-text>
+      </mj-column>
+    </mj-section>
+
+    <mj-section padding="8px 36px">
+      <mj-column>
+        <mj-text font-size="14px"><strong>Nom :</strong> {{name}}</mj-text>
+        <mj-text font-size="14px" padding="6px 0 0"><strong>E-mail :</strong> {{email}}</mj-text>
+        <mj-text font-size="14px" padding="6px 0 0"><strong>Sujet :</strong> {{topic}}</mj-text>
+        <mj-text font-size="14px" color="#5e6b82" padding="6px 0 0"><strong>Reçu le :</strong> {{received_at}}</mj-text>
+      </mj-column>
+    </mj-section>
+
+    <mj-section background-color="#f3f6fc" padding="24px 36px">
+      <mj-column>
+        <mj-text font-size="11px" font-weight="700" letter-spacing="1px" color="#5e6b82">MESSAGE</mj-text>
+        <mj-text css-class="msg" font-size="15px" line-height="1.65" padding="10px 0 0">{{message}}</mj-text>
+      </mj-column>
+    </mj-section>
+
+    <mj-section padding="28px 36px 8px">
+      <mj-column>
+        <mj-button href="mailto:{{email}}">Répondre à {{email}}</mj-button>
+      </mj-column>
+    </mj-section>
+
+    <mj-section padding="8px 36px 36px">
+      <mj-column>
+        <mj-text color="#5e6b82" font-size="12px" line-height="1.6">
+          Ce message est aussi conservé dans l'espace Administration, onglet Messages, où vous pouvez le marquer comme traité.
+        </mj-text>
+      </mj-column>
+    </mj-section>
+
+    <mj-section background-color="#e8eef9" padding="18px 36px">
+      <mj-column>
+        <mj-text color="#5e6b82" font-size="11px" align="center">
+          VDCrafts — notification automatique du formulaire de contact.
+        </mj-text>
+      </mj-column>
+    </mj-section>
+  </mj-body>
+</mjml>

@@ -62,7 +62,59 @@ export const listRessources = createServerFn({ method: "GET" }).handler(async ({
   return Array.isArray(page) ? page : page?.items || [];
 });
 
+const escapeHtml = (value) =>
+  String(value ?? "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;");
+
+/**
+ * Prévient les administrateurs par e-mail. Le message est déjà enregistré :
+ * un envoi impossible ne fait jamais échouer la soumission du visiteur, l'échec
+ * est seulement consigné sur l'enregistrement (visible dans l'espace Admin).
+ */
+const notifyAdmins = async (base44, message) => {
+  try {
+    const page = await base44.asServiceRole.entities.User.list();
+    const admins = (Array.isArray(page) ? page : page?.items || [])
+      .filter((user) => user.role === "admin" && String(user.email || "").includes("@"))
+      .map((user) => user.email)
+      .slice(0, 5);
+    if (!admins.length) throw new Error("Aucun administrateur joignable");
+
+    const variables = {
+      name: escapeHtml(message.name || "Non indiqué"),
+      email: escapeHtml(message.email),
+      topic: escapeHtml(message.topic),
+      message: escapeHtml(message.message),
+      received_at: new Date().toLocaleString("fr-FR", {
+        timeZone: "Europe/Paris",
+        dateStyle: "long",
+        timeStyle: "short",
+      }),
+    };
+
+    let sent = 0;
+    for (const to of admins) {
+      const result = await base44.asServiceRole.integrations.Core.SendEmail({
+        to,
+        template_name: "ContactMessage",
+        category: "transactional",
+        variables,
+      });
+      if (result?.success !== false) sent += 1;
+    }
+    if (!sent) throw new Error("Envoi refusé par le service d'e-mail");
+    return { notified_at: new Date().toISOString() };
+  } catch (error) {
+    return { notify_error: String(error?.message || "Notification impossible").slice(0, 300) };
+  }
+};
+
 // Public contact: validate and bound input before using service privileges.
+// Le message est enregistré d'abord, puis les administrateurs sont prévenus par
+// e-mail (envoi côté serveur uniquement, jamais depuis le navigateur).
 export const sendContactMessage = createServerFn({ method: "POST" })
   .validator(z.object({
     name: z.string().trim().max(120),
@@ -71,6 +123,12 @@ export const sendContactMessage = createServerFn({ method: "POST" })
     message: z.string().trim().min(10).max(5000),
   }).strict())
   .handler(async ({ data, context }) => {
-    await context.getBase44().asServiceRole.entities.ContactMessage.create(data);
+    const base44 = context.getBase44();
+    const created = await base44.asServiceRole.entities.ContactMessage.create({
+      ...data,
+      status: "nouveau",
+    });
+    const delivery = await notifyAdmins(base44, data);
+    await base44.asServiceRole.entities.ContactMessage.update(created.id, delivery).catch(() => null);
     return { sent: true };
   });

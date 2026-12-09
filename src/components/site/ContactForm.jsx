@@ -3,6 +3,7 @@ import { toast } from "sonner";
 import { Loader2, Send, Check } from "lucide-react";
 import { useServerFn } from "@tanstack/react-start";
 import { sendContactMessage } from "@/lib/server-fns";
+import { CONTACT_REPLY_NOTICE } from "@/lib/contact-info";
 
 const field =
   "w-full rounded-md border border-border bg-background px-3 py-2 text-[13px] text-foreground outline-none transition-colors focus:border-primary";
@@ -48,8 +49,8 @@ export default function ContactForm() {
         </span>
         <p className="mt-3 text-[14px] font-bold text-foreground">Message envoyé</p>
         <p className="mt-1 text-[12.5px] leading-relaxed text-muted-foreground">
-          Merci, le message est bien arrivé. Une réponse est apportée sous 48 heures ouvrées, à l'adresse
-          indiquée.
+          Merci, le message est bien arrivé. {CONTACT_REPLY_NOTICE} Une réponse vous sera adressée à
+          l'adresse indiquée.
         </p>
         <button
           type="button"

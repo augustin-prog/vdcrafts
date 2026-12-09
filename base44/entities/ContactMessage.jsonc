@@ -16,7 +16,7 @@
         "Question",
         "Signaler un bug",
         "Suggestion",
-        "Données personnelles"
+        "Donn\u00e9es personnelles"
       ],
       "enumColors": [
         "blue",
@@ -33,6 +33,31 @@
     "description": {
       "type": "string",
       "maxLength": 1000
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "nouveau",
+        "traite"
+      ],
+      "enumColors": [
+        "yellow",
+        "green"
+      ],
+      "default": "nouveau"
+    },
+    "handled_at": {
+      "type": "string"
+    },
+    "handled_by": {
+      "type": "string"
+    },
+    "notified_at": {
+      "type": "string"
+    },
+    "notify_error": {
+      "type": "string",
+      "maxLength": 300
     }
   },
   "required": [

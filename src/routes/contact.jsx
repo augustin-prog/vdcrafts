@@ -3,6 +3,7 @@ import { Clock, LifeBuoy } from "lucide-react";
 import SiteHeader from "@/components/site/SiteHeader";
 import SiteFooter from "@/components/site/SiteFooter";
 import ContactForm from "@/components/site/ContactForm";
+import { CONTACT_REPLY_NOTICE } from "@/lib/contact-info";
 
 export const Route = createFileRoute("/contact")({
   head: () => ({
@@ -10,8 +11,7 @@ export const Route = createFileRoute("/contact")({
       { title: "Contacter VDCrafts — question, bug ou suggestion" },
       {
         name: "description",
-        content:
-          "Une question sur VDCrafts, un bug à signaler ou une suggestion ? Écrivez-nous depuis le formulaire de contact. Aucun délai de réponse n'est garanti.",
+        content: `Une question sur VDCrafts, un bug à signaler ou une suggestion ? Écrivez-nous depuis le formulaire de contact. ${CONTACT_REPLY_NOTICE}`,
       },
     ],
   }),
@@ -39,7 +39,7 @@ function ContactPage() {
             <div>
               <p className="text-[12.5px] font-semibold text-foreground">Traitement du message</p>
               <p className="mt-0.5 text-[11.5px] leading-snug text-muted-foreground">
-                Le message est enregistré et transmis à l'équipe. Aucun délai de réponse n'est garanti.
+                Le message est enregistré et notifié par e-mail aux administrateurs. {CONTACT_REPLY_NOTICE}
               </p>
             </div>
           </div>
