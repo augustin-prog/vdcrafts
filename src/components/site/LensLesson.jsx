@@ -14,14 +14,14 @@ const STEPS = [
 
 function OpticsDiagram({ distance, step, en }) {
   const clip = useId();
-  const result = computeLens({ focal: 10, distance, height: 6 });
+  const result = computeLens({ focal: 10, distance, height: 1 });
   const image = result.v;
   const extent = Math.max(40, distance + 5, Math.abs(image || 0) + 5);
   const scale = 258 / extent;
   const X = x => 300 + x * scale;
   const Y = y => 135 - y * scale;
   const end = extent;
-  const h3 = distance === 10 ? null : 60 / (10-distance);
+  const h3 = distance === 10 ? null : 10 / (10-distance);
   const ray = (points, color, dashed = false) => <polyline points={points.map(([x,y])=>X(x)+","+Y(y)).join(" ")} fill="none" stroke={color} strokeWidth="2.3" strokeLinejoin="round" strokeLinecap="round" strokeDasharray={dashed ? "6 5" : undefined} vectorEffect="non-scaling-stroke" />;
   const arrow = (x,h,color,label) => {
     const tip = Y(h), base = Y(0), px = X(x), dir = h > 0 ? 1 : -1;
@@ -34,14 +34,14 @@ function OpticsDiagram({ distance, step, en }) {
     <path d="M300 24 Q320 135 300 246 Q280 135 300 24" fill="#12cbe8" fillOpacity=".15" stroke="#0891b2" strokeWidth="2"/>
     {[-10,0,10].map((x,i)=><g key={x}><circle cx={X(x)} cy="135" r="3" fill="#334155"/><text x={X(x)} y="151" fontSize="12" textAnchor="middle" fill="#334155">{["F","O","F′"][i]}</text></g>)}
     <g clipPath={"url(#"+clip+")"}>
-      {step>=1 && ray([[-distance,6],[0,6],[end,6*(1-end/10)]],"#d97706")}
-      {step>=2 && ray([[-distance,6],[0,0],[end,-6*end/distance]],"#2563eb")}
-      {step>=2 && h3!==null && ray([[-distance,6],[0,h3],[end,h3]],"#9333ea")}
+      {step>=1 && ray([[-distance,1],[0,1],[end,1-end/10]],"#d97706")}
+      {step>=2 && ray([[-distance,1],[0,0],[end,-end/distance]],"#2563eb")}
+      {step>=2 && h3!==null && ray([[-distance,1],[0,h3],[end,h3]],"#9333ea")}
       {step>=3 && image!==null && !result.real && <>
-        {ray([[0,6],[image,result.imageHeight]],"#d97706",true)}
+        {ray([[0,1],[image,result.imageHeight]],"#d97706",true)}
         {ray([[0,0],[image,result.imageHeight]],"#2563eb",true)}
       </>}
-      {arrow(-distance,6,"#c2410c",en?"Object":"Objet")}
+      {arrow(-distance,1,"#c2410c",en?"Object":"Objet")}
       {step>=3 && image!==null && arrow(image,result.imageHeight,"#15803d",en?"Image":"Image")}
     </g>
     {step>=3 && result.infinite && <text x="445" y="38" fontSize="12" textAnchor="middle" fill="#334155">{en?"No finite image":"Pas d’image à distance finie"}</text>}
@@ -62,7 +62,7 @@ export default function LensLesson() {
     const timer = window.setTimeout(() => setStep(s => Math.min(STEPS.length-1,s+1)), 6500);
     return () => window.clearTimeout(timer);
   },[playing,step]);
-  const result = computeLens({ focal: 10, distance, height: 6 });
+  const result = computeLens({ focal: 10, distance, height: 1 });
   const format = n => new Intl.NumberFormat(en?"en":"fr",{ maximumFractionDigits:2 }).format(n);
   const questions = [
     { q:L("À 30 cm d’une lentille de focale 10 cm, comment est l’image ?","At 30 cm from a lens with a 10 cm focal length, what is the image like?"), options:[L("Réelle et renversée","Real and inverted"),L("Virtuelle et droite","Virtual and upright"),L("Toujours de même taille","Always the same size")], correct:0, explanation:L("L’objet est au-delà du foyer. Les rayons émergents se croisent réellement de l’autre côté de la lentille.","The object is beyond the focal point. Emerging rays actually meet on the other side of the lens.") },
@@ -91,7 +91,7 @@ export default function LensLesson() {
         <div className="mt-2 flex flex-wrap gap-2">{[5,10,20,30].map(d=><button type="button" key={d} onClick={()=>setDistance(d)} className={"rounded-lg border px-3 py-1.5 text-xs font-medium "+(distance===d?"border-primary text-primary":"border-border hover:bg-accent")}>{d} cm</button>)}</div>
         <p className="mt-4 font-semibold text-sm">{result.infinite?L("Image à l’infini","Image at infinity"):result.real?L("Image réelle et renversée","Real and inverted image"):L("Image virtuelle et droite","Virtual and upright image")}</p>
         <p className="mt-1 text-sm text-muted-foreground">{result.v!==null?L("Position algébrique de l’image : ","Signed image position: ")+format(result.v)+" cm · "+L("Grandissement : ","Magnification: ")+format(result.magnification):L("Pas de position finie : les rayons sortent parallèles.","No finite position: rays emerge parallel.")}</p>
-        <p className="mt-2 text-xs text-muted-foreground">{L("Modèle de lentille mince, focale 10 cm et objet de 6 cm. Les pointillés colorés représentent des prolongements virtuels.","Thin lens model, focal length 10 cm and object height 6 cm. Coloured dashed lines are virtual extensions.")}</p>
+        <p className="mt-2 text-xs text-muted-foreground">{L("Approximation paraxiale de lentille mince, focale 10 cm et objet de 1 cm. Les pointillés colorés représentent des prolongements virtuels.","Paraxial thin-lens model, focal length 10 cm and object height 1 cm. Coloured dashed lines are virtual extensions.")}</p>
       </div>}
       <div className="mt-5 flex flex-wrap items-center justify-between gap-2">
         <button type="button" onClick={()=>{setPlaying(false);setStep(s=>Math.max(0,s-1));setDistance(30);}} disabled={step===0} className="inline-flex items-center gap-2 rounded-lg border border-border px-3 py-2 text-sm font-semibold disabled:opacity-40"><ArrowLeft className="h-4 w-4"/>{L("Précédent","Previous")}</button>
