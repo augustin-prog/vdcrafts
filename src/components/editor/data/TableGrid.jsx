@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useId, useRef, useState } from "react";
 import { ArrowDownAZ, ArrowUpAZ, Columns3, Merge, Rows3, Split, Trash2, Upload, Minus, Plus, PaintBucket, RotateCcw } from "lucide-react";
 import { toast } from "sonner";
 import { parseMatrix } from "@/lib/editor/dataModel";
@@ -28,6 +28,7 @@ export default function TableGrid({ table: raw, onChange, defaultFontSize = 14, 
   const cols = tableCols(table);
   const [selection, setSelected] = useState({ r: 0, c: 0 });
   const fileRef = useRef(null);
+  const sizeId = useId();
   const { origin, covered } = mergeMap(table);
   const position = {r:Math.max(0,Math.min(table.rows.length-1,selection.r)),c:Math.max(0,Math.min(cols-1,selection.c))};
   const merged = covered.get(cellKey(position.r,position.c));
@@ -80,10 +81,10 @@ export default function TableGrid({ table: raw, onChange, defaultFontSize = 14, 
       <div className="rounded-lg border border-primary/40 bg-primary/5 p-2.5 space-y-3">
         <p className="text-[11px] font-bold text-primary" aria-live="polite">{L("Cellule sélectionnée","Selected cell")} · {L("Ligne","Row")} {selected.r+1}, {L("colonne","column")} {selected.c+1}</p>
         <div>
-          <div className="flex items-center justify-between gap-2"><label htmlFor="table-cell-size" className="text-xs font-semibold">{L("Taille du texte","Font size")}</label><button type="button" onClick={()=>setSize(null)} className="text-[10px] text-primary hover:underline">{L("Par défaut","Default")}</button></div>
+          <div className="flex items-center justify-between gap-2"><label htmlFor={sizeId} className="text-xs font-semibold">{L("Taille du texte","Font size")}</label><button type="button" onClick={()=>setSize(null)} className="text-[10px] text-primary hover:underline">{L("Par défaut","Default")}</button></div>
           <div className="mt-1 flex items-center gap-1">
             <button type="button" aria-label={L("Diminuer la taille","Decrease size")} onClick={()=>setSize(size-1)} className="flex h-8 w-8 shrink-0 items-center justify-center rounded border border-border bg-background"><Minus className="h-4 w-4"/></button>
-            <input id="table-cell-size" key={selectedKey+":"+size} type="number" min={6} max={72} step={1} defaultValue={Math.round(size*10)/10} onBlur={event=>{const value=event.target.value.trim();if(value&&Number.isFinite(Number(value))&&Number(value)!==size)setSize(Number(value));else event.target.value=String(Math.round(size*10)/10);}} onKeyDown={event=>{if(event.key==="Enter"){event.preventDefault();event.currentTarget.blur();}}} className="h-8 min-w-0 flex-1 rounded border border-border bg-background px-2 text-sm tabular-nums"/>
+            <input id={sizeId} key={selectedKey+":"+size} type="number" min={6} max={72} step={1} defaultValue={Math.round(size*10)/10} onBlur={event=>{const value=event.target.value.trim();if(value&&Number.isFinite(Number(value))&&Number(value)!==size)setSize(Number(value));else event.target.value=String(Math.round(size*10)/10);}} onKeyDown={event=>{if(event.key==="Enter"){event.preventDefault();event.currentTarget.blur();}}} className="h-8 min-w-0 flex-1 rounded border border-border bg-background px-2 text-sm tabular-nums"/>
             <button type="button" aria-label={L("Augmenter la taille","Increase size")} onClick={()=>setSize(size+1)} className="flex h-8 w-8 shrink-0 items-center justify-center rounded border border-border bg-background"><Plus className="h-4 w-4"/></button>
           </div>
         </div>
