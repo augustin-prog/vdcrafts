@@ -16,7 +16,7 @@ function rayHit(p,d,a,b){
  return t>1e-7&&u>=-1e-8&&u<=1+1e-8?{t,u,point:add(p,mul(d,t))}:null;
 }
 function clipRay(p,d){
- const rect=[[15,65],[585,65],[585,278],[15,278]];
+ const rect=[[15,65],[585,65],[585,260],[15,260]];
  const hits=rect.map((a,i)=>rayHit(p,d,a,rect[(i+1)%4])).filter(Boolean).sort((a,b)=>a.t-b.t);
  return hits[0]?.point||p;
 }
@@ -75,7 +75,7 @@ export function computeFall(p={}){
  const u=g*a/vt;
  const logCosh=u<1?Math.log1p(2*Math.sinh(u/2)**2):u+Math.log1p(Math.exp(-2*u))-Math.LN2;
  const fall=drag===0?0.5*g*a*a:vt*vt/g*logCosh;
- return {t:time,air:Math.min(height,fall),vacuum:Math.min(height,0.5*g*b*b),airSpeed:time>=airImpact?0:drag===0?g*a:vt*Math.tanh(g*a/vt),vacuumSpeed:time>=vacuumImpact?0:g*b};
+ return {t:time,air:time>=airImpact?height:Math.min(height,Math.max(0,fall)),vacuum:time>=vacuumImpact?height:Math.min(height,0.5*g*b*b),airSpeed:time>=airImpact?0:drag===0?g*a:vt*Math.tanh(g*a/vt),vacuumSpeed:time>=vacuumImpact?0:g*b};
  };
  return {kind:"fall",mass,drag,height,t,terminal:Number.isFinite(vt)?vt:null,airImpact,vacuumImpact,...sample(t),warnings:[]};
 }
