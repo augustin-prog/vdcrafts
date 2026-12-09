@@ -11,6 +11,8 @@ export default function PrismFigure({sim,en=false,progress=1,dark=false}){
  const overlap=!mono&&r.dispersion===0;
  const drawn=overlap?[ref]:visible;
  const event=ref?.events[1];
+ const red=r.rays[0],violet=r.rays[r.rays.length-1];
+ const spread=!mono&&red.exitFace===2&&violet.exitFace===2&&red.reflections===0&&violet.reflections===0?Math.abs(violet.deviation-red.deviation):null;
  const normal=e=>e&&<path d={line(e.point.map((v,i)=>v-e.normal[i]*30),e.point.map((v,i)=>v+e.normal[i]*30))} stroke={muted} strokeDasharray="4 4" fill="none"/>;
  const label=(a)=>a.status==="vertex"?L("Sommet","Vertex"):a.status!=="exit"?L("Limite","Limit"):a.deviation.toFixed(2)+"°"+(a.reflections?"*":"");
  const beam=mono?(ref?.color||ink):dark?"#ffffff":"#475569";
@@ -21,6 +23,7 @@ export default function PrismFigure({sim,en=false,progress=1,dark=false}){
  <text x="20" y="45" fill={muted} fontSize="12">{L("Verre modèle · A = ","Model glass · A = ")}{r.apex.toFixed(1)}° · i = {r.incidence.toFixed(1)}°</text>
  <polygon points={r.vertices.map(p=>p.join(",")).join(" ")} fill={dark?"#164e63":"#e0f2fe"} fillOpacity=".65" stroke="#0891b2" strokeWidth="2"/>
  <text x="300" y="77" textAnchor="middle" fill={muted} fontSize="11">A</text>
+ {spread!==null&&<text x="580" y="25" textAnchor="end" fill={muted} fontSize="11">{L("Écart rouge–violet","Red–violet spread")} : {spread.toFixed(3)}°</text>}
  {sim.showNormals!==false&&<>{normal(ref?.events[0])}{normal(event)}</>}
  <path d={line(r.source,r.entry)} stroke={beam} strokeWidth="3" fill="none" pathLength="1" strokeDasharray="1" strokeDashoffset={1-Math.min(1,reveal*3)}/>
  {reveal>.32&&drawn.map(a=><path key={a.nm} d={path(a.points)} stroke={overlap?beam:a.color} strokeWidth={overlap?3:2} fill="none" strokeLinecap="round" strokeLinejoin="round" pathLength="1" strokeDasharray="1" strokeDashoffset={1-Math.min(1,(reveal-.32)/.68)}/>)}
