@@ -65,7 +65,7 @@ export function computeLens(params = {}) {
   const h = Math.abs(num(params.height, 6)) || 1;
   const warnings = [];
 
-  if (f === 0) warnings.push("Une focale nulle n'a pas de sens : la lentille est sans effet.");
+  if (f === 0) warnings.push("Une focale nulle est invalide pour une lentille mince.");
   if (d <= 1e-9) warnings.push("L'objet est sur la lentille : l'image n'est pas définie.");
 
   const inv = f === 0 || d <= 1e-9 ? NaN : 1 / f - 1 / d;
@@ -192,8 +192,8 @@ export function computeCircuit(params = {}) {
       ur: 0,
       equivalent: 0,
       power: null,
-      branch1: 0,
-      branch2: 0,
+      branch1: null,
+      branch2: null,
       warnings,
     };
   }
@@ -207,10 +207,14 @@ export function computeCircuit(params = {}) {
   if (mode === "parallel") {
     u1 = current * parallel;
     u2 = u1;
-    if (r1 > 1e-9) branch1 = u1 / r1;
-    else warnings.push("R₁ = 0 Ω : toute la branche est court-circuitée.");
-    if (r2 > 1e-9) branch2 = u2 / r2;
-    else warnings.push("R₂ = 0 Ω : toute la branche est court-circuitée.");
+    if (r1 === 0 && r2 === 0) {
+      branch1 = null; branch2 = null;
+      warnings.push("Deux branches idéales de résistance nulle : répartition du courant indéterminée.");
+    } else {
+      branch1 = r1 === 0 ? current : u1 / r1;
+      branch2 = r2 === 0 ? current : u2 / r2;
+      if(r1===0||r2===0) warnings.push("Une branche de résistance nulle court-circuite l'autre : tension commune nulle.");
+    }
   } else {
     u1 = current * r1;
     u2 = current * r2;
@@ -233,8 +237,8 @@ export function computeCircuit(params = {}) {
     ur: round(current * internal, 3),
     equivalent: round(equivalent, 3),
     power: round(emf * current, 3),
-    branch1: round(branch1, 4),
-    branch2: round(branch2, 4),
+    branch1: branch1 === null ? null : round(branch1, 4),
+    branch2: branch2 === null ? null : round(branch2, 4),
     warnings,
   };
 }
