@@ -1,5 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
+import { contactSiteKey, verifyContactChallenge, checkContactQuota } from "./contact-guard.server.js";
 
 /**
  * Public read of a project shared by link.
@@ -112,7 +113,10 @@ const notifyAdmins = async (base44, message) => {
   }
 };
 
-// Public contact: validate and bound input before using service privileges.
+// Only the public site key is returned, never the verification secret.
+export const getContactChallenge = createServerFn({ method: "GET" }).handler(() => ({ siteKey: contactSiteKey() }));
+
+// Public contact: validate and verify the single-use anti-bot token before privileged operations.
 // Le message est enregistré d'abord, puis les administrateurs sont prévenus par
 // e-mail (envoi côté serveur uniquement, jamais depuis le navigateur).
 export const sendContactMessage = createServerFn({ method: "POST" })
@@ -121,14 +125,23 @@ export const sendContactMessage = createServerFn({ method: "POST" })
     email: z.string().trim().email().max(254),
     topic: z.enum(["Question", "Signaler un bug", "Suggestion", "Données personnelles"]),
     message: z.string().trim().min(10).max(5000),
+    challengeToken: z.string().min(1).max(2048),
   }).strict())
   .handler(async ({ data, context }) => {
+    const { challengeToken, ...fields } = data;
+    const verification = await verifyContactChallenge(challengeToken);
+    if (!verification.verified) return verification;
     const base44 = context.getBase44();
-    const created = await base44.asServiceRole.entities.ContactMessage.create({
-      ...data,
+    const messages = base44.asServiceRole.entities.ContactMessage;
+    const message = { ...fields, email: fields.email.toLowerCase() };
+    if (!await checkContactQuota(messages, message.email)) {
+      return { error: "Limite d’envoi atteinte. Réessayez plus tard." };
+    }
+    const created = await messages.create({
+      ...message,
       status: "nouveau",
     });
-    const delivery = await notifyAdmins(base44, data);
+    const delivery = await notifyAdmins(base44, message);
     await base44.asServiceRole.entities.ContactMessage.update(created.id, delivery).catch(() => null);
     return { sent: true };
   });

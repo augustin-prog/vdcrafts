@@ -1,9 +1,10 @@
-import { useState } from "react";
+import { useState, useRef } from "react";
 import { toast } from "sonner";
 import { Loader2, Send, Check } from "lucide-react";
 import { useServerFn } from "@tanstack/react-start";
 import { sendContactMessage } from "@/lib/server-fns";
 import { CONTACT_REPLY_NOTICE } from "@/lib/contact-info";
+import ContactChallenge from "./ContactChallenge";
 
 const field =
   "w-full rounded-md border border-border bg-background px-3 py-2 text-[13px] text-foreground outline-none transition-colors focus:border-primary";
@@ -15,28 +16,38 @@ export default function ContactForm() {
   const [form, setForm] = useState({ name: "", email: "", topic: "Question", message: "" });
   const [sending, setSending] = useState(false);
   const [sent, setSent] = useState(false);
+  const [challengeToken, setChallengeToken] = useState("");
+  const [challengeVersion, setChallengeVersion] = useState(0);
+  const submitting = useRef(false);
 
   const set = (key) => (event) => setForm((prev) => ({ ...prev, [key]: event.target.value }));
 
   const submit = async (event) => {
     event.preventDefault();
+    if (submitting.current || !challengeToken) return;
     if (!form.email.includes("@") || form.message.trim().length < 10) {
       toast.error("Indiquez une adresse e-mail valide et un message d'au moins 10 caractères.");
       return;
     }
+    submitting.current = true;
     setSending(true);
     try {
-      await sendContact({ data: {
+      const result = await sendContact({ data: {
         name: form.name.trim(),
         email: form.email.trim(),
         topic: form.topic,
         message: form.message.trim(),
+        challengeToken,
       } });
+      if (!result?.sent) { toast.error(result?.error || "L’envoi a échoué."); return; }
       setForm({ name: "", email: "", topic: "Question", message: "" });
       setSent(true);
     } catch {
       toast.error("L'envoi a échoué. Réessayez dans un instant.");
     } finally {
+      submitting.current = false;
+      setChallengeToken("");
+      setChallengeVersion(v => v + 1);
       setSending(false);
     }
   };
@@ -109,13 +120,15 @@ export default function ContactForm() {
         />
       </label>
 
+      <ContactChallenge key={challengeVersion} onToken={setChallengeToken} />
+
       <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
         <p className="max-w-xs text-[11px] leading-snug text-muted-foreground">
           L'adresse indiquée sert uniquement à vous répondre. Aucune inscription à une liste de diffusion.
         </p>
         <button
           type="submit"
-          disabled={sending}
+          disabled={sending || !challengeToken}
           className="inline-flex h-9 items-center gap-1.5 rounded-md bg-primary px-4 text-[12.5px] font-semibold text-primary-foreground shadow-sm transition-colors hover:bg-primary/90 disabled:opacity-60"
         >
           {sending ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Send className="h-3.5 w-3.5" />}
