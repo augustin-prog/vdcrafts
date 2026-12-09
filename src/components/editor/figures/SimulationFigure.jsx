@@ -45,7 +45,7 @@ function LensView({ sim, w, h, fs, ink, accent, font }) {
   const axisY = h * 0.46;
   const lensX = w / 2;
   const maxAbs = Math.max(result.d || 1, Math.abs(result.v || 0), Math.abs(result.f || 0), 1) * 1.2;
-  const unit = (w / 2 - 26) / maxAbs;
+  const unit = Math.max(.001,Math.min((w / 2 - 26) / maxAbs, (h*.37)/Math.max(result.h||1,Math.abs(result.imageHeight||0),1)));
   const objX = lensX - (result.d || 0) * unit;
   const objH = (result.h || 1) * unit;
   const imageX = result.v === null ? null : lensX + result.v * unit;
@@ -106,6 +106,8 @@ function LensView({ sim, w, h, fs, ink, accent, font }) {
   const emergent = emergentParallel();
   const central = throughCenter();
   const third = throughFocus();
+  const validLens = result.f !== 0 && result.d > 1e-9;
+  const within = y => y>=lensTop && y<=lensBottom;
 
   return (
     <g>
@@ -114,7 +116,7 @@ function LensView({ sim, w, h, fs, ink, accent, font }) {
         axe optique
       </text>
 
-      {result.f > 0 ? (
+      {!validLens ? null : result.f > 0 ? (
         <g>
           <path d={`M${lensX} ${lensTop} Q${lensX + 12} ${axisY} ${lensX} ${lensBottom}`} fill="none" stroke={ink} strokeWidth={2.2} />
           <path d={`M${lensX} ${lensTop} Q${lensX - 12} ${axisY} ${lensX} ${lensBottom}`} fill="none" stroke={ink} strokeWidth={2.2} />
@@ -127,7 +129,7 @@ function LensView({ sim, w, h, fs, ink, accent, font }) {
       )}
 
       {/* foyers */}
-      {[-1, 1].map((sign) => {
+      {validLens && [-1, 1].map((sign) => {
         const fx = lensX + sign * focal;
         if (fx < axisStart || fx > axisEnd) return null;
         return (
@@ -150,9 +152,9 @@ function LensView({ sim, w, h, fs, ink, accent, font }) {
       </text>
 
       {/* trois rayons principaux, affichables séparément */}
-      {raysOn && hasHeight ? (
+      {validLens && raysOn && hasHeight ? (
         <g>
-          {showRay(1) ? (
+          {showRay(1) && within(tipY) ? (
             <>
               <line x1={objX} y1={tipY} x2={lensX} y2={tipY} stroke={rayColor} strokeOpacity="0.8" strokeWidth={rayWidth} />
               <line x1={lensX} y1={tipY} x2={emergent.x} y2={emergent.y} stroke={rayColor} strokeOpacity="0.8" strokeWidth={rayWidth} />
@@ -161,7 +163,7 @@ function LensView({ sim, w, h, fs, ink, accent, font }) {
           {showRay(2) && central ? (
             <line x1={objX} y1={tipY} x2={central.x} y2={central.y} stroke={rayColor} strokeOpacity="0.62" strokeWidth={rayWidth} />
           ) : null}
-          {showRay(3) && third ? (
+          {showRay(3) && third && within(third.yLens) ? (
             <>
               <line x1={objX} y1={tipY} x2={lensX} y2={third.yLens} stroke={rayColor} strokeOpacity="0.7" strokeWidth={rayWidth} />
               <line x1={lensX} y1={third.yLens} x2={third.end.x} y2={third.end.y} stroke={rayColor} strokeOpacity="0.7" strokeWidth={rayWidth} />
@@ -170,6 +172,11 @@ function LensView({ sim, w, h, fs, ink, accent, font }) {
         </g>
       ) : null}
 
+      {validLens && !result.real && imageX!==null && raysOn && <>
+        {showRay(1)&&within(tipY)&&<line x1={lensX} y1={tipY} x2={imageX} y2={axisY-imageH} stroke={rayColor} strokeDasharray="5 4" strokeWidth={rayWidth}/>}
+        {showRay(2)&&central&&<line x1={lensX} y1={axisY} x2={imageX} y2={axisY-imageH} stroke={rayColor} strokeDasharray="5 4" strokeWidth={rayWidth}/>}
+        {showRay(3)&&third&&within(third.yLens)&&<line x1={lensX} y1={third.yLens} x2={imageX} y2={axisY-imageH} stroke={rayColor} strokeDasharray="5 4" strokeWidth={rayWidth}/>}
+      </>}
       {/* image */}
       {imageX !== null && Math.abs(imageH) > 0.5 && imageX > axisStart && imageX < axisEnd ? (
         <g>
