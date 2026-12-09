@@ -500,6 +500,7 @@ export function cloneElement(el, offset = 20) {
           rows: el.table.rows.map((r) => [...r]),
           merges: (el.table.merges || []).map((m) => ({ ...m })),
           cellFills: { ...(el.table.cellFills || {}) },
+          cellFontSizes: { ...(el.table.cellFontSizes || {}) },
           footer: [...(el.table.footer || [])],
         }
       : undefined,

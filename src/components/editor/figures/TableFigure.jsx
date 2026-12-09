@@ -1,5 +1,5 @@
 import { formatNumber, parseNumber } from "@/lib/editor/dataModel";
-import { cellKey, ensureTable, footerRows, mergeMap, tableCols } from "@/lib/editor/tableModel";
+import { cellFontSize, cellKey, ensureTable, footerRows, mergeMap, tableCols } from "@/lib/editor/tableModel";
 
 function displayValue(value, format, decimals) {
   if (format === "text") return String(value ?? "");
@@ -62,6 +62,7 @@ export default function TableFigure({ table: raw, w, h, style = {} }) {
               const width = spanWidth(ci, cs);
               const height = rowH * rs;
               const align = alignment(ci, isHeader);
+              const size = cellFontSize(table,ri,ci,fontSize);
               const fill = table.cellFills[key] || (isHeader ? table.headerFill : (table.stripe && ri % 2 === 1 ? "rgba(15,23,42,0.035)" : "transparent"));
               return (
                 <g key={key}>
@@ -79,9 +80,9 @@ export default function TableFigure({ table: raw, w, h, style = {} }) {
                   ) : null}
                   <text
                     x={textX(x, width, align)}
-                    y={ri * rowH + height / 2 + fontSize * 0.34}
+                    y={ri * rowH + height / 2 + size * 0.34}
                     textAnchor={anchor(align)}
-                    fontSize={fontSize}
+                    fontSize={size}
                     fontWeight={isHeader ? "700" : "500"}
                     fill={isHeader && table.headerTextColor ? table.headerTextColor : ink}
                     fontFamily={table.fontFamily || style.fontFamily || "Manrope, sans-serif"}
