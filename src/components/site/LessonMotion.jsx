@@ -1,3 +1,5 @@
+import PrismFigure from "@/components/editor/figures/PrismFigure";
+import { computeFall } from "@/lib/editor/scienceModels";
 import { useEffect, useRef, useState } from "react";
 import { useLang } from "@/lib/i18n/LanguageContext";
 
@@ -53,8 +55,8 @@ function Scene({slug,p,en}){
  return <><Line x1={35} y1={y} x2={605} y2={y} dash="5 6"/><ellipse cx="320" cy={y} rx="13" ry="115" fill={C.cyan} fillOpacity=".14" stroke={C.cyan} strokeWidth="2"/>{[-f,0,f].map((n,i)=><g key={i}><Dot x={320+n} y={y} r={3}/><Txt x={320+n} y={y+22} size={12}>{["F","O","F′"][i]}</Txt></g>)}<Arrow x={ox} y={y} dx={0} dy={-height} color={C.orange}/><Arrow x={ix} y={y} dx={0} dy={-ih} color={C.green}/><path d={`M${ox} ${y-height} H320 L${ix} ${y-ih}`} stroke={C.yellow} strokeWidth="3" fill="none" strokeDasharray="12 5" strokeDashoffset={-p*140}/><path d={`M${ox} ${y-height} L320 ${y} L${ix} ${y-ih}`} stroke={C.blue} strokeWidth="3" fill="none" strokeDasharray="12 5" strokeDashoffset={-p*140}/><Txt x={ox} y={y-height-15}>{L("Objet","Object")}</Txt><Txt x={ix} y={y-ih+24}>{L("Image renversée","Inverted image")}</Txt></>;
  }
  case "dispersion-lumineuse":{
- const colors=["#ef4444","#fb923c","#facc15","#4ade80","#22d3ee","#818cf8","#c084fc"];
- return <><path d="M305 65 L215 265 H400 Z" fill={C.cyan} fillOpacity=".12" stroke={C.cyan} strokeWidth="2"/><Line x1={40} y1={150} x2={mix(40,267,stage(p,0,.26))} y2={150} color={C.white} width={7}/>{colors.map((c,i)=>{const a=stage(p,.2,.9),y=170+i*17;return <path key={c} d={`M267 150 L355 173 L${mix(355,597,a)} ${mix(173,y,a)}`} fill="none" stroke={c} strokeWidth="3" opacity={a}/>;})}<Txt x={125} y={127}>{L("Lumière blanche","White light")}</Txt><Txt x={305} y={292}>{L("Prisme · schéma","Prism · schematic")}</Txt><Txt x={522} y={140}>{L("Spectre","Spectrum")}</Txt></>;
+ const sim={kind:"dispersion",apex:mix(45,60,stage(p,.35,.64)),incidence:mix(45,28,stage(p,.65,.95)),dispersion:.004};
+ return <g transform="translate(20 10)"><PrismFigure sim={sim} en={en} dark progress={Math.min(1,p*4)}/></g>;
  }
  case "chute-resistance-air":{
  const t=p*5,g=9.81,vt=Math.sqrt(g/.1),h=50;
