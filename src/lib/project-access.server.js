@@ -6,6 +6,23 @@ const rows = page => Array.isArray(page) ? page : page?.items || [];
 export const refuse = message => Object.assign(new Error(message), { status: 403 });
 const entity = base44 => base44.asServiceRole.entities.Project;
 
+// A refused service operation is never retried with browser/user permissions.
+// The stage identifier distinguishes an outdated deployment from a live RLS refusal.
+async function creationStage(stage, operation) {
+  try {
+    return await operation();
+  } catch (error) {
+    const status = Number(error?.status ?? error?.statusCode ?? error?.response?.status);
+    const permissionDenied = /permission denied|forbidden|not authorized/i.test(String(error?.message ?? ""));
+    const sdkDenied = status === 403 && (error?.name === "Base44Error" || error?.response?.status === 403);
+    if (!permissionDenied && !sdkDenied) throw error;
+    const code = "PROJECT-V3-" + stage;
+    console.warn(code, 403);
+    throw Object.assign(new Error("La configuration des permissions du serveur bloque la création. (" + code + ")"), { status: 403, code });
+  }
+}
+
+
 // L'identifiant de compte vient exclusivement de requireUser. Ne jamais le lire dans data.
 export async function getOwnedProject(base44, userId, id) {
   const project = await entity(base44).get(id);
@@ -30,15 +47,15 @@ export async function checkFolderQuota(base44, userId, folder, limit, excludedId
   if (result.truncated) throw new Error("Impossible de vérifier complètement le quota des dossiers.");
 }
 export async function createOwnedProject(base44, userId, data) {
-  const { limits, usage, plan } = await buildEntitlements(base44, userId);
+  const { limits, usage, plan } = await creationStage("QUOTA", () => buildEntitlements(base44, userId));
   if (limits.projects >= 0 && usage.projects >= limits.projects) throw refuse(`Limite de supports atteinte : l'offre ${plan} permet ${limits.projects} supports en ligne.`);
   const content = data.content || {};
   const counts = contentCounts(content);
   const violations = contentViolations(limits, counts);
   if (violations.length) throw refuse(`Ce support dépasse l'offre ${plan} (${violations.join(", ")} au maximum).`);
   const folder = String(data.folder || "").trim();
-  await checkFolderQuota(base44, userId, folder, limits.folders);
-  return entity(base44).create({
+  await creationStage("FOLDER", () => checkFolderQuota(base44, userId, folder, limits.folders));
+  return creationStage("WRITE", () => entity(base44).create({
     owner_id: userId,
     title: data.title,
     description: data.description || "",
@@ -53,7 +70,7 @@ export async function createOwnedProject(base44, userId, data) {
     deleted_at: "",
     share_mode: "none",
     allow_copy: data.allow_copy !== false,
-  });
+  }));
 }
 export async function updateOwnedContent(base44, userId, data) {
   const project = await getOwnedProject(base44, userId, data.id);
