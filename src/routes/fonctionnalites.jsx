@@ -1,8 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { ArrowRight, Check, Clock } from "lucide-react";
+import { ArrowRight, Check } from "lucide-react";
 import PageShell from "@/components/site/PageShell";
 import { useLang } from "@/lib/i18n/LanguageContext";
-import { SOON } from "@/lib/siteContent";
 
 export const Route = createFileRoute("/fonctionnalites")({
   head: () => ({
@@ -119,8 +118,8 @@ function FeaturesPage() {
       title={lang === "en" ? "What VDCrafts really does." : "Ce que VDCrafts fait réellement."}
       intro={
         lang === "en"
-          ? "Every item below is available in the editor today. Features still in preparation are listed separately and never presented as working."
-          : "Chaque élément ci-dessous est disponible dans l'éditeur aujourd'hui. Les fonctionnalités en préparation sont listées à part et jamais présentées comme actives."
+          ? "Every item below is available in the editor today."
+          : "Chaque élément ci-dessous est disponible dans l'éditeur aujourd'hui."
       }
       wide
     >
@@ -145,19 +144,6 @@ function FeaturesPage() {
           </section>
         ))}
       </div>
-
-      <section className="mt-5 rounded-xl border border-dashed border-border bg-muted/30 p-5">
-        <h2 className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-muted-foreground">
-          <Clock className="h-3.5 w-3.5" /> {lang === "en" ? "Not available yet" : "Pas encore disponible"}
-        </h2>
-        <ul className="mt-2.5 flex flex-wrap gap-x-5 gap-y-1.5">
-          {SOON.map((item) => (
-            <li key={tx(item)} className="text-[12px] text-muted-foreground">
-              {tx(item)}
-            </li>
-          ))}
-        </ul>
-      </section>
 
       <div className="mt-7 flex flex-wrap gap-2">
         <Link to="/outils" className="inline-flex h-9 items-center gap-1.5 rounded-md bg-primary px-3.5 text-[12px] font-semibold text-primary-foreground">

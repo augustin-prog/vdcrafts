@@ -109,6 +109,6 @@ export const READY = [
 export const SOON = [
   t("Collaboration simultanée", "Real-time collaboration"),
   t("Historique des versions", "Version history"),
-  t("Galerie communautaire", "Community gallery"),
+  t("Modération et signalement des modèles communautaires", "Community template moderation and reporting"),
   t("Traduction de l'ensemble des outils de l'éditeur", "Translation of every editor tool"),
 ];
