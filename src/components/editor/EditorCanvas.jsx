@@ -952,29 +952,22 @@ const h = r.height / scale;
                 const rotatePointPos = rotatePoint(cx, single.y - unit * 26, cx, cy, rot);
                 return (
                   <g>
-                    <line
-                      x1={rotatePointPos.x}
-                      y1={rotatePointPos.y}
-                      x2={rotatePoint(cx, single.y, cx, cy, rot).x}
-                      y2={rotatePoint(cx, single.y, cx, cy, rot).y}
-                      stroke="#2475ED"
-                      strokeWidth={unit}
-                    />
-                    <circle
-                      cx={rotatePointPos.x}
-                      cy={rotatePointPos.y}
-                      r={handleSize * 0.9}
-                      fill="#ffffff"
-                      stroke="#2475ED"
-                      strokeWidth={unit * 1.3}
-                      className="cursor-grab"
-                      onPointerDown={(event) => {
-                        event.stopPropagation();
-                        startDrag(event, { mode: "rotate", element: { ...single }, pushed: false });
-                      }}
-                    />
-                    <g pointerEvents="none" transform={`translate(${rotatePointPos.x} ${rotatePointPos.y}) scale(${unit})`}>
-                      <path d="M4 -2 A4.5 4.5 0 1 0 3 4 M4 -5 V-1 H0" stroke="#111111" strokeWidth="1.5" fill="none" strokeLinecap="round" strokeLinejoin="round"/>
+                    {/* Invisible hit area on hover-capable devices; touch keeps a visible control. */}
+                    <g className="group/rotation cursor-grab" onPointerDown={(event) => {
+                      event.stopPropagation();
+                      startDrag(event, { mode: "rotate", element: { ...single }, pushed: false });
+                    }}>
+                      <circle cx={rotatePointPos.x} cy={rotatePointPos.y} r={unit * 15} fill="transparent" pointerEvents="all" />
+                      <g pointerEvents="none" className="opacity-0 group-hover/rotation:opacity-100 group-active/rotation:opacity-100 [@media(hover:none)]:opacity-100">
+                        <line x1={rotatePointPos.x} y1={rotatePointPos.y}
+                          x2={rotatePoint(cx, single.y, cx, cy, rot).x}
+                          y2={rotatePoint(cx, single.y, cx, cy, rot).y}
+                          stroke="#2475ED" strokeWidth={unit} />
+                        <circle cx={rotatePointPos.x} cy={rotatePointPos.y} r={handleSize * 0.9} fill="#ffffff" stroke="#2475ED" strokeWidth={unit * 1.3} />
+                        <g transform={`translate(${rotatePointPos.x} ${rotatePointPos.y}) scale(${unit})`}>
+                          <path d="M4 -2 A4.5 4.5 0 1 0 3 4 M4 -5 V-1 H0" stroke="#111111" strokeWidth="1.5" fill="none" strokeLinecap="round" strokeLinejoin="round"/>
+                        </g>
+                      </g>
                     </g>
                     {corners.map(({ id, point }) => (
                       <rect
