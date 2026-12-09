@@ -383,86 +383,38 @@ function Resistor({ x, y, vertical = false, label, color, fs, font }) {
 
 function CircuitView({ sim, w, h, fs, ink, accent, font }) {
   const result = computeSimulation(sim);
-  const left = w * 0.14;
-  const right = w * 0.86;
-  const top = h * 0.3;
-  const bottom = h * 0.74;
-  const color = ink;
-  const parallel = result.mode === "parallel";
-
-  return (
-    <g>
-      {/* boucle */}
-      <path
-        d={`M${left} ${top} L${left} ${bottom} L${right} ${bottom} L${right} ${top} Z`}
-        fill="none"
-        stroke={color}
-        strokeWidth={1.8}
-      />
-
-      {/* générateur (côté gauche) */}
-      <g>
-        <line x1={left - 9} y1={(top + bottom) / 2 - 14} x2={left + 9} y2={(top + bottom) / 2 - 14} stroke={color} strokeWidth={3} />
-        <line x1={left - 5} y1={(top + bottom) / 2 + 10} x2={left + 5} y2={(top + bottom) / 2 + 10} stroke={color} strokeWidth={2} />
-        <text x={left - 14} y={(top + bottom) / 2 - 10} textAnchor="end" fontSize={fs * 0.8} fill={color} fontFamily={font}>
-          +
-        </text>
-        <text x={left + 14} y={(top + bottom) / 2 + 14} fontSize={fs * 0.8} fill={color} fontFamily={font}>
-          E = {fmt(result.emf, 1, "V")}
-        </text>
-      </g>
-
-      {/* interrupteur (en haut à gauche) */}
-      <g>
-        <circle cx={w * 0.3} cy={top} r={3.4} fill="#ffffff" stroke={color} strokeWidth={1.6} />
-        <circle cx={w * 0.38} cy={top} r={3.4} fill="#ffffff" stroke={color} strokeWidth={1.6} />
-        {result.closed ? (
-          <line x1={w * 0.3} y1={top} x2={w * 0.38} y2={top} stroke={color} strokeWidth={2} />
-        ) : (
-          <line x1={w * 0.3} y1={top} x2={w * 0.375} y2={top - 16} stroke={color} strokeWidth={2} />
-        )}
-        <text x={w * 0.34} y={top - 20} textAnchor="middle" fontSize={fs * 0.72} fill={color} fillOpacity="0.7" fontFamily={font}>
-          {result.closed ? "fermé" : "ouvert"}
-        </text>
-      </g>
-
-      {parallel ? (
-        <g>
-          <line x1={w * 0.56} y1={top} x2={w * 0.68} y2={top} stroke={color} strokeWidth={1.8} />
-          <line x1={w * 0.68} y1={top} x2={w * 0.68} y2={bottom} stroke={color} strokeWidth={1.8} />
-          <Resistor x={w * 0.68} y={(top + bottom) / 2} vertical label="R₁" color={color} fs={fs} font={font} />
-          <line x1={w * 0.56} y1={top} x2={w * 0.56} y2={bottom} stroke={color} strokeWidth={1.8} />
-          <Resistor x={right} y={(top + bottom) / 2} vertical label="R₂" color={color} fs={fs} font={font} />
-          <line x1={w * 0.68} y1={top} x2={right} y2={top} stroke={color} strokeWidth={1.8} />
-          <line x1={w * 0.68} y1={bottom} x2={right} y2={bottom} stroke={color} strokeWidth={1.8} />
-        </g>
-      ) : (
-        <g>
-          <Resistor x={w * 0.66} y={top} label="R₁" color={color} fs={fs} font={font} />
-          <Resistor x={right} y={(top + bottom) / 2} vertical label="R₂" color={color} fs={fs} font={font} />
-        </g>
-      )}
-
-      {result.current ? (
-        <g>
-          <Arrow x1={left + 16} y1={top + 16} x2={left + 46} y2={top + 16} color={accent} width={1.8} head={7} />
-          <text x={left + 30} y={top + 8} textAnchor="middle" fontSize={fs * 0.75} fill={accent} fontFamily={font}>
-            I = {fmt(result.current, 3, "A")}
-          </text>
-        </g>
-      ) : (
-        <text x={w / 2} y={top + 40} textAnchor="middle" fontSize={fs * 0.85} fill="#B33A1E" fontFamily={font}>
-          I = 0 A
-        </text>
-      )}
-
-      {result.warnings.length ? (
-        <text x={8} y={h * 0.16} fontSize={fs * 0.78} fill="#B33A1E" fontFamily={font}>
-          {result.warnings[0]}
-        </text>
-      ) : null}
-    </g>
-  );
+  const k=Math.max(.001,Math.min(w/600,h/300));
+  const color=ink,parallel=result.mode==="parallel",top=70,bottom=235,mid=152.5;
+  const wire=d=><path d={d} stroke={color} strokeWidth="2" fill="none" strokeLinecap="round"/>;
+  const caption=(x,y,t)=><text x={x} y={y} fontSize="12" fontFamily={font} fill={color} textAnchor="middle">{t}</text>;
+  return <g transform={`translate(${(w-600*k)/2} ${(h-300*k)/2}) scale(${k})`}>
+    {/* Continuous wire segments end at actual terminals; no bypass under components. */}
+    {wire("M75 143 V70 H150 M180 70 H255 M305 70 H"+(parallel?375:410))}
+    {wire("M75 162 V235 H525")}
+    <line x1="62" y1={result.emf>=0?143:162} x2="88" y2={result.emf>=0?143:162} stroke={color} strokeWidth="3"/>
+    <line x1="68" y1={result.emf>=0?162:143} x2="82" y2={result.emf>=0?162:143} stroke={color} strokeWidth="2"/>
+    {caption(48,147,result.emf>=0?"+":"−")}{caption(110,178,"E = "+fmt(result.emf,2,"V"))}
+    <circle cx="150" cy="70" r="3" fill="white" stroke={color}/><circle cx="180" cy="70" r="3" fill="white" stroke={color}/>
+    {wire(result.closed?"M150 70 H180":"M150 70 L177 50")}
+    {caption(165,40,result.closed?"fermé":"ouvert")}
+    {wire("M255 70 H265 M295 70 H305")}
+    <Resistor x={280} y={top} label="r" color={color} fs={14} font={font}/>
+    {caption(280,102,fmt(result.internal,2,"Ω"))}
+    {parallel?<>{wire("M375 70 H525 M375 70 V137.5 M375 167.5 V235 M525 70 V137.5 M525 167.5 V235")}
+      <Resistor x={375} y={mid} vertical label="R₁" color={color} fs={14} font={font}/>
+      <Resistor x={525} y={mid} vertical label="R₂" color={color} fs={14} font={font}/>
+      {caption(410,194,fmt(result.r1,2,"Ω"))}{caption(555,194,fmt(result.r2,2,"Ω"))}
+      {caption(375,258,"I₁ = "+fmt(result.branch1,4,"A"))}{caption(525,258,"I₂ = "+fmt(result.branch2,4,"A"))}
+      {[375,525].flatMap(x=>[70,235].map(y=><circle key={x+":"+y} cx={x} cy={y} r="3" fill={color}/>))}
+    </>:<>{wire("M410 70 H425 M455 70 H525 V137.5 M525 167.5 V235")}
+      <Resistor x={440} y={top} label="R₁" color={color} fs={14} font={font}/>
+      <Resistor x={525} y={mid} vertical label="R₂" color={color} fs={14} font={font}/>
+      {caption(440,102,fmt(result.r1,2,"Ω"))}{caption(553,194,fmt(result.r2,2,"Ω"))}
+    </>}
+    {result.current!==null&&result.current!==0&&<Arrow x1={result.current>0?195:235} y1={87} x2={result.current>0?235:195} y2={87} color={accent} width={2}/>}
+    {caption(235,130,"I = "+fmt(result.current,4,"A"))}
+    {caption(300,282,result.ok?"Modèle continu idéal · "+"R₁ "+(parallel?"∥":"+")+" R₂":"Court-circuit idéal : courant indéfini")}
+  </g>;
 }
 
 /**
