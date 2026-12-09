@@ -39,6 +39,7 @@ export function ensureTable(table = {}) {
     widths: Array.isArray(table.widths) ? table.widths : [],
     formats: Array.isArray(table.formats) ? table.formats : [],
     cellFills: table.cellFills && typeof table.cellFills === "object" ? table.cellFills : {},
+    cellFontSizes: table.cellFontSizes && typeof table.cellFontSizes === "object" && !Array.isArray(table.cellFontSizes) ? table.cellFontSizes : {},
     merges: Array.isArray(table.merges) ? table.merges : [],
     footer: Array.isArray(table.footer) ? table.footer : [],
     rows,
@@ -81,6 +82,35 @@ export function setCell(table, row, col, value) {
   return { ...table, rows };
 }
 
+export function cellFontSize(table, row, col, fallback) {
+  const size = Number(table.cellFontSizes?.[cellKey(row,col)]);
+  return Number.isFinite(size) && size >= 6 ? Math.min(72,size) : fallback;
+}
+
+export function setCellFontSize(table,row,col,value) {
+  const sizes = {...table.cellFontSizes};
+  const key = cellKey(row,col);
+  if(value === null) delete sizes[key];
+  else if(Number.isFinite(value)) sizes[key] = Math.max(6,Math.min(72,value));
+  return {...table,cellFontSizes:sizes};
+}
+
+// Les personnalisations suivent les cellules lorsqu'une ligne ou colonne change de place.
+function remapCellStyles(table, map) {
+  const result = {};
+  for(const field of ["cellFills","cellFontSizes"]) {
+    const next = {};
+    for(const [key,value] of Object.entries(table[field] || {})) {
+      const match = /^(\d+),(\d+)$/.exec(key);
+      if(!match) continue;
+      const coords = map(Number(match[1]),Number(match[2]));
+      if(coords) next[cellKey(...coords)] = value;
+    }
+    result[field] = next;
+  }
+  return result;
+}
+
 export function addRow(table) {
   const cols = tableCols(table);
   return { ...table, rows: [...table.rows, Array.from({ length: cols }, () => "")] };
@@ -95,6 +125,7 @@ export function removeRow(table, index) {
   return {
     ...table,
     rows: table.rows.filter((_, i) => i !== index),
+    ...remapCellStyles(table,(r,c)=>r===index?null:[r>index?r-1:r,c]),
     merges: table.merges.filter((m) => m.r !== index).map((m) => (m.r > index ? { ...m, r: m.r - 1 } : m)),
   };
 }
@@ -105,6 +136,7 @@ export function removeColumn(table, index) {
   return {
     ...table,
     rows: table.rows.map((row) => row.filter((_, i) => i !== index)),
+    ...remapCellStyles(table,(r,c)=>c===index?null:[r,c>index?c-1:c]),
     merges: table.merges.filter((m) => m.c !== index).map((m) => (m.c > index ? { ...m, c: m.c - 1 } : m)),
   };
 }
@@ -150,7 +182,9 @@ export function sortRows(table, col, direction = "asc") {
     if (vb !== null) return 1;
     return String(a.row[col] ?? "").localeCompare(String(b.row[col] ?? ""), "fr") * factor;
   });
-  return { ...table, rows: [...header, ...rest].map((item) => item.row) };
+  const sorted = [...header,...rest];
+  const positions = new Map(sorted.map((item,index)=>[item.index,index]));
+  return {...table,rows:sorted.map(item=>item.row),...remapCellStyles(table,(r,c)=>positions.has(r)?[positions.get(r),c]:null)};
 }
 
 /** Lignes de calcul affichées sous le tableau. */
