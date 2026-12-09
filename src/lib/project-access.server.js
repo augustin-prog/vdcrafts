@@ -13,7 +13,9 @@ async function creationStage(stage, operation) {
     return await operation();
   } catch (error) {
     const status = Number(error?.status ?? error?.statusCode ?? error?.response?.status);
-    if (status !== 403 && !/permission denied/i.test(String(error?.message ?? ""))) throw error;
+    const permissionDenied = /permission denied|forbidden|not authorized/i.test(String(error?.message ?? ""));
+    const sdkDenied = status === 403 && (error?.name === "Base44Error" || error?.response?.status === 403);
+    if (!permissionDenied && !sdkDenied) throw error;
     const code = "PROJECT-V3-" + stage;
     console.warn(code, 403);
     throw Object.assign(new Error("La configuration des permissions du serveur bloque la création. (" + code + ")"), { status: 403, code });
