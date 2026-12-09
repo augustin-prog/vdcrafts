@@ -19,9 +19,9 @@ export const Route = createFileRoute("/modeles")({
         content:
           "Tous les modèles VDCrafts : page blanche, cartes du monde, d'Europe et de France, croquis, schéma scientifique, carte mentale, frise, graphique, figure géométrique et carte à animer.",
       },
-      { property: "og:url", content: "https://vdcrafts.base44.app/modeles" },
+      { property: "og:url", content: "https://vdcrafts.com/modeles" },
     ],
-    links: [{ rel: "canonical", href: "https://vdcrafts.base44.app/modeles" }],
+    links: [{ rel: "canonical", href: "https://vdcrafts.com/modeles" }],
   }),
   component: TemplatesPage,
 });

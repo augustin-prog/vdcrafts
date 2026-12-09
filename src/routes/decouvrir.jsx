@@ -14,9 +14,9 @@ export const Route = createFileRoute("/decouvrir")({
         content:
           "Découvrez les cours, animations, exercices et tutoriels gratuits de VDCrafts.",
       },
-      { property: "og:url", content: "https://vdcrafts.base44.app/decouvrir" },
+      { property: "og:url", content: "https://vdcrafts.com/decouvrir" },
     ],
-    links: [{ rel: "canonical", href: "https://vdcrafts.base44.app/decouvrir" }],
+    links: [{ rel: "canonical", href: "https://vdcrafts.com/decouvrir" }],
   }),
   component: DiscoverPage,
 });

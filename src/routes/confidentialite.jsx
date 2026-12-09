@@ -12,9 +12,9 @@ export const Route = createFileRoute("/confidentialite")({
         content:
           "Quelles données VDCrafts conserve, où elles sont hébergées, comment fonctionne le partage privé, ce que fait l'assistant et comment télécharger ou supprimer vos données.",
       },
-      { property: "og:url", content: "https://vdcrafts.base44.app/confidentialite" },
+      { property: "og:url", content: "https://vdcrafts.com/confidentialite" },
     ],
-    links: [{ rel: "canonical", href: "https://vdcrafts.base44.app/confidentialite" }],
+    links: [{ rel: "canonical", href: "https://vdcrafts.com/confidentialite" }],
   }),
   component: PrivacyPage,
 });

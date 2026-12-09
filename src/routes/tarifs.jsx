@@ -20,9 +20,9 @@ export const Route = createFileRoute("/tarifs")({
         content:
           "Les offres VDCrafts : Invité sans compte, Free et Pro. Limites, exports, partage privé et réponses générées. Offre Pro en préparation, mode test.",
       },
-      { property: "og:url", content: "https://vdcrafts.base44.app/tarifs" },
+      { property: "og:url", content: "https://vdcrafts.com/tarifs" },
     ],
-    links: [{ rel: "canonical", href: "https://vdcrafts.base44.app/tarifs" }],
+    links: [{ rel: "canonical", href: "https://vdcrafts.com/tarifs" }],
   }),
   loader: () => getPublicPlans(),
   component: PricingPage,
