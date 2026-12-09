@@ -50,12 +50,12 @@ function Scene({slug,p,en}){
  const q=stage(p,0.12,0.85);
  switch(slug){
  case "lentille-convergente":{
- const d=mix(210,150,q),f=70,v=f*d/(d-f),height=60,ih=-v/d*height;
+ const d=mix(210,150,q),f=70,v=f*d/(d-f),height=18,ih=-v/d*height;
  const ox=320-d,ix=320+v,y=180;
  return <><Line x1={35} y1={y} x2={605} y2={y} dash="5 6"/><ellipse cx="320" cy={y} rx="13" ry="115" fill={C.cyan} fillOpacity=".14" stroke={C.cyan} strokeWidth="2"/>{[-f,0,f].map((n,i)=><g key={i}><Dot x={320+n} y={y} r={3}/><Txt x={320+n} y={y+22} size={12}>{["F","O","F′"][i]}</Txt></g>)}<Arrow x={ox} y={y} dx={0} dy={-height} color={C.orange}/><Arrow x={ix} y={y} dx={0} dy={-ih} color={C.green}/><path d={`M${ox} ${y-height} H320 L${ix} ${y-ih}`} stroke={C.yellow} strokeWidth="3" fill="none" strokeDasharray="12 5" strokeDashoffset={-p*140}/><path d={`M${ox} ${y-height} L320 ${y} L${ix} ${y-ih}`} stroke={C.blue} strokeWidth="3" fill="none" strokeDasharray="12 5" strokeDashoffset={-p*140}/><Txt x={ox} y={y-height-15}>{L("Objet","Object")}</Txt><Txt x={ix} y={y-ih+24}>{L("Image renversée","Inverted image")}</Txt></>;
  }
  case "dispersion-lumineuse":{
- const sim={kind:"dispersion",apex:mix(45,60,stage(p,.35,.64)),incidence:mix(45,28,stage(p,.65,.95)),dispersion:.004};
+ const sim={kind:"dispersion",apex:mix(45,60,stage(p,.43,.65)),incidence:mix(45,28,stage(p,.72,.95)),dispersion:.004*stage(p,.22,.4)};
  return <g transform="translate(20 10)"><PrismFigure sim={sim} en={en} dark progress={Math.min(1,p*4)}/></g>;
  }
  case "chute-resistance-air":{
@@ -77,7 +77,7 @@ function Scene({slug,p,en}){
  case "plier-papier":{
  const n=Math.floor(p*42),distance=.1*2**n/1e6;
  const logH=190*n/42;
- return <><Line x1={85} y1={265} x2={570} y2={265}/><rect x="130" y={265-Math.max(2,logH)} width="110" height={Math.max(2,logH)} fill={C.cyan} rx="3"/><Line x1={90} y1={265-190*Math.log2(384400*1e6/.1)/42} x2={560} y2={265-190*Math.log2(384400*1e6/.1)/42} color={C.yellow} dash="5 5"/><Txt x={425} y={110} size={34} color={C.cyan}>2^{n}</Txt><Txt x={425} y={150}>{n} {L("pliages","folds")}</Txt><Txt x={425} y={185}>{distance>=.01?distance.toLocaleString(en?"en":"fr",{maximumFractionDigits:2})+" km":(.1*2**n).toLocaleString(en?"en":"fr",{maximumFractionDigits:1})+" mm"}</Txt><Txt y={310} size={14}>{L("Échelle logarithmique · modèle idéal","Logarithmic scale · ideal model")}</Txt><Txt y={331} size={13} color={C.yellow}>{L("Repère : distance Terre–Lune","Reference: Earth–Moon distance")}</Txt></>;
+ return <><Line x1={85} y1={265} x2={570} y2={265}/><rect x="130" y={265-Math.max(2,logH)} width="110" height={Math.max(2,logH)} fill={C.cyan} rx="3"/><Line x1={90} y1={265-190*Math.log2(384400*1e6/.1)/42} x2={560} y2={265-190*Math.log2(384400*1e6/.1)/42} color={C.yellow} dash="5 5"/><Txt x={425} y={110} size={34} color={C.cyan}>2<tspan baselineShift="super" fontSize="19">{n}</tspan></Txt><Txt x={425} y={150}>{n} {L("pliages","folds")}</Txt><Txt x={425} y={185}>{distance>=.01?distance.toLocaleString(en?"en":"fr",{maximumFractionDigits:2})+" km":(.1*2**n).toLocaleString(en?"en":"fr",{maximumFractionDigits:1})+" mm"}</Txt><Txt y={310} size={14}>{L("Échelle logarithmique · modèle idéal","Logarithmic scale · ideal model")}</Txt><Txt y={331} size={13} color={C.yellow}>{L("Repère : distance Terre–Lune","Reference: Earth–Moon distance")}</Txt></>;
  }
  case "sang-rouge":{
  const x=80+480*p;
