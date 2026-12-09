@@ -32,7 +32,7 @@ export function computeDispersion(p={}){
  const half=apex*rad/2,h=145,top=[300,85],left=[300-h*Math.tan(half),230],right=[300+h*Math.tan(half),230];
  const vertices=[top,left,right],faces=vertices.map((a,i)=>{
  const b=vertices[(i+1)%3],edge=unit(sub(b,a));
- // Polygon is counter-clockwise in the numeric x/y plane? outward is left normal.
+ // Vertex order is clockwise in numeric x/y coordinates; left normal is outward.
  const outward=[-edge[1],edge[0]];
  return {a,b,outward};
  });
@@ -65,14 +65,16 @@ export function computeDispersion(p={}){
 export { SPECTRUM };
 // Rest release, constant g and quadratic drag F = c*v². No bounce.
 export function computeFall(p={}){
- const mass=clamp(n(p.mass,1),0.1,10),drag=clamp(n(p.drag,0.1),0,2),height=clamp(n(p.height,50),10,200),g=9.81,t=clamp(n(p.t,2),0,20);
+ const mass=clamp(n(p.mass,1),0.1,10),drag=clamp(n(p.drag,0.1),0,2),height=clamp(n(p.height,50),10,200),g=9.81,t=clamp(n(p.t,2),0,300);
  const vt=drag===0?Infinity:Math.sqrt(mass*g/drag);
  const vacuumImpact=Math.sqrt(2*height/g);
  const z=height*drag/mass;
  const airImpact=drag===0?vacuumImpact:vt/g*(z+Math.log1p(Math.sqrt(-Math.expm1(-2*z))));
  const sample=time=>{
  const a=Math.min(time,airImpact),b=Math.min(time,vacuumImpact);
- const fall=drag===0?0.5*g*a*a:vt*vt/g*(Math.abs(g*a/vt)+Math.log1p(Math.exp(-2*Math.abs(g*a/vt)))-Math.LN2);
+ const u=g*a/vt;
+ const logCosh=u<1?Math.log1p(2*Math.sinh(u/2)**2):u+Math.log1p(Math.exp(-2*u))-Math.LN2;
+ const fall=drag===0?0.5*g*a*a:vt*vt/g*logCosh;
  return {t:time,air:Math.min(height,fall),vacuum:Math.min(height,0.5*g*b*b),airSpeed:time>=airImpact?0:drag===0?g*a:vt*Math.tanh(g*a/vt),vacuumSpeed:time>=vacuumImpact?0:g*b};
  };
  return {kind:"fall",mass,drag,height,t,terminal:Number.isFinite(vt)?vt:null,airImpact,vacuumImpact,...sample(t),warnings:[]};
