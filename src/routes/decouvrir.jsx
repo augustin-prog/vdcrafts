@@ -1,10 +1,9 @@
 import LearningCatalog from "@/components/site/LearningCatalog";
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { ArrowRight, Check, Clock, Compass, Layers, MousePointerClick, Presentation } from "lucide-react";
+import { ArrowRight, Compass, Layers, MousePointerClick, Presentation } from "lucide-react";
 import PageShell from "@/components/site/PageShell";
 import DemoShowcase from "@/components/site/DemoShowcase";
 import TryButton from "@/components/site/TryButton";
-import { READY, SOON } from "@/lib/siteContent";
 import { useLang } from "@/lib/i18n/LanguageContext";
 
 export const Route = createFileRoute("/decouvrir")({
@@ -14,7 +13,7 @@ export const Route = createFileRoute("/decouvrir")({
       {
         name: "description",
         content:
-          "Découvrez VDCrafts en action : carte qui se révèle, schéma animé, graphique commenté, et les usages réels selon votre public. Ce qui est disponible et ce qui est en préparation.",
+          "Découvrez VDCrafts en action : carte qui se révèle, schéma animé, graphique commenté, et les usages réels selon votre public.",
       },
       { property: "og:url", content: "https://vdcrafts.base44.app/decouvrir" },
     ],
@@ -67,8 +66,8 @@ function DiscoverPage() {
       title={lang === "en" ? "See VDCrafts in motion." : "Voyez VDCrafts en mouvement."}
       intro={
         lang === "en"
-          ? "Short demonstrations built with the editor's own tools, real use cases, and a clear separation between what works today and what is still being prepared."
-          : "Des démonstrations courtes construites avec les outils de l'éditeur, des usages réels, et une séparation nette entre ce qui fonctionne aujourd'hui et ce qui reste en préparation."
+          ? "Short demonstrations built with the editor's own tools, and practical use cases."
+          : "Des démonstrations courtes construites avec les outils de l'éditeur, et des usages concrets."
       }
       wide
     >
@@ -86,40 +85,6 @@ function DiscoverPage() {
             </article>
           ))}
         </div>
-      </div>
-
-      <div className="mt-8 grid gap-4 md:grid-cols-2">
-        <section className="rounded-xl border border-border bg-card p-5 shadow-card">
-          <h2 className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-success">
-            <Check className="h-3.5 w-3.5" strokeWidth={3} /> {lang === "en" ? "Available now" : "Disponible aujourd'hui"}
-          </h2>
-          <ul className="mt-3 grid gap-1.5">
-            {READY.map((item) => (
-              <li key={tx(item)} className="flex gap-2 text-[12.5px] text-foreground/80">
-                <span className="mt-1.5 h-1 w-1 shrink-0 rounded-full bg-success" />
-                {tx(item)}
-              </li>
-            ))}
-          </ul>
-        </section>
-        <section className="rounded-xl border border-dashed border-border bg-muted/30 p-5">
-          <h2 className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-muted-foreground">
-            <Clock className="h-3.5 w-3.5" /> {lang === "en" ? "In preparation" : "En préparation"}
-          </h2>
-          <ul className="mt-3 grid gap-1.5">
-            {SOON.map((item) => (
-              <li key={tx(item)} className="flex gap-2 text-[12.5px] text-muted-foreground">
-                <span className="mt-1.5 h-1 w-1 shrink-0 rounded-full bg-muted-foreground/50" />
-                {tx(item)}
-              </li>
-            ))}
-          </ul>
-          <p className="mt-3 text-[11px] leading-relaxed text-muted-foreground">
-            {lang === "en"
-              ? "These are deliberately not built yet, and nothing in the app pretends they work."
-              : "Ces éléments ne sont volontairement pas encore développés, et rien dans l'application ne prétend qu'ils fonctionnent."}
-          </p>
-        </section>
       </div>
 
       <div className="mt-8 flex flex-wrap gap-2">
