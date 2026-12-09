@@ -1,4 +1,4 @@
-import { computeDispersion, computeFall } from "./scienceModels";
+import { computeDispersion, computeFall } from "./scienceModels.js";
 /**
  * Simulations scientifiques déterministes de VDCrafts.
  * Aucun appel IA : chaque résultat est calculé localement à partir des
