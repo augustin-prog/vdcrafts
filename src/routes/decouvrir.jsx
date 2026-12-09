@@ -1,19 +1,18 @@
 import LearningCatalog from "@/components/site/LearningCatalog";
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { ArrowRight, Compass, Layers, MousePointerClick, Presentation } from "lucide-react";
+import { ArrowRight } from "lucide-react";
 import PageShell from "@/components/site/PageShell";
-import DemoShowcase from "@/components/site/DemoShowcase";
 import TryButton from "@/components/site/TryButton";
 import { useLang } from "@/lib/i18n/LanguageContext";
 
 export const Route = createFileRoute("/decouvrir")({
   head: () => ({
     meta: [
-      { title: "Découvrir VDCrafts — démonstrations et usages" },
+      { title: "Découvrir VDCrafts — cours et tutoriels" },
       {
         name: "description",
         content:
-          "Découvrez VDCrafts en action : carte qui se révèle, schéma animé, graphique commenté, et les usages réels selon votre public.",
+          "Découvrez les cours, animations, exercices et tutoriels gratuits de VDCrafts.",
       },
       { property: "og:url", content: "https://vdcrafts.base44.app/decouvrir" },
     ],
@@ -22,71 +21,21 @@ export const Route = createFileRoute("/decouvrir")({
   component: DiscoverPage,
 });
 
-const USES = [
-  {
-    icon: Compass,
-    title: { fr: "Expliquer un territoire", en: "Explain a territory" },
-    text: {
-      fr: "Une carte, trois figurés et une légende suffisent pour rendre une organisation spatiale évidente.",
-      en: "One map, three symbols and a legend are enough to make a spatial organisation obvious.",
-    },
-  },
-  {
-    icon: Layers,
-    title: { fr: "Dérouler un raisonnement", en: "Unfold a reasoning" },
-    text: {
-      fr: "Les étapes révèlent une couche à la fois : le public suit la démonstration au lieu de tout lire d'un coup.",
-      en: "Steps reveal one layer at a time: the audience follows the reasoning instead of reading everything at once.",
-    },
-  },
-  {
-    icon: MousePointerClick,
-    title: { fr: "Faire manipuler", en: "Let people interact" },
-    text: {
-      fr: "Un clic ouvre une fiche, change une couleur, révèle un flux : le support devient un outil, pas une affiche.",
-      en: "A click opens a card, changes a colour, reveals a flow: the content becomes a tool, not a poster.",
-    },
-  },
-  {
-    icon: Presentation,
-    title: { fr: "Projeter sans logiciel", en: "Present without software" },
-    text: {
-      fr: "Le mode présentation s'ouvre dans le navigateur, avec zoom, déplacement et annotations.",
-      en: "Presentation mode opens in the browser, with zoom, panning and annotations.",
-    },
-  },
-];
-
 function DiscoverPage() {
-  const { lang, tx } = useLang();
+  const { lang } = useLang();
 
   return (
     <PageShell
       eyebrow={lang === "en" ? "Discover" : "Découvrir"}
-      title={lang === "en" ? "See VDCrafts in motion." : "Voyez VDCrafts en mouvement."}
+      title={lang === "en" ? "Learn with VDCrafts." : "Apprenez avec VDCrafts."}
       intro={
         lang === "en"
-          ? "Short demonstrations built with the editor's own tools, and practical use cases."
-          : "Des démonstrations courtes construites avec les outils de l'éditeur, et des usages concrets."
+          ? "Explore free lessons, animations and revision exercises."
+          : "Découvrez des cours, animations et exercices de révision gratuits."
       }
       wide
     >
       <section id="cours" className="mb-8 scroll-mt-24"><LearningCatalog /></section>
-      <div className="grid gap-5 lg:grid-cols-[1.05fr_0.95fr]">
-        <DemoShowcase />
-        <div className="grid gap-3 sm:grid-cols-2">
-          {USES.map((use) => (
-            <article key={tx(use.title)} className="rounded-xl border border-border bg-card p-4 shadow-card">
-              <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-brand-violet/10 text-brand-violet-ink">
-                <use.icon className="h-4 w-4" />
-              </span>
-              <h2 className="mt-2.5 text-[13px] font-bold text-foreground">{tx(use.title)}</h2>
-              <p className="mt-1 text-[11.5px] leading-relaxed text-muted-foreground">{tx(use.text)}</p>
-            </article>
-          ))}
-        </div>
-      </div>
-
       <div className="mt-8 flex flex-wrap gap-2">
         <TryButton className="h-10 px-4 text-[12.5px]" />
         <Link to="/modeles" className="inline-flex h-10 items-center gap-1.5 rounded-md border border-border px-4 text-[12.5px] font-semibold text-foreground hover:bg-accent">
