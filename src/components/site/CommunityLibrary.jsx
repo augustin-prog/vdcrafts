@@ -20,7 +20,7 @@ export default function CommunityLibrary({ compact=false }) {
   const navigate=useNavigate();
   const list=useServerFn(listCommunityTemplates),getMine=useServerFn(getMyCommunity);
   const setProfile=useServerFn(setCommunityProfile),publish=useServerFn(publishCommunityTemplate),unpublish=useServerFn(unpublishCommunityTemplate);
-  const like=useServerFn(likeCommunityTemplate),useModel=useServerFn(useCommunityTemplate);
+  const like=useServerFn(likeCommunityTemplate),copyTemplate=useServerFn(useCommunityTemplate);
   const [items,setItems]=useState([]),[mine,setMine]=useState(null),[loading,setLoading]=useState(true),[error,setError]=useState(false),[busy,setBusy]=useState("");
   const [category,setCategory]=useState("all"),[sort,setSort]=useState("popular"),[alias,setAlias]=useState("");
   const [projectId,setProjectId]=useState(""),[title,setTitle]=useState(""),[description,setDescription]=useState(""),[publishCategory,setPublishCategory]=useState("other"),[confirmed,setConfirmed]=useState(false);
@@ -114,7 +114,7 @@ export default function CommunityLibrary({ compact=false }) {
           <div className="mt-4 flex flex-wrap items-center gap-3 text-xs text-muted-foreground"><span className="inline-flex items-center gap-1"><Heart className="h-4 w-4"/>{t.likes} {L("J’aime","likes")}</span><span className="inline-flex items-center gap-1"><Copy className="h-4 w-4"/>{t.uses} {L("utilisateurs","users")}</span></div>
           {compact?<Link to="/modeles" hash="communaute" className={secondary+" mt-3"}>{L("Voir les modèles","View templates")}</Link>:<div className="mt-3 flex flex-wrap gap-2">
             <button type="button" className={secondary} disabled={!!busy||isAuthenticated&&!mine} aria-pressed={!!liked} onClick={()=>isAuthenticated?act("like-"+t.id,()=>like({data:{templateId:t.id,liked:!liked}})):navigateToLogin()}><Heart className={"h-4 w-4 "+(liked?"fill-current text-red-500":"")}/>{liked?L("Aimé","Liked"):L("J’aime","Like")}</button>
-            <button type="button" className={primary} disabled={!!busy} onClick={()=>{if(!isAuthenticated){navigateToLogin();return;}act("use-"+t.id,async()=>{const p=await useModel({data:{templateId:t.id}});navigate({to:"/editor/$projectId",params:{projectId:p.id}});});}}>{L("Utiliser","Use")}<ArrowRight className="h-4 w-4"/></button>
+            <button type="button" className={primary} disabled={!!busy} onClick={()=>{if(!isAuthenticated){navigateToLogin();return;}act("use-"+t.id,async()=>{const p=await copyTemplate({data:{templateId:t.id}});navigate({to:"/editor/$projectId",params:{projectId:p.id}});});}}>{L("Utiliser","Use")}<ArrowRight className="h-4 w-4"/></button>
           </div>}
         </article>;
       })}
