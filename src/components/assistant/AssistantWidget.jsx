@@ -3,6 +3,7 @@ import { useServerFn } from "@tanstack/react-start";
 import { Link, useRouterState } from "@tanstack/react-router";
 import { Settings, X } from "lucide-react";
 import { askAssistant } from "@/lib/assistant-fns";
+import { useAuth } from "@/lib/AuthContext";
 import { cn } from "@/lib/utils";
 import {
   ASSISTANT_STORAGE_KEY,
@@ -37,6 +38,7 @@ export default function AssistantWidget() {
   const inputRef = useRef(null);
   const scrollRef = useRef(null);
   const ask = useServerFn(askAssistant);
+  const { isAuthenticated, isLoadingAuth } = useAuth();
   const { t, lang } = useLang();
   const pathname = useRouterState({ select: (state) => state.location.pathname });
   const pageKey = pageKeyFromPath(pathname);
@@ -245,6 +247,21 @@ export default function AssistantWidget() {
       return;
     }
 
+    // La FAQ est disponible à tous ; seul un compte connecté peut appeler l'IA.
+    if (!isAuthenticated) {
+      if (isLoadingAuth) {
+        setError(lang === "en" ? "Your session is still loading. Please try again." : "Votre session est en cours de chargement. Réessayez.");
+        return;
+      }
+      setMessages((prev) => [
+        ...prev,
+        { id: `a${Date.now()}`, role: "assistant", content: lang === "en"
+          ? "AI-generated answers are reserved for registered accounts. The FAQ and recorded answers remain available without an account."
+          : "Les réponses générées par l'IA sont réservées aux comptes inscrits. La FAQ et les réponses enregistrées restent disponibles sans compte." },
+      ]);
+      setBlocked("guest");
+      return;
+    }
     // 2. Aucune réponse enregistrée pertinente : appel à l'IA, si disponible.
     setPending(true);
     try {
