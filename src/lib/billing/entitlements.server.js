@@ -1,5 +1,6 @@
 import { DEFAULT_AI, DEFAULT_BILLING, DEFAULT_PLANS, PLAN_IDS, effectiveLimit } from "./plans";
 import { activeProjectQuery } from "@/lib/trash";
+import { ownedProjectQuery } from "@/lib/project-security";
 
 /**
  * Cœur des droits et des quotas, exécuté uniquement côté serveur.
@@ -138,15 +139,14 @@ async function getCounter(base44, { scope, userId, period }) {
 
 export async function projectCount(base44, userId) {
   return base44.asServiceRole.entities.Project.count({
-    created_by_id: userId,
-    ...activeProjectQuery(),
+    $and: [ownedProjectQuery(userId), activeProjectQuery()],
   });
 }
 
 export async function folderCount(base44, userId) {
   try {
     const result = await base44.asServiceRole.entities.Project.aggregate({
-      query: { created_by_id: userId, ...activeProjectQuery() },
+      query: { $and: [ownedProjectQuery(userId), activeProjectQuery()] },
       groupBy: "folder",
     });
     const rows = result?.rows || [];

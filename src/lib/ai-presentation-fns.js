@@ -2,6 +2,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireUser } from "@/lib/auth-middleware";
 import { isTrashed } from "@/lib/trash";
+import { getOwnedProject } from "@/lib/project-access.server";
 import { loadConfig, aiDecision, recordAiGeneration } from "@/lib/billing/entitlements.server";
 import { parsePresentationReply, hasCompleteLayout, layoutResponseSchema } from "./ai-presentation-response.js";
 
@@ -45,8 +46,8 @@ export const formatPresentationWithAI = createServerFn({ method: "POST" })
   .validator(Input)
   .handler(async ({ data, context }) => {
     const base44 = context.getBase44();
-    const project = await base44.entities.Project.get(data.projectId);
-    if (!project || project.created_by_id !== context.user.id || isTrashed(project)) {
+    const project = await getOwnedProject(base44, context.user.id, data.projectId);
+    if (isTrashed(project)) {
       throw Object.assign(new Error("Cette présentation n'est pas accessible."), { status: 403 });
     }
 

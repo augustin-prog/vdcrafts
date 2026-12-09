@@ -3,9 +3,8 @@ import { useServerFn } from "@tanstack/react-start";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { Clock, LayoutGrid, List, Plus, Search, ShieldCheck, Sparkles, Star, Trash2, X } from "lucide-react";
 import { toast } from "sonner";
-import { base44 } from "@/api/base44Client";
 import { checkProjectQuota } from "@/lib/billing-fns";
-import { createProject } from "@/lib/project-fns";
+import { createProject, listMyProjects, updateProjectMetadata, purgeProject } from "@/lib/project-fns";
 import { createShareToken } from "@/lib/shareToken";
 import { daysLeft, readTrashDays, isTrashed } from "@/lib/trash";
 import DashboardHeader from "@/components/dashboard/DashboardHeader";
@@ -45,6 +44,10 @@ function Dashboard() {
   const [retentionDays, setRetentionDays] = useState(30);
   const checkQuota = useServerFn(checkProjectQuota);
   const createProjectFn = useServerFn(createProject);
+  const listProjectsFn = useServerFn(listMyProjects);
+  const updateProjectFn = useServerFn(updateProjectMetadata);
+  const purgeProjectFn = useServerFn(purgeProject);
+  const updateProject = (id, patch) => updateProjectFn({ data: { id, patch } });
 
   useEffect(() => setRetentionDays(readTrashDays()), []);
 
@@ -56,9 +59,7 @@ function Dashboard() {
       const all = [];
       const pageSize = 100;
       for (let skip = 0; ; skip += pageSize) {
-        const page = list(await base44.entities.Project.filter(
-          { created_by_id: user.id }, { sort: "-updated_date", limit: pageSize, skip },
-        ));
+        const page = list(await listProjectsFn({ data: { limit: pageSize, skip } }));
         if (!page.length) break;
         // Protection contre une pagination non prise en compte par le SDK.
         if (all.some(item => item.id === page[0].id)) throw new Error("Pagination indisponible");
@@ -72,7 +73,7 @@ function Dashboard() {
     } finally {
       setLoading(false);
     }
-  }, [user.id]);
+  }, [user.id, listProjectsFn]);
 
   useEffect(() => { load(); }, [load]);
 
@@ -154,7 +155,7 @@ function Dashboard() {
     const next = !project.favorite;
     setProjects((prev) => prev.map((item) => (item.id === project.id ? { ...item, favorite: next } : item)));
     try {
-      await base44.entities.Project.update(project.id, { favorite: next });
+      await updateProject(project.id, { favorite: next });
     } catch {
       setProjects((prev) => prev.map((item) => (item.id === project.id ? { ...item, favorite: !next } : item)));
       toast.error("Le favori n'a pas pu être enregistré");
@@ -165,7 +166,7 @@ function Dashboard() {
     const project = dialog?.project;
     if (!project) return;
     try {
-      await base44.entities.Project.update(project.id, { title: title.trim() || project.title });
+      await updateProject(project.id, { title: title.trim() || project.title });
       setDialog(null);
       load();
     } catch {
@@ -177,7 +178,7 @@ function Dashboard() {
     const project = dialog?.project;
     if (!project) return;
     try {
-      await base44.entities.Project.update(project.id, data);
+      await updateProject(project.id, data);
       setDialog(null);
       load();
     } catch {
@@ -189,7 +190,7 @@ function Dashboard() {
     const project = dialog?.project;
     if (!project) return;
     try {
-      await base44.entities.Project.update(project.id, { folder: folder.trim() });
+      await updateProject(project.id, { folder: folder.trim() });
       setDialog(null);
       toast.success(folder.trim() ? `Déplacé vers « ${folder.trim()} »` : "Dossier retiré");
       load();
@@ -202,7 +203,7 @@ function Dashboard() {
     const project = dialog?.project;
     if (!project) return;
     try {
-      await base44.entities.Project.update(project.id, {
+      await updateProject(project.id, {
         deleted_at: new Date().toISOString(),
         share_mode: "none",
       });
@@ -216,7 +217,7 @@ function Dashboard() {
 
   const restore = async (project) => {
     try {
-      await base44.entities.Project.update(project.id, { deleted_at: "" });
+      await updateProject(project.id, { deleted_at: "" });
       toast.success("Support restauré");
       load();
     } catch {
@@ -228,9 +229,7 @@ function Dashboard() {
     const project = dialog?.project;
     if (!project) return;
     try {
-      const current = await base44.entities.Project.get(project.id);
-      if (!isTrashed(current) || current.created_by_id !== user.id) throw new Error("Le support n’est plus dans la corbeille");
-      await base44.entities.Project.delete(project.id);
+      await purgeProjectFn({ data: { id: project.id } });
       setDialog(null);
       toast.success("Support supprimé définitivement");
       load();
@@ -242,8 +241,7 @@ function Dashboard() {
   const emptyTrash = async () => {
     try {
       await Promise.all(trash.map(async project => {
-        const current = await base44.entities.Project.get(project.id);
-        if (isTrashed(current) && current.created_by_id === user.id) await base44.entities.Project.delete(project.id);
+        await purgeProjectFn({ data: { id: project.id } });
       }));
       setDialog(null);
       toast.success("Corbeille vidée");
@@ -257,7 +255,7 @@ function Dashboard() {
   const share = async (project) => {
     try {
       const token = project.share_token || createShareToken();
-      await base44.entities.Project.update(project.id, { share_mode: "view", share_token: token });
+      await updateProject(project.id, { share_mode: "view", share_token: token });
       const link = `${window.location.origin}/p/${token}`;
       navigator.clipboard?.writeText(link);
       toast.success("Lien de lecture seule copié", { description: link });

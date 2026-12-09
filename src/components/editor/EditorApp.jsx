@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { toast } from "sonner";
 import { Link2, Copy, Check, MapPin, X, Trash2 } from "lucide-react";
-import { base44 } from "@/api/base44Client";
+import { updateProjectMetadata } from "@/lib/project-fns";
 import { useEditor } from "@/lib/editor/useEditor";
 import { createShareToken } from "@/lib/shareToken";
 import { createDoc } from "@/lib/editor/model";
@@ -30,6 +30,7 @@ export default function EditorApp({ project, localMode = false, onSave, onBack, 
   const [aiFormatOpen, setAiFormatOpen] = useState(false);
   const [aiFormatting, setAiFormatting] = useState(false);
   const formatWithAI = useServerFn(formatPresentationWithAI);
+  const updateProjectFn = useServerFn(updateProjectMetadata);
   const [exportDialog, setExportDialog] = useState(null);
   const [level, setLevel] = useState("avance");
   const [preview, setPreview] = useState(null);
@@ -466,7 +467,7 @@ export default function EditorApp({ project, localMode = false, onSave, onBack, 
     setShare(next);
     if (!localMode && project?.id) {
       try {
-        await base44.entities.Project.update(project.id, {
+        await updateProjectFn({ data: { id: project.id, patch: {
           share_mode: next.mode,
           share_token: next.token,
           allow_copy: next.allowCopy,
@@ -476,7 +477,7 @@ export default function EditorApp({ project, localMode = false, onSave, onBack, 
             .map((email) => email.trim().toLowerCase())
             .filter(Boolean)
             .slice(0, 20),
-        });
+        } } });
       } catch {
         toast.error("Le partage n'a pas pu être enregistré");
       }
