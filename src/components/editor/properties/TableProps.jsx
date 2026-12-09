@@ -29,6 +29,7 @@ export default function TableProps({ el, onChange, onCreateChart }) {
   const table = ensureTable(el.table);
   const patch = (next) => onChange({ table: { ...table, ...next } });
   const cols = tableCols(table);
+  const defaultFontSize = table.fontSize || Math.max(8, Math.min(16, (el.h || 100) / Math.max(1, table.rows.length + footerRows(table).length) * 0.4));
 
   const setArrayValue = (key, index, value) => {
     const list = [...(table[key] || [])];
@@ -46,7 +47,7 @@ export default function TableProps({ el, onChange, onCreateChart }) {
     <>
       <PanelSection title={L("Modifier les cellules", "Edit cells")}>
         <TableGrid key={el.id} table={table} onChange={(next) => onChange({ table: next })} L={L}
-          defaultFontSize={table.fontSize || Math.max(8, Math.min(16, (el.h || 100) / Math.max(1,table.rows.length+footerRows(table).length) * 0.4))}/>
+          defaultFontSize={defaultFontSize}/>
       </PanelSection>
       <PanelSection title={L("Style général du tableau", "Overall table style")}>
         <ToggleRow
@@ -63,7 +64,7 @@ export default function TableProps({ el, onChange, onCreateChart }) {
         <div className="grid grid-cols-2 gap-2">
           <NumberField
             label={L("Taille par défaut", "Default font size")}
-            value={table.fontSize || 14}
+            value={defaultFontSize}
             min={6}
             max={48}
             onChange={(value) => patch({ fontSize: value })}
@@ -76,6 +77,12 @@ export default function TableProps({ el, onChange, onCreateChart }) {
             onChange={(value) => patch({ decimals: value })}
           />
         </div>
+        <SelectField
+          label={L("Police générale","Default font")}
+          value={table.fontFamily||""}
+          options={[{value:"",label:L("Par défaut","Default")},...["Arial","Georgia","Verdana","Times New Roman","Courier New","Trebuchet MS"].map(value=>({value,label:value}))]}
+          onChange={value=>patch({fontFamily:value})}
+        />
         <ColorField
           label={L("Fond d'en-tête", "Header fill")}
           value={table.headerFill || "#eaf2fe"}
