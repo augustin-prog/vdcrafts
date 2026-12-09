@@ -38,7 +38,7 @@ export function computeDispersion(p={}){
  });
  const entry=add(top,mul(sub(left,top),.5)),inward=mul(faces[0].outward,-1);
  const incoming=rot(inward,-incidence*rad),source=clipRay(entry,mul(incoming,-1));
- const angle=(a,b)=>Math.acos(clamp(dot(a,b),-1,1))/rad;
+ const angle=(a,b)=>Math.atan2(Math.abs(cross(a,b)),dot(a,b))/rad;
  const rays=SPECTRUM.map(([nm,color])=>{
  const index=1.5+B/((nm/1000)**2);
  let d=refract(incoming,inward,1,index),at=entry,last=0;
