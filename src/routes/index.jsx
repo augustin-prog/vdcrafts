@@ -25,22 +25,22 @@ export const Route = createFileRoute("/")({
       { property: "og:title", content: "VDCrafts — Créez, animez et donnez vie à vos idées." },
       { property: "og:description", content: "Cartes, schémas, graphiques et présentations animées, pour tous les publics." },
       { property: "og:type", content: "website" },
-      { property: "og:image", content: "https://vdcrafts.base44.app/favicon.png" },
+      { property: "og:image", content: "https://vdcrafts.com/favicon.png" },
       { property: "og:image:alt", content: "Logo VDCrafts" },
-      { property: "og:url", content: "https://vdcrafts.base44.app/" },
+      { property: "og:url", content: "https://vdcrafts.com/" },
     ],
-    links: [{ rel: "canonical", href: "https://vdcrafts.base44.app/" }],
+    links: [{ rel: "canonical", href: "https://vdcrafts.com/" }],
     scripts: [{ type: "application/ld+json", children: JSON.stringify({
       "@context": "https://schema.org",
       "@graph": [
         {
           "@type": "WebSite",
-          "@id": "https://vdcrafts.base44.app/#website",
-          "url": "https://vdcrafts.base44.app/",
+          "@id": "https://vdcrafts.com/#website",
+          "url": "https://vdcrafts.com/",
           "name": "VDCrafts",
           "description": "VDCrafts est une plateforme de création visuelle et interactive : cartes et croquis géographiques, schémas scientifiques, graphiques, frises chronologiques et présentations animées.",
           "publisher": {
-            "@id": "https://vdcrafts.base44.app/#organization"
+            "@id": "https://vdcrafts.com/#organization"
           },
           "inLanguage": [
             "fr",
@@ -49,10 +49,10 @@ export const Route = createFileRoute("/")({
         },
         {
           "@type": "Organization",
-          "@id": "https://vdcrafts.base44.app/#organization",
+          "@id": "https://vdcrafts.com/#organization",
           "name": "VDCrafts",
-          "url": "https://vdcrafts.base44.app/",
-          "logo": "https://vdcrafts.base44.app/favicon.png",
+          "url": "https://vdcrafts.com/",
+          "logo": "https://vdcrafts.com/favicon.png",
           "description": "VDCrafts est une plateforme de création visuelle et interactive : cartes et croquis géographiques, schémas scientifiques, graphiques, frises chronologiques et présentations animées.",
           "sameAs": [
             "https://linktr.ee/VDCrafts"

@@ -12,9 +12,9 @@ export const Route = createFileRoute("/fonctionnalites")({
         content:
           "Éditeur vectoriel, calques, cartes vectorielles, graphiques, interactions sans code, animations, mode présentation, partage privé et exports : ce que VDCrafts permet réellement.",
       },
-      { property: "og:url", content: "https://vdcrafts.base44.app/fonctionnalites" },
+      { property: "og:url", content: "https://vdcrafts.com/fonctionnalites" },
     ],
-    links: [{ rel: "canonical", href: "https://vdcrafts.base44.app/fonctionnalites" }],
+    links: [{ rel: "canonical", href: "https://vdcrafts.com/fonctionnalites" }],
   }),
   component: FeaturesPage,
 });

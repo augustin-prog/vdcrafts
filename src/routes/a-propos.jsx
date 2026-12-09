@@ -14,9 +14,9 @@ export const Route = createFileRoute("/a-propos")({
         content:
           "VDCrafts est une plateforme universelle de création visuelle et interactive : cartes, schémas, graphiques, frises et présentations animées. Découvrez la mission, les principes et les sources de données.",
       },
-      { property: "og:url", content: "https://vdcrafts.base44.app/a-propos" },
+      { property: "og:url", content: "https://vdcrafts.com/a-propos" },
     ],
-    links: [{ rel: "canonical", href: "https://vdcrafts.base44.app/a-propos" }],
+    links: [{ rel: "canonical", href: "https://vdcrafts.com/a-propos" }],
   }),
   component: AboutPage,
 });

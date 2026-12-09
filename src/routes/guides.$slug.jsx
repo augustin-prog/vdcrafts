@@ -24,9 +24,9 @@ export const Route = createFileRoute("/guides/$slug")({
         { name: "description", content: guide.intro.fr },
         { property: "og:title", content: `${guide.title.fr} — guide VDCrafts` },
         { property: "og:description", content: guide.intro.fr },
-        { property: "og:url", content: `https://vdcrafts.base44.app/guides/${guide.slug}` },
+        { property: "og:url", content: `https://vdcrafts.com/guides/${guide.slug}` },
       ],
-      links: [{ rel: "canonical", href: `https://vdcrafts.base44.app/guides/${guide.slug}` }],
+      links: [{ rel: "canonical", href: `https://vdcrafts.com/guides/${guide.slug}` }],
     };
   },
   component: GuidePage,
