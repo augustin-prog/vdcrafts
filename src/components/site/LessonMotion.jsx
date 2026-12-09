@@ -1,3 +1,5 @@
+import PrismFigure from "@/components/editor/figures/PrismFigure";
+import { computeFall } from "@/lib/editor/scienceModels";
 import { useEffect, useRef, useState } from "react";
 import { useLang } from "@/lib/i18n/LanguageContext";
 
@@ -48,17 +50,17 @@ function Scene({slug,p,en}){
  const q=stage(p,0.12,0.85);
  switch(slug){
  case "lentille-convergente":{
- const d=mix(210,150,q),f=70,v=f*d/(d-f),height=60,ih=-v/d*height;
+ const d=mix(210,150,q),f=70,v=f*d/(d-f),height=18,ih=-v/d*height;
  const ox=320-d,ix=320+v,y=180;
  return <><Line x1={35} y1={y} x2={605} y2={y} dash="5 6"/><ellipse cx="320" cy={y} rx="13" ry="115" fill={C.cyan} fillOpacity=".14" stroke={C.cyan} strokeWidth="2"/>{[-f,0,f].map((n,i)=><g key={i}><Dot x={320+n} y={y} r={3}/><Txt x={320+n} y={y+22} size={12}>{["F","O","F′"][i]}</Txt></g>)}<Arrow x={ox} y={y} dx={0} dy={-height} color={C.orange}/><Arrow x={ix} y={y} dx={0} dy={-ih} color={C.green}/><path d={`M${ox} ${y-height} H320 L${ix} ${y-ih}`} stroke={C.yellow} strokeWidth="3" fill="none" strokeDasharray="12 5" strokeDashoffset={-p*140}/><path d={`M${ox} ${y-height} L320 ${y} L${ix} ${y-ih}`} stroke={C.blue} strokeWidth="3" fill="none" strokeDasharray="12 5" strokeDashoffset={-p*140}/><Txt x={ox} y={y-height-15}>{L("Objet","Object")}</Txt><Txt x={ix} y={y-ih+24}>{L("Image renversée","Inverted image")}</Txt></>;
  }
  case "dispersion-lumineuse":{
- const colors=["#ef4444","#fb923c","#facc15","#4ade80","#22d3ee","#818cf8","#c084fc"];
- return <><path d="M305 65 L215 265 H400 Z" fill={C.cyan} fillOpacity=".12" stroke={C.cyan} strokeWidth="2"/><Line x1={40} y1={150} x2={mix(40,267,stage(p,0,.26))} y2={150} color={C.white} width={7}/>{colors.map((c,i)=>{const a=stage(p,.2,.9),y=170+i*17;return <path key={c} d={`M267 150 L355 173 L${mix(355,597,a)} ${mix(173,y,a)}`} fill="none" stroke={c} strokeWidth="3" opacity={a}/>;})}<Txt x={125} y={127}>{L("Lumière blanche","White light")}</Txt><Txt x={305} y={292}>{L("Prisme · schéma","Prism · schematic")}</Txt><Txt x={522} y={140}>{L("Spectre","Spectrum")}</Txt></>;
+ const sim={kind:"dispersion",apex:mix(45,60,stage(p,.43,.65)),incidence:mix(45,28,stage(p,.72,.95)),dispersion:.004*stage(p,.22,.4)};
+ return <g transform="translate(20 10)"><PrismFigure sim={sim} en={en} dark progress={Math.min(1,p*4)}/></g>;
  }
  case "chute-resistance-air":{
- const t=p*5,g=9.81,vt=Math.sqrt(g/.1),h=50;
- const vac=Math.min(h,.5*g*t*t),air=Math.min(h,vt*vt/g*Math.log(Math.cosh(g*t/vt)));
+ const t=p*computeFall({mass:1,drag:.1,height:50}).airImpact,h=50;
+ const {vacuum:vac,air}=computeFall({mass:1,drag:.1,height:h,t});
  return <>{[170,470].map((x,i)=><g key={x}><Line x1={x} y1={65} x2={x} y2={265} dash="5 7"/><Dot x={x} y={65+200*(i?air:vac)/h} r={13} color={i?C.green:C.blue}/><Txt x={x} y={42}>{i?L("Avec air","With air"):L("Dans le vide","In vacuum")}</Txt><Txt x={x} y={292} color={i?C.green:C.blue}>{(i?air:vac).toFixed(1)} m</Txt></g>)}<Line x1={60} y1={280} x2={580} y2={280}/><Txt x={320} y={326}>t = {t.toFixed(1)} s</Txt></>;
  }
  case "groenland-afrique":{
@@ -75,15 +77,15 @@ function Scene({slug,p,en}){
  case "plier-papier":{
  const n=Math.floor(p*42),distance=.1*2**n/1e6;
  const logH=190*n/42;
- return <><Line x1={85} y1={265} x2={570} y2={265}/><rect x="130" y={265-Math.max(2,logH)} width="110" height={Math.max(2,logH)} fill={C.cyan} rx="3"/><Line x1={90} y1={265-190*Math.log2(384400*1e6/.1)/42} x2={560} y2={265-190*Math.log2(384400*1e6/.1)/42} color={C.yellow} dash="5 5"/><Txt x={425} y={110} size={34} color={C.cyan}>2^{n}</Txt><Txt x={425} y={150}>{n} {L("pliages","folds")}</Txt><Txt x={425} y={185}>{distance>=.01?distance.toLocaleString(en?"en":"fr",{maximumFractionDigits:2})+" km":(.1*2**n).toLocaleString(en?"en":"fr",{maximumFractionDigits:1})+" mm"}</Txt><Txt y={310} size={14}>{L("Échelle logarithmique · modèle idéal","Logarithmic scale · ideal model")}</Txt><Txt y={331} size={13} color={C.yellow}>{L("Repère : distance Terre–Lune","Reference: Earth–Moon distance")}</Txt></>;
+ return <><Line x1={85} y1={265} x2={570} y2={265}/><rect x="130" y={265-Math.max(2,logH)} width="110" height={Math.max(2,logH)} fill={C.cyan} rx="3"/><Line x1={90} y1={265-190*Math.log2(384400*1e6/.1)/42} x2={560} y2={265-190*Math.log2(384400*1e6/.1)/42} color={C.yellow} dash="5 5"/><Txt x={425} y={110} size={34} color={C.cyan}>2<tspan baselineShift="super" fontSize="19">{n}</tspan></Txt><Txt x={425} y={150}>{n} {L("pliages","folds")}</Txt><Txt x={425} y={185}>{distance>=.01?distance.toLocaleString(en?"en":"fr",{maximumFractionDigits:2})+" km":(.1*2**n).toLocaleString(en?"en":"fr",{maximumFractionDigits:1})+" mm"}</Txt><Txt y={310} size={14}>{L("Échelle logarithmique · modèle idéal","Logarithmic scale · ideal model")}</Txt><Txt y={331} size={13} color={C.yellow}>{L("Repère : distance Terre–Lune","Reference: Earth–Moon distance")}</Txt></>;
  }
  case "sang-rouge":{
  const x=80+480*p;
- return <><rect x="50" y="100" width="540" height="135" rx="65" fill="#450a0a" stroke="#f87171" strokeWidth="2"/>{Array.from({length:9},(_,i)=>{const xx=70+((i*63+p*480)%500);return <g key={i} transform={`translate(${xx} ${150+20*Math.sin(i*2+p*8)}) rotate(${i*35})`}><ellipse rx="23" ry="12" fill={xx<320?"#ef4444":"#991b1b"} stroke="#f87171" strokeWidth="1.5"/><ellipse rx="9" ry="5" fill="#450a0a" opacity=".55"/></g>;})}<Line x1={320} y1={85} x2={320} y2={250} dash="4 5"/><Txt x={165} y={70}>{L("Riche en O₂","O₂-rich")}</Txt><Txt x={475} y={70}>{L("Moins oxygéné","Less oxygenated")}</Txt><Txt y={307} color={C.orange}>{L("Rouge vif → rouge sombre","Bright red → dark red")}</Txt><Dot x={x} y={270} r={4}/></>;
+ return <><rect x="50" y="100" width="540" height="135" rx="65" fill="#450a0a" stroke="#f87171" strokeWidth="2"/>{Array.from({length:9},(_,i)=>{const xx=70+((i*63+p*480)%500);return <g key={i} transform={`translate(${xx} ${150+20*Math.sin(i*2+p*8)}) rotate(${i*35})`}><ellipse rx="23" ry="12" fill={xx<320?"#ef4444":"#991b1b"} stroke="#f87171" strokeWidth="1.5"/><ellipse rx="9" ry="5" fill="#450a0a" opacity=".55"/></g>;})}<Line x1={320} y1={85} x2={320} y2={250} dash="4 5"/><Txt x={165} y={70}>{L("Riche en O₂","O₂-rich")}</Txt><Txt x={475} y={70}>{L("Moins oxygéné","Less oxygenated")}</Txt><Txt y={307} color={C.orange}>{L("Comparaison des couleurs · pas un trajet sanguin réel","Colour comparison · not an actual blood circulation path")}</Txt><Dot x={x} y={270} r={4}/></>;
  }
  case "cables-sous-marins":{
  const x=65+510*p;
- return <><rect x="32" y="112" width="576" height="165" rx="10" fill="#0c4a6e"/><path d="M32 112 H115 L150 220 H32Z M608 112H525L490 220H608Z" fill="#166534"/><path d="M65 190 Q320 294 575 190" stroke={C.yellow} strokeWidth="4" fill="none"/>{[.25,.5,.75].map(t=><Dot key={t} x={65+510*t} y={190+104*t*(1-t)*2} r={4} color={C.orange}/>)}<Dot x={x} y={190+208*p*(1-p)} r={7} color={C.white}/><Txt x={100} y={90}>{L("Station A","Station A")}</Txt><Txt x={540} y={90}>{L("Station B","Station B")}</Txt><Txt y={315}>{L("Signal lumineux dans la fibre","Light signal in the fibre")}</Txt></>;
+ return <><rect x="32" y="112" width="576" height="165" rx="10" fill="#0c4a6e"/><path d="M32 112 H115 L150 220 H32Z M608 112H525L490 220H608Z" fill="#166534"/><path d="M65 190 Q320 294 575 190" stroke={C.yellow} strokeWidth="4" fill="none"/>{[.25,.5,.75].map(t=><Dot key={t} x={65+510*t} y={190+208*t*(1-t)} r={4} color={C.orange}/>)}<Dot x={x} y={190+208*p*(1-p)} r={7} color={C.white}/><Txt x={100} y={90}>{L("Station A","Station A")}</Txt><Txt x={540} y={90}>{L("Station B","Station B")}</Txt><Txt y={315}>{L("Signal lumineux dans la fibre","Light signal in the fibre")}</Txt></>;
  }
  case "shrinkflation":{
  const mass=Math.round(mix(500,400,q));
@@ -98,8 +100,8 @@ function Scene({slug,p,en}){
  return <><Box x={65} y={82} w={150} h={180} stroke={C.blue}><Txt x={140} y={113}>{L("Petit","Small")}</Txt><Txt x={140} y={170} size={30}>3 €</Txt><Txt x={140} y={220}>300 ml</Txt></Box><g transform={`translate(0 ${y-82})`}><Box x={245} y={82} w={150} h={180} stroke={C.orange}><Txt x={320} y={113}>{L("Leurre","Decoy")}</Txt><Txt x={320} y={170} size={30}>6 €</Txt><Txt x={320} y={220}>450 ml</Txt></Box></g><Box x={425} y={82} w={150} h={180} stroke={q>.5?C.green:C.muted}><Txt x={500} y={113}>{L("Grand","Large")}</Txt><Txt x={500} y={170} size={30}>6 €</Txt><Txt x={500} y={220}>600 ml</Txt></Box><Txt y={320}>{L("Exemple fictif · le grand domine le leurre","Fictional example · large dominates decoy")}</Txt></>;
  }
  case "illusions-optique":{
- const a=mix(30,0,q);
- return <>{[115,230].map((y,i)=><g key={y}><Line x1={160} y1={y} x2={480} y2={y} width={4} color={C.white}/>{[160,480].map((x,j)=>{const d=(i===0?1:-1)*(j===0?1:-1);return <path key={x} d={`M${x+d*a} ${y-30} L${x} ${y} L${x+d*a} ${y+30}`} stroke={C.cyan} strokeWidth="3" fill="none"/>;})}</g>)}<g opacity={q}><Line x1={160} y1={68} x2={160} y2={278} color={C.yellow} dash="5 5"/><Line x1={480} y1={68} x2={480} y2={278} color={C.yellow} dash="5 5"/><Txt y={316} color={C.yellow}>{L("Même longueur","Same length")}</Txt></g></>;
+ const a=mix(30,0,q), wing=mix(30,0,q);
+ return <>{[115,230].map((y,i)=><g key={y}><Line x1={160} y1={y} x2={480} y2={y} width={4} color={C.white}/>{[160,480].map((x,j)=>{const d=(i===0?1:-1)*(j===0?1:-1);return <path key={x} d={`M${x+d*a} ${y-wing} L${x} ${y} L${x+d*a} ${y+wing}`} stroke={C.cyan} strokeWidth="3" fill="none"/>;})}</g>)}<g opacity={q}><Line x1={160} y1={68} x2={160} y2={278} color={C.yellow} dash="5 5"/><Line x1={480} y1={68} x2={480} y2={278} color={C.yellow} dash="5 5"/><Txt y={316} color={C.yellow}>{L("Même longueur","Same length")}</Txt></g></>;
  }
  case "pangee":{
  const chunks=[[-75,-40, -160,-65],[-10,10,-70,60],[55,-36,125,-85],[60,38,150,78]];
@@ -108,11 +110,11 @@ function Scene({slug,p,en}){
  case "adn-cellule":{
  const amp=mix(13,50,q),span=mix(100,460,q),x0=320-span/2;
  const pts=Array.from({length:81},(_,i)=>{const x=x0+i*span/80,y=amp*Math.sin(i*Math.PI/10);return [x,175+y];});
- return <><circle cx="320" cy="175" r={mix(110,135,q)} stroke={C.purple} strokeWidth="3" fill="none" opacity={1-q}/><circle cx="320" cy="175" r="50" stroke={C.blue} fill="none" opacity={1-q}/><polyline points={pts.map(([x,y])=>x+","+y).join(" ")} fill="none" stroke={C.cyan} strokeWidth="4"/><polyline points={pts.map(([x,y])=>x+","+(350-y)).join(" ")} fill="none" stroke={C.pink} strokeWidth="4"/>{pts.filter((_,i)=>i%5===0).map(([x,y],i)=><Line key={i} x1={x} y1={y} x2={x} y2={350-y} color={C.muted}/>)}<Txt y={320}>{L("ADN compacté → ADN déroulé (schéma)","Packed DNA → unpacked DNA (schematic)")}</Txt></>;
+ return <><circle cx="320" cy="175" r={mix(110,135,q)} stroke={C.purple} strokeWidth="3" fill="none" opacity={1-q}/><circle cx="320" cy="175" r="50" stroke={C.blue} fill="none" opacity={1-q}/><polyline points={pts.map(([x,y])=>x+","+y).join(" ")} fill="none" stroke={C.cyan} strokeWidth="4"/><polyline points={pts.map(([x,y])=>x+","+(350-y)).join(" ")} fill="none" stroke={C.pink} strokeWidth="4"/>{pts.filter((_,i)=>i%5===0).map(([x,y],i)=><Line key={i} x1={x} y1={y} x2={x} y2={350-y} color={C.muted}/>)}<Txt y={320}>{L("Compaction de l’ADN · schéma non à l’échelle","DNA packaging · not to scale")}</Txt></>;
  }
  case "monty-hall":{
  const opening=stage(p,.26,.56),reveal=stage(p,.65,.95);
- return <>{[115,320,525].map((x,i)=><g key={x}><Box x={x-63} y={75} w={126} h={185} stroke={i===0?C.blue:i===2?C.green:C.muted}><Txt x={x} y={170} size={35}>{i===2?"★":"●"}</Txt></Box><rect x={x-63} y={75} width={126*(1-(i===1?opening:i===2?reveal:0))} height="185" fill={palette[i]} stroke={C.white} rx="8"/><Txt x={x} y={55}>{i+1}</Txt></g>)}<Txt x={115} y={289} color={C.blue}>{L("Garder : 1/3","Stay: 1/3")}</Txt><Txt x={525} y={289} color={C.green}>{L("Changer : 2/3","Switch: 2/3")}</Txt><Txt y={326} size={13}>{L("Exemple d’une partie · règles standard","One example game · standard rules")}</Txt></>;
+ return <>{[115,320,525].map((x,i)=><g key={x}><Box x={x-63} y={75} w={126} h={185} stroke={i===0?C.blue:i===2?C.green:C.muted}><Txt x={x} y={170} size={19}>{i===2?L("Voiture","Car"):L("Chèvre","Goat")}</Txt></Box><rect x={x-63} y={75} width={126*(1-(i===1?opening:i===2?reveal:0))} height="185" fill={palette[i]} stroke={C.white} rx="8"/><Txt x={x} y={55}>{i+1}</Txt></g>)}<Txt x={115} y={289} color={C.blue}>{L("Garder : 1/3","Stay: 1/3")}</Txt><Txt x={525} y={289} color={C.green}>{L("Changer : 2/3","Switch: 2/3")}</Txt><Txt y={326} size={13}>{L("Exemple : porte 1 choisie · règles standard","Example: door 1 chosen · standard rules")}</Txt></>;
  }
  case "anniversaires":{
  const n=Math.max(2,Math.round(2+48*p));let no=1;for(let i=0;i<n;i++)no*=(365-i)/365;

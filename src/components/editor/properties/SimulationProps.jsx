@@ -1,4 +1,5 @@
 import { useLang } from "@/lib/i18n/LanguageContext";
+import { SPECTRUM } from "@/lib/editor/scienceModels";
 import { SIM_BY_KIND, SIM_KINDS, computeSimulation } from "@/lib/editor/simulations";
 import {
   addConfigFrom,
@@ -86,13 +87,15 @@ export default function SimulationProps({ el, onChange }) {
         {sim.kind === "dispersion" && <>
           <SliderField label={L("Incidence","Incidence")} value={sim.incidence??45} min={0} max={80} step={1} suffix="°" onChange={v=>patch({incidence:v})}/>
           <SliderField label={L("Angle du prisme","Prism angle")} value={sim.apex??45} min={20} max={65} step={1} suffix="°" onChange={v=>patch({apex:v})}/>
-          <SliderField label={L("Dispersion B","Dispersion B")} value={sim.dispersion??0.004} min={0} max={0.012} step={0.001} onChange={v=>patch({dispersion:v})}/>
+          <label className="block text-xs">{L("Dispersion B (µm²)","Dispersion B (µm²)")} : {Number(sim.dispersion??0.004).toFixed(3)}<input type="range" min={0} max={.012} step={.001} value={sim.dispersion??.004} onChange={e=>patch({dispersion:Number(e.target.value)})} className="w-full"/></label>
+          <SelectField label={L("Source lumineuse","Light source")} value={String(sim.wavelength||0)} options={[{value:"0",label:L("Blanche (7 échantillons)","White (7 samples)")},...SPECTRUM.map(([nm])=>({value:String(nm),label:nm+" nm"}))]} onChange={v=>patch({wavelength:Number(v)})}/>
+          <ToggleRow label={L("Afficher les normales","Show normals")} checked={sim.showNormals!==false} onChange={v=>patch({showNormals:v})}/>
         </>}
         {sim.kind === "fall" && <>
           <SliderField label={L("Masse","Mass")} value={sim.mass??1} min={0.1} max={10} step={0.1} suffix="kg" onChange={v=>patch({mass:v})}/>
           <SliderField label={L("Résistance c","Drag c")} value={sim.drag??0.1} min={0} max={2} step={0.05} suffix="kg/m" onChange={v=>patch({drag:v})}/>
           <SliderField label={L("Hauteur","Height")} value={sim.height??50} min={10} max={200} step={5} suffix="m" onChange={v=>patch({height:v})}/>
-          <SliderField label={L("Temps","Time")} value={sim.t??2} min={0} max={20} step={0.1} suffix="s" onChange={v=>patch({t:v})}/>
+          <SliderField label={L("Temps","Time")} value={sim.t??2} min={0} max={Math.max(20,Math.ceil(result.airImpact),sim.t||0)} step={0.1} suffix="s" onChange={v=>patch({t:v})}/>
         </>}
         {sim.kind === "lens" ? (
           <>
@@ -248,7 +251,7 @@ export default function SimulationProps({ el, onChange }) {
 
       <PanelSection title={L("Résultats", "Results")}>
         {sim.kind==="fall" && <div className="text-xs"> {L("Impact dans le vide","Vacuum impact")}: {fmt(result.vacuumImpact.toFixed(2),"s")} · {L("Avec air","With air")}: {fmt(result.airImpact.toFixed(2),"s")} </div>}
-        {sim.kind==="dispersion" && <div className="text-xs">{result.rays.map(r=><p key={r.nm}>{r.nm} nm : {r.deviation===null?L("Réflexion totale","Total reflection"):r.deviation.toFixed(2)+"°"}</p>)}</div>}
+        {sim.kind==="dispersion" && <div className="text-xs">{result.rays.map(r=><p key={r.nm}>{r.nm} nm : {r.deviation===null?L("Trajet non résolu","Unresolved trace"):r.deviation.toFixed(2)+"°"+(r.reflections?" · "+r.reflections+" "+L("réflexion(s) interne(s)","internal reflection(s)"):"")}</p>)}</div>}
         {sim.kind === "lens" ? (
           <ul className="space-y-0.5 text-[11px] tabular-nums text-foreground">
             <li>{L("Image", "Image")} : {result.ok ? `${fmt(result.v, "cm")} ${L("du centre optique", "from the optical centre")}` : L("à l'infini", "at infinity")}</li>

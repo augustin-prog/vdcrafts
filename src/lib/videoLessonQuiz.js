@@ -365,8 +365,8 @@ export const TOPIC_QUIZZES = {
       1
     ],
     [
-      "L’ADN nucléaire déroulé d’une cellule diploïde humaine mesure environ deux mètres.",
-      "Stretched nuclear DNA in a diploid human cell is about two metres long.",
+      "L’ADN nucléaire déroulé d’une cellule diploïde humaine avant réplication mesure environ deux mètres.",
+      "Stretched nuclear DNA in a diploid human cell before replication is about two metres long.",
       true,
       2
     ],
