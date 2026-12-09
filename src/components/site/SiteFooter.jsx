@@ -17,6 +17,7 @@ export default function SiteFooter() {
     { to: "/aide", label: t("nav.help") },
     { to: "/guide", label: "Guides" },
     { to: "/a-propos", label: t("nav.about") },
+    { to: "/a-propos", hash: "a-venir", label: lang === "en" ? "Coming soon" : "À venir" },
     { to: "/contact", label: "Contact" },
   ];
   const legal = [
@@ -46,7 +47,7 @@ export default function SiteFooter() {
           <ul className="mt-2.5 space-y-1.5">
             {product.map((item) => (
               <li key={item.label}>
-                <Link to={item.to} className={linkClass}>
+                <Link to={item.to} hash={item.hash} className={linkClass}>
                   {item.label}
                 </Link>
               </li>
