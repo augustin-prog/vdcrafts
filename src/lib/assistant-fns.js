@@ -1,5 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
+import { requireUser } from "@/lib/auth-middleware";
 import {
   aiDecision,
   loadConfig,
@@ -92,10 +93,10 @@ const Message = z.object({
 
 /**
  * Réponse de l'assistant du site.
- * Public par choix (le widget est visible par les visiteurs non connectés) :
- * le prompt système est fixé ici, l'entrée est bornée, aucune donnée utilisateur n'est lue.
+ * Génération réservée aux comptes authentifiés. La FAQ publique reste locale.
  */
 export const askAssistant = createServerFn({ method: "POST" })
+  .middleware([requireUser])
   .validator(
     z.object({
       messages: z.array(Message).min(1).max(12).refine((messages) => messages.at(-1)?.role === "user", "Dernier message invalide"),
@@ -108,16 +109,7 @@ export const askAssistant = createServerFn({ method: "POST" })
     const lang = data.lang === "en" ? "en" : "fr";
     const base44 = context.getBase44();
 
-    // 1. Le mode invité ne déclenche jamais d'appel génératif.
-    let user = null;
-    try {
-      user = await base44.auth.me();
-    } catch {
-      user = null;
-    }
-    if (!user) {
-      return { answer: LIMIT_MESSAGES[lang].guest, blocked: "guest", remaining: 0, limit: 0 };
-    }
+    const user = context.user;
 
     // 2. Quotas individuels, budget global et limitation de fréquence, avant toute dépense.
     const config = await loadConfig(base44);
