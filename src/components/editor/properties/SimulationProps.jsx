@@ -87,7 +87,7 @@ export default function SimulationProps({ el, onChange }) {
         {sim.kind === "dispersion" && <>
           <SliderField label={L("Incidence","Incidence")} value={sim.incidence??45} min={0} max={80} step={1} suffix="°" onChange={v=>patch({incidence:v})}/>
           <SliderField label={L("Angle du prisme","Prism angle")} value={sim.apex??45} min={20} max={65} step={1} suffix="°" onChange={v=>patch({apex:v})}/>
-          <NumberField label={L("Dispersion B (µm²)","Dispersion B (µm²)")} value={sim.dispersion??0.004} min={0} max={0.012} step={0.001} onChange={v=>patch({dispersion:Math.max(0,Math.min(.012,v))})}/>
+          <label className="block text-xs">{L("Dispersion B (µm²)","Dispersion B (µm²)")} : {(sim.dispersion??0.004).toFixed(3)}<input type="range" min={0} max={.012} step={.001} value={sim.dispersion??.004} onChange={e=>patch({dispersion:Number(e.target.value)})} className="w-full"/></label>
           <SelectField label={L("Source lumineuse","Light source")} value={String(sim.wavelength||0)} options={[{value:"0",label:L("Blanche (7 échantillons)","White (7 samples)")},...SPECTRUM.map(([nm])=>({value:String(nm),label:nm+" nm"}))]} onChange={v=>patch({wavelength:Number(v)})}/>
           <ToggleRow label={L("Afficher les normales","Show normals")} checked={sim.showNormals!==false} onChange={v=>patch({showNormals:v})}/>
         </>}
