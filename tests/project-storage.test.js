@@ -1,0 +1,10 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { contentBytes, boundedContentBytes, storageLimitBytes, canIncreaseStorage, measureOtherProjectBytes, MAX_PROJECT_CONTENT_BYTES } from "../src/lib/project-security.js";
+test("UTF-8 matches platform encoder",()=>{for(const v of [{a:"é"},{a:"😀"},{a:"\ud800"},{a:"漢字"},{}])assert.equal(contentBytes(v),new TextEncoder().encode(JSON.stringify(v)).length);});
+test("technical size limit",()=>{assert.equal(boundedContentBytes({text:"a".repeat(1000)}),1011);assert.throws(()=>boundedContentBytes({text:"a".repeat(MAX_PROJECT_CONTENT_BYTES)}),/10 Mo/);assert.throws(()=>boundedContentBytes({text:"é".repeat(MAX_PROJECT_CONTENT_BYTES/2)}),/10 Mo/);});
+test("plan limits",()=>{assert.equal(storageLimitBytes(200),200000000);assert.equal(storageLimitBytes(5000),5000000000);assert.throws(()=>storageLimitBytes(NaN));});
+test("cumulative limit and existing projects",()=>{assert.equal(canIncreaseStorage(190,0,10,200),true);assert.equal(canIncreaseStorage(190,0,11,200),false);assert.equal(canIncreaseStorage(195,20,19,200),true);assert.equal(canIncreaseStorage(195,20,21,200),false);assert.equal(canIncreaseStorage(190,20,20,200),true);});
+const mock={count:async()=>2,filter:async(q,o)=>o.cursor?{items:[{id:"b",created_by_id:"u"}],has_more:false}:{items:[{id:"a",owner_id:"u",content_bytes:40}],has_more:true,next_cursor:"next"},get:async()=>({id:"b",created_by_id:"u",content:{x:"é"}})};
+test("legacy content and pagination",async()=>assert.equal(await measureOtherProjectBytes(mock,"u"),50));
+test("incomplete or foreign scan fails closed",async()=>{await assert.rejects(measureOtherProjectBytes({...mock,count:async()=>3},"u"));await assert.rejects(measureOtherProjectBytes({...mock,filter:async()=>({items:[{id:"z",owner_id:"other",content_bytes:20}],has_more:false})},"u"));});
