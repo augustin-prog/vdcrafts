@@ -24,6 +24,7 @@ import ScienceProps from "./ScienceProps";
 import GeometryProps from "./GeometryProps";
 import SimulationProps from "./SimulationProps";
 import FormulaProps from "./FormulaProps";
+import MathProps from "./MathProps";
 
 export default function TypeProps({
   el,
@@ -390,6 +391,10 @@ export default function TypeProps({
 
   if (el.type === "sim") {
     return <SimulationProps el={el} onChange={onChange} />;
+  }
+
+  if (el.type === "math") {
+    return <MathProps el={el} onChange={onChange} onStyle={onStyle} />;
   }
 
   if (el.type === "formula") {

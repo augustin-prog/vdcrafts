@@ -1,3 +1,4 @@
+import { mathDefaults } from "./mathModels";
 import { GEO_DEFAULTS } from "./geometry";
 import { SIM_DEFAULTS } from "./simulations";
 import { autoLabel } from "@/lib/i18n/autoLabels";
@@ -80,6 +81,7 @@ const TYPE_NAMES = {
   geometry: "Construction géométrique",
   sim: "Simulation",
   formula: "Formule",
+  math: "Mathématiques",
 };
 
 export function createElement(type, props = {}) {
@@ -393,6 +395,8 @@ export function createElement(type, props = {}) {
         sim: { ...SIM_DEFAULTS[props.sim?.kind || "lens"], ...(props.sim || {}) },
         style: { ...base.style, fill: "#ffffff", stroke: "#17243C", strokeWidth: 1.5, accent: "#2475ED" },
       };
+    case "math":
+      return { ...base, w: props.w ?? 600, h: props.h ?? 330, math: { ...mathDefaults(props.math?.kind), ...(props.math || {}) }, style: { ...base.style, fill: "#ffffff", stroke: "#17243C", textColor: "#17243C", accent: "#2475ED", ...(props.style || {}) } };
     case "formula":
       return {
         ...base,
@@ -541,6 +545,7 @@ export function cloneElement(el, offset = 20) {
       : undefined,
     dims: el.dims ? { ...el.dims } : undefined,
     formula: el.formula ? { ...el.formula } : undefined,
+    math: el.math ? { ...el.math } : undefined,
     interactions: [],
     animations: el.animations ? el.animations.map((a) => ({ ...a, id: uid() })) : [],
   };

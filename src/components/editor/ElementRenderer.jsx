@@ -13,6 +13,7 @@ import ScienceFigure from "./figures/ScienceFigure";
 import GeometryFigure from "./figures/GeometryFigure";
 import SimulationFigure from "./figures/SimulationFigure";
 import FormulaFigure from "./figures/FormulaFigure";
+import MathFigure from "./figures/MathFigure";
 import MapShape from "./MapShape";
 
 function TextBody({ el }) {
@@ -246,6 +247,10 @@ export default function ElementRenderer({
       break;
     case "sim":
       body = <SimulationFigure el={el} w={el.w} h={el.h} style={el.style} />;
+      hit = <rect width={el.w} height={el.h} fill="transparent" />;
+      break;
+    case "math":
+      body = <MathFigure el={el} w={el.w} h={el.h} style={el.style} />;
       hit = <rect width={el.w} height={el.h} fill="transparent" />;
       break;
     case "formula":
