@@ -1,3 +1,4 @@
+import { MATH_MODES, mathDefaults } from "./mathModels";
 import {
   Brain,
   ChartColumn,
@@ -33,6 +34,7 @@ export const INSERT_CATEGORIES = [
   { id: "data", fr: "Graphiques et tableaux", en: "Charts and tables" },
   { id: "diagrams", fr: "Schémas", en: "Diagrams" },
   { id: "geometry", fr: "Géométrie", en: "Geometry" },
+  { id: "math", fr: "Mathématiques", en: "Mathematics" },
   { id: "science", fr: "Sciences", en: "Science" },
   { id: "visuals", fr: "Visuels", en: "Visuals" },
   { id: "interactive", fr: "Interactif", en: "Interactive" },
@@ -213,6 +215,7 @@ const buildLegend = (values) => {
 };
 
 export const INSERT_ITEMS = [
+  ...MATH_MODES.map(mode=>({id:"math-"+mode.kind,cat:"math",sub:{fr:"Nombres et calculs",en:"Numbers and arithmetic"},fr:mode.fr,en:mode.en,hintFr:mode.hintFr,hintEn:mode.hintEn,keywords:"mathématiques maths collège",icon:Sigma,build:()=>[createElement("math",{name:mode.fr,math:mathDefaults(mode.kind)})]})),
  {id:"sim-dispersion",cat:"science",sub:SUB.simulations,fr:"Dispersion lumineuse",en:"Light dispersion",hintFr:"Prisme et spectre",hintEn:"Prism and spectrum",keywords:"optique prisme lumière",icon:Atom,build:()=>[createElement("sim",{sim:{kind:"dispersion"},w:760,h:480})]},
  {id:"sim-fall",cat:"science",sub:SUB.simulations,fr:"Chute avec et sans air",en:"Fall with and without air",hintFr:"Comparaison des chutes",hintEn:"Compare falling bodies",keywords:"gravité chute frottements",icon:Atom,build:()=>[createElement("sim",{sim:{kind:"fall"},w:760,h:480})]},
   ...mapItems,
