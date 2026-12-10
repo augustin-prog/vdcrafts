@@ -1,4 +1,4 @@
-import { parseRational, rational, operate, exact, decimal, compare, boundedInt, gcd, factors, power, fractionParts, evaluateMath, mathDefaults } from "./mathModels";
+import { parseRational, rational, operate, exact, decimal, compare, boundedInt, gcd, factors, power, fractionParts, evaluateMath, mathDefaults } from "./mathModels.js";
 
 export const LIMITS={place:[1,6],line:[2,12],fraction:[1,6],calc:[2,8],divisibility:[2,8],power:[1,6],ratio:[2,8]};
 const symbols={"⁰":"0","¹":"1","²":"2","³":"3","⁴":"4","⁵":"5","⁶":"6","⁷":"7","⁸":"8","⁹":"9","⁻":"-"};

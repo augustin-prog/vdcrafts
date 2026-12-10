@@ -545,7 +545,7 @@ export function cloneElement(el, offset = 20) {
       : undefined,
     dims: el.dims ? { ...el.dims } : undefined,
     formula: el.formula ? { ...el.formula } : undefined,
-    math: el.math ? { ...el.math } : undefined,
+    math: el.math ? { ...el.math, ...(Array.isArray(el.math.rows) ? { rows: el.math.rows.map(row => Array.isArray(row) ? [...row] : []) } : {}), ...(Array.isArray(el.math.ops) ? { ops: [...el.math.ops] } : {}) } : undefined,
     interactions: [],
     animations: el.animations ? el.animations.map((a) => ({ ...a, id: uid() })) : [],
   };
