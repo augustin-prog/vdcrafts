@@ -30,3 +30,31 @@ Where ideas come to life.
 ## Réseaux officiels
 
 - [Linktree](https://linktr.ee/VDCrafts)
+
+## Cours interactifs et tutoriels
+
+- [Dispersion de la lumière par un prisme](https://vdcrafts.com/guides/dispersion-lumineuse)
+- [Chute des objets et résistance de l’air](https://vdcrafts.com/guides/chute-resistance-air)
+- [Lentille convergente : rayons lumineux et formation de l’image](https://vdcrafts.com/guides/lentille-convergente)
+- [Pourquoi le Groenland paraît-il aussi grand que l’Afrique ?](https://vdcrafts.com/guides/groenland-afrique)
+- [Pourquoi les logos se simplifient-ils ?](https://vdcrafts.com/guides/logos-simplification)
+- [Quelle est la taille du Soleil ?](https://vdcrafts.com/guides/taille-soleil)
+- [Que se passe-t-il si on plie une feuille 42 fois ?](https://vdcrafts.com/guides/plier-papier)
+- [Pourquoi le sang n’est-il pas bleu ?](https://vdcrafts.com/guides/sang-rouge)
+- [Comment Internet traverse-t-il les océans ?](https://vdcrafts.com/guides/cables-sous-marins)
+- [Comment fonctionne la shrinkflation ?](https://vdcrafts.com/guides/shrinkflation)
+- [Pourquoi regarder les étoiles revient-il à regarder le passé ?](https://vdcrafts.com/guides/etoiles-passe)
+- [Comment l’effet de leurre influence-t-il nos choix ?](https://vdcrafts.com/guides/effet-leurre)
+- [Pourquoi les illusions d’optique nous trompent-elles ?](https://vdcrafts.com/guides/illusions-optique)
+- [Comment la Pangée s’est-elle fragmentée ?](https://vdcrafts.com/guides/pangee)
+- [Quelle longueur d’ADN contient une cellule humaine ?](https://vdcrafts.com/guides/adn-cellule)
+- [Pourquoi changer de porte au jeu de Monty Hall ?](https://vdcrafts.com/guides/monty-hall)
+- [Pourquoi 23 personnes suffisent-elles au paradoxe des anniversaires ?](https://vdcrafts.com/guides/anniversaires)
+- [Cléopâtre était-elle proche de l’époque des pyramides ?](https://vdcrafts.com/guides/cleopatre-pyramides)
+- [Pourquoi 1816 est-elle appelée l’année sans été ?](https://vdcrafts.com/guides/annee-sans-ete)
+- [Pourquoi l’Afrique pourrait-elle un jour se séparer en deux ?](https://vdcrafts.com/guides/rift-africain)
+- [Créer une carte personnalisée](https://vdcrafts.com/guides/tutoriel-carte)
+- [Transformer des données en graphique](https://vdcrafts.com/guides/tutoriel-graphique)
+- [Découvrir les possibilités de VDCrafts](https://vdcrafts.com/guides/decouverte-vdcrafts)
+- [Une idée, quatre représentations](https://vdcrafts.com/guides/quatre-representations)
+- [Comment organiser ses créations au même endroit ?](https://vdcrafts.com/guides/centraliser-creations)

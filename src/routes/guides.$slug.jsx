@@ -9,6 +9,21 @@ import LensLesson from "@/components/site/LensLesson";
 import { GUIDES, guideBySlug } from "@/lib/guides";
 import { useLang } from "@/lib/i18n/LanguageContext";
 
+const SEO_TITLES = {
+  "carte-geographique": "Créer une carte ou un croquis de géographie en ligne",
+  "carte-historique": "Créer une carte historique personnalisée en ligne",
+  "schema-scientifique": "Créer un schéma scientifique en ligne",
+  "graphique": "Créer un graphique à partir de données",
+  "frise-chronologique": "Créer une frise chronologique en ligne",
+  "carte-mentale": "Créer une carte mentale en ligne",
+  "figure-geometrique": "Construire une figure géométrique en ligne",
+  "presentation-animee": "Créer une présentation animée et interactive",
+  "page-blanche": "Créer un support visuel personnalisé",
+  "lentille-convergente": "Lentille convergente : cours et simulation interactive",
+  "dispersion-lumineuse": "Dispersion de la lumière par un prisme : simulation et cours",
+  "chute-resistance-air": "Chute libre et résistance de l’air : simulation et cours"
+};
+
 export const Route = createFileRoute("/guides/$slug")({
   loader: ({ params }) => {
     const guide = guideBySlug(params.slug);
@@ -18,11 +33,12 @@ export const Route = createFileRoute("/guides/$slug")({
   head: ({ loaderData }) => {
     const guide = loaderData?.guide;
     if (!guide) return { meta: [{ title: "Guide — VDCrafts" }] };
+    const pageTitle = `${SEO_TITLES[guide.slug] || guide.title.fr} — ${guide.lesson === "topic" ? "Cours VDCrafts" : "VDCrafts"}`;
     return {
       meta: [
-        { title: `${guide.title.fr} — guide VDCrafts` },
+        { title: pageTitle },
         { name: "description", content: guide.intro.fr },
-        { property: "og:title", content: `${guide.title.fr} — guide VDCrafts` },
+        { property: "og:title", content: pageTitle },
         { property: "og:description", content: guide.intro.fr },
         { property: "og:url", content: `https://vdcrafts.com/guides/${guide.slug}` },
       ],
