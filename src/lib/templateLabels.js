@@ -48,6 +48,14 @@ export const TEMPLATE_TEXT = {
     title: { fr: "Carte à animer", en: "Animated map" },
     text: { fr: "Carte au choix, étapes et interactions.", en: "Map of your choice, steps and interactions." },
   },
+  orgchart: {
+    title: { fr: "Organigramme", en: "Organizational chart" },
+    text: { fr: "Organisez vos idées, équipes ou processus avec des blocs et des liens personnalisables.", en: "Organize ideas, teams or processes with customizable blocks and connections." },
+  },
+  data: {
+    title: { fr: "Tableau et graphique", en: "Table and chart" },
+    text: { fr: "Saisissez vos données dans un tableau et représentez-les sous forme de graphique.", en: "Enter your data in a table and visualize it as a chart." },
+  },
 };
 
 export const TEMPLATE_CATEGORIES = [

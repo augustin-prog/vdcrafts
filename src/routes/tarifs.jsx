@@ -18,7 +18,7 @@ export const Route = createFileRoute("/tarifs")({
       {
         name: "description",
         content:
-          "Les offres VDCrafts : Invité sans compte, Free et Pro. Limites, exports, partage privé et réponses générées. Offre Pro en préparation, mode test.",
+          "Découvrez les offres VDCrafts : création sans compte, compte Free gratuit et future offre Pro. Aucun abonnement nécessaire pour commencer.",
       },
       { property: "og:url", content: "https://vdcrafts.com/tarifs" },
     ],
@@ -165,8 +165,8 @@ function PricingPage() {
       eyebrow={L("Offres", "Plans")}
       title={L("Créez librement, payez seulement si vous en avez besoin.", "Create freely, pay only if you need to.")}
       intro={L(
-        "Le mode invité et l'offre Free couvrent l'essentiel des outils. L'offre Pro est en préparation : elle est présentée ici en mode test, sans paiement réel.",
-        "Guest mode and the Free plan cover the essential tools. The Pro plan is being prepared: it is shown here in test mode, without real payment.",
+        "Créez gratuitement, avec ou sans compte. L'offre Free permet de conserver vos supports en ligne. L'offre Pro, en préparation, sera facultative.",
+        "Create for free, with or without an account. The Free plan lets you keep projects online. The upcoming Pro plan will be optional.",
       )}
       wide
     >
@@ -174,8 +174,8 @@ function PricingPage() {
         <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-brand-yellow-ink" />
         <p className="text-[11.5px] leading-relaxed text-foreground/85">
           {L(
-            "Mode test : aucun paiement réel n'est possible, aucune carte bancaire n'est demandée ni conservée. L'offre Pro est en préparation et son activation se fait par un paiement simulé, confirmé côté serveur.",
-            "Test mode: no real payment is possible, no bank card is requested or stored. The Pro plan is being prepared and is activated through a simulated payment confirmed server-side.",
+            "L'offre Pro n'est pas encore ouverte à la souscription publique. Aucun paiement réel n'est effectué pour le moment.",
+            "The Pro plan is not yet open for public subscriptions. No real payments are processed at present.",
           )}
         </p>
       </div>
@@ -187,8 +187,8 @@ function PricingPage() {
           price={L("Gratuit", "Free")}
           points={guestPoints}
           note={L(
-            "Les limites du mode invité sont appliquées dans l'éditeur. Ce ne sont pas des protections techniques : un utilisateur averti peut les contourner.",
-            "Guest limits are applied in the editor. They are not technical protections: an informed user can bypass them.",
+            "Essayez les outils sans inscription. Pour conserver vos supports en ligne et profiter de davantage de possibilités, créez un compte Free gratuit.",
+            "Try the tools without signing up. To keep projects online and access more options, create a free account.",
           )}
           cta={L("Essayer sans compte", "Try without an account")}
           onChoose={() => navigate({ to: "/demo" })}
@@ -293,8 +293,8 @@ function PricingPage() {
           <h2 className="text-[12.5px] font-bold text-foreground">{L("Changer d'offre", "Changing plans")}</h2>
           <p className="mt-1 text-[11.5px] leading-relaxed text-muted-foreground">
             {L(
-              "Si une fonctionnalité dépasse votre offre, VDCrafts vous indique l'offre correspondante et le chemin pour y accéder. Le retour à Free est immédiat après une résiliation effective ou un remboursement simulé.",
-              "If a feature exceeds your plan, VDCrafts points you to the matching plan and how to reach it. Returning to Free is immediate after an effective cancellation or a simulated refund.",
+              "Choisissez l'offre adaptée à vos besoins. Vous pouvez continuer à utiliser Free sans abonnement payant. Le retour à Free intervient à la fin effective de votre abonnement.",
+              "Choose the plan that suits your needs. You can keep using Free without a paid subscription. You return to Free when your subscription effectively ends.",
             )}
           </p>
         </div>
@@ -303,8 +303,8 @@ function PricingPage() {
       <div className="mt-7 flex flex-wrap items-center gap-3 rounded-xl border border-border bg-card p-4">
         <p className="min-w-0 flex-1 text-[12px] text-muted-foreground">
           {L(
-            "Vous pouvez commencer sans compte : votre travail reste dans votre navigateur et peut être transféré à la création du compte.",
-            "You can start without an account: your work stays in your browser and can be transferred when you create one.",
+            "Vous pouvez commencer sans compte. Exportez votre support avant de quitter l'éditeur pour en conserver une copie. Créer un compte Free permet d'enregistrer vos futurs supports en ligne.",
+            "You can start without an account. Export your project before leaving the editor to keep a copy. A Free account lets you save future projects online.",
           )}
         </p>
         <button
