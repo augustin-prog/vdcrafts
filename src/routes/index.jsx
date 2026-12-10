@@ -20,10 +20,10 @@ export const Route = createFileRoute("/")({
       {
         name: "description",
         content:
-          "VDCrafts est une plateforme de création visuelle et interactive : cartes, schémas, graphiques, frises et présentations animées. Mode invité, compte gratuit, export PNG, PDF et SVG.",
+          "Créez des cartes, croquis, schémas et présentations interactives avec VDCrafts. Explorez aussi des cours gratuits, des simulations scientifiques et des quiz.",
       },
       { property: "og:title", content: "VDCrafts — Créez, animez et donnez vie à vos idées." },
-      { property: "og:description", content: "Cartes, schémas, graphiques et présentations animées, pour tous les publics." },
+      { property: "og:description", content: "Cartes, schémas, graphiques et présentations animées, cours interactifs et simulations scientifiques." },
       { property: "og:type", content: "website" },
       { property: "og:image", content: "https://vdcrafts.com/favicon.png" },
       { property: "og:image:alt", content: "Logo VDCrafts" },
@@ -38,7 +38,7 @@ export const Route = createFileRoute("/")({
           "@id": "https://vdcrafts.com/#website",
           "url": "https://vdcrafts.com/",
           "name": "VDCrafts",
-          "description": "VDCrafts est une plateforme de création visuelle et interactive : cartes et croquis géographiques, schémas scientifiques, graphiques, frises chronologiques et présentations animées.",
+          "description": "VDCrafts est une plateforme de création visuelle et interactive : cartes et croquis géographiques, schémas scientifiques, graphiques, frises chronologiques et présentations animées, avec des cours interactifs gratuits et des quiz.",
           "publisher": {
             "@id": "https://vdcrafts.com/#organization"
           },
@@ -53,7 +53,7 @@ export const Route = createFileRoute("/")({
           "name": "VDCrafts",
           "url": "https://vdcrafts.com/",
           "logo": "https://vdcrafts.com/favicon.png",
-          "description": "VDCrafts est une plateforme de création visuelle et interactive : cartes et croquis géographiques, schémas scientifiques, graphiques, frises chronologiques et présentations animées.",
+          "description": "VDCrafts est une plateforme de création visuelle et interactive : cartes et croquis géographiques, schémas scientifiques, graphiques, frises chronologiques et présentations animées, avec des cours interactifs gratuits et des quiz.",
           "sameAs": [
             "https://linktr.ee/VDCrafts"
           ]

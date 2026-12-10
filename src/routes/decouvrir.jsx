@@ -8,11 +8,11 @@ import { useLang } from "@/lib/i18n/LanguageContext";
 export const Route = createFileRoute("/decouvrir")({
   head: () => ({
     meta: [
-      { title: "Découvrir VDCrafts — cours et tutoriels" },
+      { title: "Cours interactifs, simulations et quiz gratuits — VDCrafts" },
       {
         name: "description",
         content:
-          "Découvrez les cours, animations, exercices et tutoriels gratuits de VDCrafts.",
+          "Apprenez avec des cours interactifs, des simulations de physique, des animations en géographie et en sciences, des quiz et des tutoriels gratuits.",
       },
       { property: "og:url", content: "https://vdcrafts.com/decouvrir" },
     ],
@@ -35,6 +35,9 @@ function DiscoverPage() {
       }
       wide
     >
+      <nav aria-label={lang === "en" ? "Physics simulations" : "Simulations de physique"} className="mb-5 flex flex-wrap gap-x-5 gap-y-2 text-sm text-primary">
+        {[["lentille-convergente", "Lentille convergente", "Converging lens"], ["dispersion-lumineuse", "Dispersion de la lumière", "Light dispersion"], ["chute-resistance-air", "Chute et résistance de l’air", "Falling and air resistance"]].map(([slug, fr, en]) => <Link key={slug} to="/guides/$slug" params={{ slug }} className="hover:underline">{lang === "en" ? en : fr}</Link>)}
+      </nav>
       <section id="cours" className="mb-8 scroll-mt-24"><LearningCatalog /></section>
       <div className="mt-8 flex flex-wrap gap-2">
         <TryButton className="h-10 px-4 text-[12.5px]" />

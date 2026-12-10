@@ -166,7 +166,7 @@ function PricingPage() {
       title={L("Créez librement, payez seulement si vous en avez besoin.", "Create freely, pay only if you need to.")}
       intro={L(
         "Le mode invité et l'offre Free couvrent l'essentiel des outils. L'offre Pro est en préparation : elle est présentée ici en mode test, sans paiement réel.",
-        "Guest mode and the Free plan cover the essential tools. The Plus plan is being prepared: it is shown here in test mode, without real payment.",
+        "Guest mode and the Free plan cover the essential tools. The Pro plan is being prepared: it is shown here in test mode, without real payment.",
       )}
       wide
     >
@@ -175,7 +175,7 @@ function PricingPage() {
         <p className="text-[11.5px] leading-relaxed text-foreground/85">
           {L(
             "Mode test : aucun paiement réel n'est possible, aucune carte bancaire n'est demandée ni conservée. L'offre Pro est en préparation et son activation se fait par un paiement simulé, confirmé côté serveur.",
-            "Test mode: no real payment is possible, no bank card is requested or stored. The Plus plan is being prepared and is activated through a simulated payment confirmed server-side.",
+            "Test mode: no real payment is possible, no bank card is requested or stored. The Pro plan is being prepared and is activated through a simulated payment confirmed server-side.",
           )}
         </p>
       </div>

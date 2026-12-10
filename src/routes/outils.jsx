@@ -9,7 +9,7 @@ import { cn } from "@/lib/utils";
 export const Route = createFileRoute("/outils")({
   head: () => ({
     meta: [
-      { title: "Outils de l'éditeur — VDCrafts" },
+      { title: "Outils de dessin, cartographie et création visuelle — VDCrafts" },
       {
         name: "description",
         content:

@@ -6,11 +6,11 @@ import { useLang } from "@/lib/i18n/LanguageContext";
 export const Route = createFileRoute("/fonctionnalites")({
   head: () => ({
     meta: [
-      { title: "Fonctionnalités — VDCrafts" },
+      { title: "Éditeur de cartes, schémas et présentations interactives — VDCrafts" },
       {
         name: "description",
         content:
-          "Éditeur vectoriel, calques, cartes vectorielles, graphiques, interactions sans code, animations, mode présentation, partage privé et exports : ce que VDCrafts permet réellement.",
+          "Créez des cartes et croquis géographiques, des graphiques et des supports animés avec un éditeur vectoriel, des calques et des interactions sans code.",
       },
       { property: "og:url", content: "https://vdcrafts.com/fonctionnalites" },
     ],
@@ -145,6 +145,12 @@ function FeaturesPage() {
         ))}
       </div>
 
+      <nav aria-label={lang === "en" ? "Creation guides" : "Guides de création"} className="mt-7 rounded-xl border border-border bg-card p-5">
+        <h2 className="text-sm font-bold">{lang === "en" ? "Learn to create" : "Apprendre à créer"}</h2>
+        <div className="mt-3 flex flex-wrap gap-x-5 gap-y-2 text-sm text-primary">
+          {[["carte-geographique", "Créer un croquis géographique", "Create a geographic sketch"], ["schema-scientifique", "Créer un schéma scientifique", "Create a scientific diagram"], ["graphique", "Créer un graphique", "Create a chart"], ["frise-chronologique", "Créer une frise chronologique", "Create a timeline"]].map(([slug, fr, en]) => <Link key={slug} to="/guides/$slug" params={{ slug }} className="hover:underline">{lang === "en" ? en : fr}</Link>)}
+        </div>
+      </nav>
       <div className="mt-7 flex flex-wrap gap-2">
         <Link to="/outils" className="inline-flex h-9 items-center gap-1.5 rounded-md bg-primary px-3.5 text-[12px] font-semibold text-primary-foreground">
           {lang === "en" ? "See every tool" : "Voir tous les outils"} <ArrowRight className="h-3.5 w-3.5" />
