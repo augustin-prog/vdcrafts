@@ -74,6 +74,10 @@
     "owner_id": {
       "type": "string",
       "description": "Propriétaire logique fixé exclusivement par le serveur. Les supports historiques utilisent created_by_id."
+    },
+    "content_bytes": {
+      "type": "number",
+      "description": "Taille UTF-8 du JSON de contenu, calculée côté serveur. Facultatif pour les supports historiques."
     }
   },
   "rls": {

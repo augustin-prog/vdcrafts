@@ -2,13 +2,18 @@ import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireUser } from "@/lib/auth-middleware";
 import { projectCount } from "@/lib/billing/entitlements.server";
+import { boundedContentBytes } from "./project-security.js";
 import { createOwnedProject, getOwnedProject, listOwnedProjects, updateOwnedContent, updateOwnedMetadata, purgeOwnedProject } from "@/lib/project-access.server";
 
 const id = z.string().min(1).max(80);
 const title = z.string().trim().min(1).max(200);
 const folder = z.string().trim().max(120);
 const tags = z.array(z.string().max(60)).max(30);
-const content = z.record(z.string(), z.any());
+// Reject oversized nested data at validation, before database access.
+// The shared service independently checks internal callers.
+const content = z.custom(value => {
+  try { boundedContentBytes(value); return true; } catch { return false; }
+}, { message: "Contenu invalide ou trop volumineux (maximum 10 Mo par support)." });
 const ProjectInput = z.object({
   title,
   description: z.string().max(2000).optional(),

@@ -1,6 +1,6 @@
 import { buildEntitlements } from "@/lib/billing/entitlements.server";
 import { activeProjectQuery, isTrashed } from "@/lib/trash";
-import { ownsProject, ownedProjectQuery, contentCounts, contentViolations } from "./project-security.js";
+import { ownsProject, ownedProjectQuery, contentCounts, contentViolations, contentBytes, boundedContentBytes, storageLimitBytes, canIncreaseStorage, measureOtherProjectBytes } from "./project-security.js";
 
 const rows = page => Array.isArray(page) ? page : page?.items || [];
 export const refuse = message => Object.assign(new Error(message), { status: 403 });
@@ -46,15 +46,26 @@ export async function checkFolderQuota(base44, userId, folder, limit, excludedId
   if (folders.size >= limit) throw refuse(`Limite de dossiers atteinte (${limit}).`);
   if (result.truncated) throw new Error("Impossible de vérifier complètement le quota des dossiers.");
 }
+// Every content write, including community copies, shares this quota check.
+async function assertStorageQuota(base44, userId, limits, nextBytes, previousBytes = 0, projectId) {
+  const limit = storageLimitBytes(limits.storage_mb);
+  if (projectId && nextBytes <= previousBytes) return;
+  const others = await measureOtherProjectBytes(entity(base44), userId, projectId);
+  if (!canIncreaseStorage(others, previousBytes, nextBytes, limit)) {
+    throw refuse(`Quota de stockage atteint (${limits.storage_mb} Mo). Réduisez vos supports ou libérez de la place dans la corbeille.`);
+  }
+}
 export async function createOwnedProject(base44, userId, data) {
   const { limits, usage, plan } = await creationStage("QUOTA", () => buildEntitlements(base44, userId));
   if (limits.projects >= 0 && usage.projects >= limits.projects) throw refuse(`Limite de supports atteinte : l'offre ${plan} permet ${limits.projects} supports en ligne.`);
   const content = data.content || {};
+  const bytes = boundedContentBytes(content);
   const counts = contentCounts(content);
   const violations = contentViolations(limits, counts);
   if (violations.length) throw refuse(`Ce support dépasse l'offre ${plan} (${violations.join(", ")} au maximum).`);
   const folder = String(data.folder || "").trim();
   await creationStage("FOLDER", () => checkFolderQuota(base44, userId, folder, limits.folders));
+  await assertStorageQuota(base44, userId, limits, bytes);
   return creationStage("WRITE", () => entity(base44).create({
     owner_id: userId,
     title: data.title,
@@ -65,6 +76,7 @@ export async function createOwnedProject(base44, userId, data) {
     folder,
     tags: data.tags || [],
     content,
+    content_bytes: bytes,
     page_count: counts.pages,
     cover_color: data.cover_color || "#2475ED",
     deleted_at: "",
@@ -76,11 +88,13 @@ export async function updateOwnedContent(base44, userId, data) {
   const project = await getOwnedProject(base44, userId, data.id);
   if (isTrashed(project)) throw refuse("Restaurez ce support depuis la corbeille avant de le modifier.");
   const { limits, plan } = await buildEntitlements(base44, userId);
+  const bytes = boundedContentBytes(data.content);
   const counts = contentCounts(data.content);
   const before = contentCounts(project.content || {});
   const violations = contentViolations(limits, counts, before);
   if (violations.length) throw refuse(`Ce support dépasse l'offre ${plan} (${violations.join(", ")} au maximum). La modification n'a pas été enregistrée.`);
-  const patch = { content: data.content, page_count: counts.pages };
+  await assertStorageQuota(base44, userId, limits, bytes, contentBytes(project.content ?? {}), project.id);
+  const patch = { content: data.content, content_bytes: bytes, page_count: counts.pages };
   if (data.title !== undefined) patch.title = data.title;
   await entity(base44).update(data.id, patch);
   return { saved: true, page_count: counts.pages };
