@@ -1,6 +1,6 @@
 import { useLang } from "@/lib/i18n/LanguageContext";
 import { MATH_MODES, mathDefaults } from "@/lib/editor/mathModels";
-import { LIMITS, rowsOf, resizeRows, operatorsOf } from "@/lib/editor/mathRows";
+import { LIMITS, rowsOf, resizeRows, operatorsOf, mathViewHeight } from "@/lib/editor/mathRows";
 import { PanelSection, TextField, SelectField, ToggleRow, SmallButton, ColorField } from "../controls";
 
 export default function MathProps({el,onChange,onStyle}) {
@@ -31,6 +31,7 @@ export default function MathProps({el,onChange,onStyle}) {
     <ToggleRow label={L("Afficher les réponses","Show answers")} checked={math.showAnswer!==false} onChange={v=>patch({showAnswer:v})}/>
     <ColorField label={L("Couleur principale","Accent colour")} value={el.style.accent||"#2475ED"} onChange={v=>onStyle({accent:v})}/>
     <ColorField label={L("Couleur du texte","Text colour")} value={el.style.textColor||"#17243C"} onChange={v=>onStyle({textColor:v})}/>
+    <SmallButton variant="outline" className="w-full" onClick={()=>onChange({h:Math.round((el.w||600)*mathViewHeight(mode.kind,rows.length)/600)})}>{L("Adapter la hauteur au contenu","Fit height to content")}</SmallButton>
     <SmallButton variant="outline" className="w-full" onClick={()=>onChange({math:mathDefaults(mode.kind)})}>{L("Réinitialiser","Reset")}</SmallButton>
   </PanelSection>;
 }

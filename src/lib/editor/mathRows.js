@@ -97,6 +97,9 @@ export function multiRatio(rows) {
  });
  return {columns,coefficient:exact(k),percent:decimal(operate(operate(operate(b,a,"-"),a,"/"),rational(100n),"*"))};
 }
+export function mathViewHeight(kind,count) {
+ return kind==="place"?Math.max(330,65+count*116):kind==="fraction"?Math.max(330,65+count*135):kind==="power"?Math.max(330,65+count*90):kind==="calc"?Math.max(330,150+count*31):kind==="divisibility"?Math.max(350,175+count*27):kind==="line"?390:330;
+}
 export function evaluateRows(s) {
  const rows=rowsOf(s);
  switch(s.kind){

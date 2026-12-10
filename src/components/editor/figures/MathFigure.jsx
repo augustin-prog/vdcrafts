@@ -1,6 +1,6 @@
 import { useLang } from "@/lib/i18n/LanguageContext";
 import { MATH_MODES, mathDefaults } from "@/lib/editor/mathModels";
-import { rowsOf, evaluateRows } from "@/lib/editor/mathRows";
+import { rowsOf, evaluateRows, mathViewHeight } from "@/lib/editor/mathRows";
 const errors={"zero-denominator":["Division par zéro impossible.","Division by zero is undefined."],"invalid-number":["Nombre invalide ou champ vide.","Invalid number or empty field."],"invalid-integer":["Entier attendu.","Integer expected."],"out-of-range":["Valeur hors limites.","Value outside supported bounds."],"undefined-power":["0⁰ non défini.","0⁰ undefined."],"non-terminating":["Le résultat n'a pas d'écriture décimale finie.","The result has no terminating decimal representation."]};
 const superDigits="⁰¹²³⁴⁵⁶⁷⁸⁹";
 const exp=n=>String(n).split("").map(c=>c==="-"?"⁻":superDigits[Number(c)]).join("");
@@ -20,7 +20,7 @@ export default function MathFigure({el,w,h,style={}}){
  let result,error;
  try{result=evaluateRows(s)}catch(e){error=errors[e.message]||["Valeurs invalides.","Invalid values."]}
  const kind=mode.kind;
- const H=kind==="place"?Math.max(330,65+rows.length*116):kind==="fraction"?Math.max(330,65+rows.length*135):kind==="power"?Math.max(330,65+rows.length*90):kind==="calc"?Math.max(330,150+rows.length*31):kind==="divisibility"?Math.max(330,150+rows.length*27):kind==="line"?390:330;
+ const H=mathViewHeight(kind,rows.length);
  let body=null;
  if(error)body=<T y={H/2} size={19}>{L(...error)}</T>;
  else if(kind==="place"){
@@ -34,7 +34,7 @@ export default function MathFigure({el,w,h,style={}}){
  }else if(kind==="line"){
   const px=v=>40+(v-result.min)/(result.max-result.min)*520;
   body=<g>
-   {rows.map((r,i)=><T key={i} x={100+(i%3)*200} y={66+Math.floor(i/3)*18} size={14} max={190}>{String.fromCharCode(65+i)+" = "+loc(r[0])}</T>)}
+   {rows.map((r,i)=><T key={i} x={100+(i%3)*200} y={57+Math.floor(i/3)*16} size={14} max={190}>{String.fromCharCode(65+i)+" = "+loc(r[0])}</T>)}
    <path d="M40 190 H560 M550 183 L560 190 L550 197" fill="none" stroke={ink} strokeWidth="2"/>
    {result.ticks.map((v,i)=><g key={i}><line x1={px(v)} x2={px(v)} y1="183" y2="197" stroke={ink}/><T x={px(v)} y={213} size={11} max={38}>{loc(v)}</T></g>)}
    {result.values.map((v,i)=>{const y=i%2===0?162-Math.floor(i/2)*10:236+Math.floor(i/2)*12;return <g key={i}><line x1={px(v)} x2={px(v)} y1={190} y2={y} stroke={accent} strokeDasharray="3 3"/><circle cx={px(v)} cy={y} r={5} fill={accent}/><T x={px(v)+8} y={y+4} anchor="start" size={12} bold>{String.fromCharCode(65+i)}</T></g>})}
@@ -60,7 +60,7 @@ export default function MathFigure({el,w,h,style={}}){
  }else if(kind==="calc"){
   body=<g><T y={78} size={23} bold>{opText(result.expression)}</T>{show&&<g>{result.steps.map((v,i)=><T key={i} y={115+i*30} size={18}>{opText(v)}</T>)}<T y={H-48} size={25} bold>{"= "+result.value}</T><T y={H-22} size={17}>{dec(result.decimal)}</T></g>}</g>;
  }else if(kind==="divisibility"){
-  body=<g>{result.items.map((v,i)=><T key={i} y={78+i*27} size={20}>{v.n+(show?" = "+(v.parts.join(" × ")||"1"):"")+(show&&v.parts.length===1?" · "+L("premier","prime"):"")}</T>)}{show&&<g><T y={H-65} bold size={24}>{L("PGCD","GCD")+" = "+result.gcd}</T><T y={H-30} bold size={24}>{L("PPCM","LCM")+" = "+result.lcm}</T></g>}</g>;
+  body=<g>{result.items.map((v,i)=><T key={i} y={78+i*27} size={20}>{v.n+(show?" = "+(v.parts.join(" × ")||"1"):"")+(show&&v.parts.length===1?" · "+L("premier","prime"):"")}</T>)}{show&&<g><T y={H-95} size={16}>{result.items.slice(1).every(v=>v.n%result.items[0].n===0)?L("A divise toutes les autres valeurs.","A divides all other values."):L("A ne divise pas toutes les autres valeurs.","A does not divide all other values.")}</T><T y={H-65} bold size={24}>{L("PGCD","GCD")+" = "+result.gcd}</T><T y={H-30} bold size={24}>{L("PPCM","LCM")+" = "+result.lcm}</T></g>}</g>;
  }else if(kind==="power"){
   body=result.map((r,i)=><g key={i}><T y={77+i*90} bold size={24}>{"("+r.base+")"+exp(r.exponent)+(show?" = "+r.value:"")}</T>{show&&<g><T y={105+i*90} size={17}>{r.root===null?L("Pas de racine carrée réelle.","No real square root."):"√("+r.base+") "+(Number.isInteger(r.root)?"= ":"≈ ")+loc(Number(r.root.toPrecision(9)))}</T>{r.scientific&&<T y={129+i*90} size={15}>{L("Écriture scientifique : ","Scientific notation: ")+(r.scientific.coefficient==="0"?"0":loc(r.scientific.coefficient)+" × 10"+exp(r.scientific.exponent))}</T>}</g>}</g>);
  }else if(kind==="ratio"){
