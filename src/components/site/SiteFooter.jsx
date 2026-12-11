@@ -41,19 +41,20 @@ export default function SiteFooter() {
             <LanguageSwitcher />
             <nav aria-label={lang === "en" ? "Official social links" : "Réseaux sociaux officiels"} className="mt-5">
               <p className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground">{lang === "en" ? "Follow VDCrafts" : "Suivre VDCrafts"}</p>
-              <ul className="mt-2.5 grid max-w-sm grid-cols-2 gap-2">
+              <ul className="mt-3 flex flex-nowrap items-center gap-2.5">
                 {[
-                  { label: "Instagram", language: "FR", href: "https://www.instagram.com/vdcrafts.officiel.fr/", Icon: Instagram, accent: "text-[#d94687]" },
-                  { label: "Instagram", language: "EN", href: "https://www.instagram.com/vdcrafts.official/", Icon: Instagram, accent: "text-[#d94687]" },
-                  { label: "YouTube", href: "https://www.youtube.com/@vdcrafts.officiel-s2o", Icon: Youtube, accent: "text-[#ef4444]" },
-                  { label: "Linktree", href: "https://linktr.ee/VDCrafts", Icon: Link2, accent: "text-brand-green-ink" },
+                  { label: "Instagram", language: "FR", href: "https://www.instagram.com/vdcrafts.officiel.fr/", Icon: Instagram, accent: "group-hover:text-brand-cyan-ink" },
+                  { label: "Instagram", language: "EN", href: "https://www.instagram.com/vdcrafts.official/", Icon: Instagram, accent: "group-hover:text-brand-cyan-ink" },
+                  { label: "YouTube", href: "https://www.youtube.com/@vdcrafts.officiel-s2o", Icon: Youtube, accent: "group-hover:text-brand-cyan-ink" },
+                  { label: "Linktree", href: "https://linktr.ee/VDCrafts", Icon: Link2, accent: "group-hover:text-brand-cyan-ink" },
                 ].map(({ label, language, href, Icon, accent }) => (
-                  <li key={href} className="min-w-0">
+                  <li key={href} className="shrink-0">
                     <a href={href} target="_blank" rel="noopener noreferrer"
                       aria-label={label + (language ? " — " + language : "")}
-                      className="group flex min-h-11 items-center gap-2 rounded-lg border border-border bg-background/40 px-2.5 py-2 text-[12px] font-semibold text-foreground/90 transition-colors hover:border-primary/50 hover:bg-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary">
-                      <Icon aria-hidden="true" className={"h-[17px] w-[17px] shrink-0 " + accent} strokeWidth={2} />
-                      <span className="min-w-0 leading-tight">{label}{language && <span className="ml-1 inline-block rounded bg-muted px-1 py-0.5 text-[9px] font-bold leading-none text-muted-foreground">{language}</span>}</span>
+                      title={label + (language ? " — " + language : "")}
+                      className="group relative flex h-11 w-11 items-center justify-center rounded-full border border-border bg-background/50 text-foreground/80 transition-all duration-200 hover:-translate-y-0.5 hover:border-brand-cyan/60 hover:bg-brand-cyan/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary motion-reduce:transform-none">
+                      <Icon aria-hidden="true" className={"h-[19px] w-[19px] transition-colors " + accent} strokeWidth={1.8} />
+                      {language && <span aria-hidden="true" className="absolute -bottom-1 -right-1 rounded-full border border-border bg-card px-1.5 py-0.5 text-[9px] font-bold leading-none text-brand-cyan-ink">{language}</span>}
                     </a>
                   </li>
                 ))}
