@@ -64,8 +64,8 @@ export default function ProjectDialogs({ dialog, folders = [], onClose, onRename
         </h2>
         <p className="mt-1 text-[11px] text-muted-foreground">{project?.title}</p>
 
-        <label className="mt-3 block text-[11px] font-medium text-muted-foreground">Dossier</label>
-        <input value={folder} onChange={(event) => setFolder(event.target.value)} list="vdcraft-folders" className={`mt-1 ${field}`} placeholder="Ex. Chapitre 3" />
+        <label htmlFor="project-folder" className="mt-3 block text-[11px] font-medium text-muted-foreground">Dossier</label>
+        <input id="project-folder" value={folder} onChange={(event) => setFolder(event.target.value)} list="vdcraft-folders" className={`mt-1 ${field}`} placeholder="Ex. Chapitre 3" />
         <datalist id="vdcraft-folders">
           {folders.map((item) => (
             <option key={item} value={item} />
@@ -74,10 +74,10 @@ export default function ProjectDialogs({ dialog, folders = [], onClose, onRename
 
         {moveOnly ? null : (
           <>
-            <label className="mt-2.5 block text-[11px] font-medium text-muted-foreground">Matière</label>
-            <input value={subject} onChange={(event) => setSubject(event.target.value)} className={`mt-1 ${field}`} placeholder="Ex. Géographie" />
-            <label className="mt-2.5 block text-[11px] font-medium text-muted-foreground">Tags (séparés par des virgules)</label>
-            <input value={tags} onChange={(event) => setTags(event.target.value)} className={`mt-1 ${field}`} placeholder="révision, carte, projet" />
+            <label htmlFor="project-subject" className="mt-2.5 block text-[11px] font-medium text-muted-foreground">Matière</label>
+            <input id="project-subject" value={subject} onChange={(event) => setSubject(event.target.value)} className={`mt-1 ${field}`} placeholder="Ex. Géographie" />
+            <label htmlFor="project-tags" className="mt-2.5 block text-[11px] font-medium text-muted-foreground">Tags (séparés par des virgules)</label>
+            <input id="project-tags" value={tags} onChange={(event) => setTags(event.target.value)} className={`mt-1 ${field}`} placeholder="révision, carte, projet" />
           </>
         )}
 
@@ -106,7 +106,7 @@ export default function ProjectDialogs({ dialog, folders = [], onClose, onRename
         <p className="mt-1 text-[11.5px] leading-relaxed text-muted-foreground">
           Le support pourra être restauré depuis la corbeille. La suppression automatique est temporairement suspendue. Son lien de partage est désactivé.
         </p>
-        <div className="mt-4 flex justify-end gap-2">
+        <div className="mt-5 flex flex-wrap items-center justify-between gap-3">
           <button type="button" onClick={onClose} className={secondary}>Annuler</button>
           <button type="button" onClick={onTrash} className="flex h-8 items-center gap-1.5 rounded-md bg-destructive px-3 text-[11.5px] font-semibold text-destructive-foreground">
             <Trash2 className="h-3 w-3" /> Mettre à la corbeille
@@ -126,7 +126,7 @@ export default function ProjectDialogs({ dialog, folders = [], onClose, onRename
           Les {dialog.count ?? 0} support(s) de la corbeille et toutes leurs pages seront effacés
           définitivement. Cette action ne peut pas être annulée.
         </p>
-        <div className="mt-4 flex justify-end gap-2">
+        <div className="mt-5 flex flex-wrap items-center justify-between gap-3">
           <button type="button" onClick={onClose} className={secondary}>Annuler</button>
           <button type="button" onClick={onEmpty} className="flex h-8 items-center gap-1.5 rounded-md bg-destructive px-3 text-[11.5px] font-semibold text-destructive-foreground">
             <Trash2 className="h-3 w-3" /> Vider la corbeille
@@ -145,7 +145,7 @@ export default function ProjectDialogs({ dialog, folders = [], onClose, onRename
         <p className="mt-1 text-[11.5px] leading-relaxed text-muted-foreground">
           « {project?.title} » et toutes ses pages seront effacés. Cette action ne peut pas être annulée.
         </p>
-        <div className="mt-4 flex justify-end gap-2">
+        <div className="mt-5 flex flex-wrap items-center justify-between gap-3">
           <button type="button" onClick={onClose} className={secondary}>Annuler</button>
           <button type="button" onClick={onPurge} className="flex h-8 items-center gap-1.5 rounded-md bg-destructive px-3 text-[11.5px] font-semibold text-destructive-foreground">
             <Trash2 className="h-3 w-3" /> Supprimer définitivement
