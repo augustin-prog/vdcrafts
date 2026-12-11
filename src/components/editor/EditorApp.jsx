@@ -770,6 +770,7 @@ export default function EditorApp({ project, localMode = false, onSave, onBack, 
               />
               Autoriser la duplication du support par les visiteurs
             </label>
+            <p className="mt-2 text-[10px] leading-relaxed text-muted-foreground">Le lien donne accès aux données du support, y compris les éléments masqués utiles aux interactions. Retirez les contenus confidentiels avant de partager. Désactiver la duplication retire le bouton dédié, mais ne bloque pas les captures ou copies manuelles. Les notes du présentateur et les styles enregistrés ne sont pas transmis.</p>
 
             {share.mode !== "none" ? (
               <div className="mt-3 space-y-2 rounded-lg border border-border p-2.5">

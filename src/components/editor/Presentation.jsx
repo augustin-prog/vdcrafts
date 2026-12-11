@@ -69,7 +69,7 @@ function normalizeKey(raw) {
   return KEY_ALIASES[value] || value;
 }
 
-export default function Presentation({ doc, title, onExit, onSaveChanges }) {
+export default function Presentation({ doc, title, onExit, onSaveChanges, readOnly=false }) {
   const [pageIndex, setPageIndex] = useState(0);
   const [stepIndex, setStepIndex] = useState(0);
   const [runtime, setRuntime] = useState(() => createRuntime());
@@ -235,11 +235,11 @@ export default function Presentation({ doc, title, onExit, onSaveChanges }) {
         setPopup(null);
         fit();
       }
-      if (nav.pageIndex !== undefined) {
-        setPageIndex(Math.max(0, Math.min(nav.pageIndex, doc.pages.length - 1)));
+      if (Number.isFinite(nav.pageIndex)) {
+        setPageIndex(Math.max(0, Math.min(Math.trunc(nav.pageIndex), doc.pages.length - 1)));
         setStepIndex(0);
       }
-      if (nav.stepIndex !== undefined) setStepIndex(Math.max(0, Math.min(nav.stepIndex + 1, steps.length)));
+      if (Number.isFinite(nav.stepIndex)) setStepIndex(Math.max(0, Math.min(Math.trunc(nav.stepIndex) + 1, steps.length)));
       if (nav.zoomTo) {
         const el = elementsRef.current.find((e) => e.id === nav.zoomTo);
         if (el) {
@@ -330,7 +330,7 @@ export default function Presentation({ doc, title, onExit, onSaveChanges }) {
   useEffect(() => {
     const onKey = (event) => {
       const target = event.target;
-      const typing = target?.tagName === "INPUT" || target?.tagName === "TEXTAREA" || target?.isContentEditable;
+      const typing = target?.tagName === "INPUT" || target?.tagName === "TEXTAREA" || target?.tagName === "SELECT" || target?.tagName === "BUTTON" || target?.isContentEditable;
 
       if (event.key === "Escape") {
         if (popup) {
@@ -469,6 +469,7 @@ export default function Presentation({ doc, title, onExit, onSaveChanges }) {
   };
 
   const saveChanges = () => {
+    if(readOnly||!onSaveChanges)return;
     const pages = doc.pages.map((p, i) => {
       if (i !== pageIndex) return p;
       return {
@@ -570,7 +571,7 @@ export default function Presentation({ doc, title, onExit, onSaveChanges }) {
         >
           {auto ? <Pause className="h-3.5 w-3.5" /> : <Play className="h-3.5 w-3.5" />}
         </button>
-        <button
+        {!readOnly&&<button
           type="button"
           onClick={() => setShowNotes((value) => !value)}
           className={cn(
@@ -580,7 +581,7 @@ export default function Presentation({ doc, title, onExit, onSaveChanges }) {
           title="Notes du présentateur"
         >
           <FileText className="h-3.5 w-3.5" />
-        </button>
+        </button>}
         <button
           type="button"
           onClick={() => {
@@ -601,7 +602,7 @@ export default function Presentation({ doc, title, onExit, onSaveChanges }) {
         >
           {fullscreen ? <Minimize className="h-3.5 w-3.5" /> : <Maximize className="h-3.5 w-3.5" />}
         </button>
-        {dirty ? (
+        {dirty && !readOnly && onSaveChanges ? (
           <button
             type="button"
             onClick={saveChanges}
@@ -710,7 +711,7 @@ export default function Presentation({ doc, title, onExit, onSaveChanges }) {
           </div>
         ) : null}
 
-        {showNotes && !clean ? (
+        {showNotes && !clean && !readOnly ? (
           <div className="absolute bottom-20 left-1/2 z-20 w-[min(560px,90%)] -translate-x-1/2 rounded-xl border border-white/10 bg-[#111C2E]/95 p-3 text-white/80 shadow-float backdrop-blur">
             <p className="mb-1 text-[9.5px] font-bold uppercase tracking-[0.14em] text-white/40">
               Notes du présentateur
