@@ -1,5 +1,4 @@
 import { useState, useRef } from "react";
-import { toast } from "sonner";
 import { Loader2, Send, Check } from "lucide-react";
 import { useServerFn } from "@tanstack/react-start";
 import { sendContactMessage } from "@/lib/server-fns";
@@ -19,17 +18,21 @@ export default function ContactForm() {
   const [challengeToken, setChallengeToken] = useState("");
   const [challengeVersion, setChallengeVersion] = useState(0);
   const submitting = useRef(false);
+  const [error,setError]=useState("");
+  const emailValid=/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email.trim());
+  const messageValid=form.message.trim().length>=10;
 
   const set = (key) => (event) => setForm((prev) => ({ ...prev, [key]: event.target.value }));
 
   const submit = async (event) => {
     event.preventDefault();
     if (submitting.current || !challengeToken) return;
-    if (!form.email.includes("@") || form.message.trim().length < 10) {
-      toast.error("Indiquez une adresse e-mail valide et un message d'au moins 10 caractères.");
+    if (!emailValid || !messageValid) {
+      setError("Indiquez une adresse e-mail valide et un message d’au moins 10 caractères.");
       return;
     }
     submitting.current = true;
+    setError("");
     setSending(true);
     try {
       const result = await sendContact({ data: {
@@ -39,11 +42,11 @@ export default function ContactForm() {
         message: form.message.trim(),
         challengeToken,
       } });
-      if (!result?.sent) { toast.error(result?.error || "L’envoi a échoué."); return; }
+      if (!result?.sent) { setError(result?.error || "L’envoi a échoué. Vérifiez le formulaire et réessayez."); return; }
       setForm({ name: "", email: "", topic: "Question", message: "" });
       setSent(true);
     } catch {
-      toast.error("L'envoi a échoué. Réessayez dans un instant.");
+      setError("L’envoi a échoué. Vos champs sont conservés : refaites la vérification et réessayez.");
     } finally {
       submitting.current = false;
       setChallengeToken("");
@@ -91,7 +94,10 @@ export default function ContactForm() {
             type="email"
             required
             autoComplete="email"
+            aria-invalid={form.email.length>0&&!emailValid}
+            aria-describedby="contact-email-help"
           />
+          <span id="contact-email-help" className="mt-1 block text-xs text-muted-foreground">{form.email&&!emailValid?"Saisissez une adresse complète, par exemple nom@exemple.fr.":"Adresse à laquelle nous vous répondrons."}</span>
         </label>
       </div>
 
@@ -116,20 +122,24 @@ export default function ContactForm() {
           maxLength={5000}
           required
           className={`${field} resize-y leading-relaxed`}
+          aria-describedby="contact-message-help"
           placeholder="Décrivez votre question ou le problème rencontré."
         />
+        <span id="contact-message-help" className="mt-1 block text-xs text-muted-foreground">{form.message.trim().length}/5000 caractères · 10 minimum</span>
       </label>
 
       <ContactChallenge key={challengeVersion} onToken={setChallengeToken} />
 
-      <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
+      {error&&<p role="alert" className="mt-3 text-sm text-destructive">{error}</p>}
+      <div className="mt-4 flex flex-col gap-3">
         <p className="max-w-xs text-[11px] leading-snug text-muted-foreground">
           L'adresse indiquée sert uniquement à vous répondre. Aucune inscription à une liste de diffusion.
         </p>
+        {!challengeToken&&!sending&&<p className="text-xs text-muted-foreground">Terminez la vérification ci-dessus pour pouvoir envoyer le message.</p>}
         <button
           type="submit"
           disabled={sending || !challengeToken}
-          className="inline-flex h-9 items-center gap-1.5 rounded-md bg-primary px-4 text-[12.5px] font-semibold text-primary-foreground shadow-sm transition-colors hover:bg-primary/90 disabled:opacity-60"
+          className="inline-flex min-h-11 w-full items-center justify-center gap-1.5 rounded-md bg-primary px-4 text-[12.5px] font-semibold text-primary-foreground shadow-sm transition-colors hover:bg-primary/90 disabled:opacity-60"
         >
           {sending ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Send className="h-3.5 w-3.5" />}
           {sending ? "Envoi…" : "Envoyer le message"}
