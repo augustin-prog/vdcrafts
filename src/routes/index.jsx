@@ -55,6 +55,9 @@ export const Route = createFileRoute("/")({
           "logo": "https://vdcrafts.com/favicon.png",
           "description": "VDCrafts est une plateforme de création visuelle et interactive : cartes et croquis géographiques, schémas scientifiques, graphiques, frises chronologiques et présentations animées, avec des cours interactifs gratuits et des quiz.",
           "sameAs": [
+            "https://www.instagram.com/vdcrafts.officiel.fr/",
+            "https://www.instagram.com/vdcrafts.official/",
+            "https://www.youtube.com/@vdcrafts.officiel-s2o",
             "https://linktr.ee/VDCrafts"
           ]
         }

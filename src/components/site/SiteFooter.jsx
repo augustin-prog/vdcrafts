@@ -38,7 +38,14 @@ export default function SiteFooter() {
           </p>
           <div className="mt-4">
             <LanguageSwitcher />
-            <a href="https://linktr.ee/VDCrafts" target="_blank" rel="noopener noreferrer" className={linkClass + " mt-3 block"}>{lang === "en" ? "Official social links" : "Réseaux sociaux officiels"}</a>
+            <nav aria-label={lang === "en" ? "Official social links" : "Réseaux sociaux officiels"} className="mt-3">
+              <p className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground">{lang === "en" ? "Follow VDCrafts" : "Suivre VDCrafts"}</p>
+              <ul className="mt-2 flex flex-wrap gap-x-3 gap-y-1.5">
+                {[["Instagram FR","https://www.instagram.com/vdcrafts.officiel.fr/"],["Instagram EN","https://www.instagram.com/vdcrafts.official/"],["YouTube","https://www.youtube.com/@vdcrafts.officiel-s2o"],["Linktree","https://linktr.ee/VDCrafts"]].map(([label, href]) => (
+                  <li key={href}><a href={href} target="_blank" rel="noopener noreferrer" className={linkClass}>{label}</a></li>
+                ))}
+              </ul>
+            </nav>
           </div>
         </div>
 
