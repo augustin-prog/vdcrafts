@@ -30,8 +30,8 @@ import InsertPanel from "./InsertPanel";
 import PersonalComponentsPanel from "./PersonalComponentsPanel";
 
 const TOOLS = [
-  { tool: "select", label: "Sélection", icon: MousePointer2, hint: "Sélectionner et déplacer (V)", group: "selection" },
-  { tool: "pan", label: "Vue", icon: Hand, hint: "Déplacer la vue (barre espace)", group: "selection" },
+  { tool: "select", label: "Sélection", icon: MousePointer2, hint: "Sélection (V) : glisser sur le vide pour encadrer, Maj pour ajouter", group: "selection" },
+  { tool: "pan", label: "Vue", icon: Hand, hint: "Déplacer la vue (barre espace ou bouton central)", group: "selection" },
   { tool: "pencil", label: "Crayon", icon: Pencil, hint: "Dessin libre", group: "draw", toolValue: "draw" },
   { tool: "highlight", label: "Surligneur", icon: Highlighter, hint: "Surligner", group: "draw" },
   { tool: "eraser", label: "Gomme", icon: Eraser, hint: "Cliquer pour supprimer un élément", group: "draw" },

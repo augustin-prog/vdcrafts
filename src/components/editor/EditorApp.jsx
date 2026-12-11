@@ -1,3 +1,4 @@
+import { movableSelection } from "@/lib/editor/selection";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { toast } from "sonner";
@@ -321,18 +322,20 @@ export default function EditorApp({ project, localMode = false, onSave, onBack, 
         if (selection.length) duplicateElements(selection);
       } else if (meta && key === "a") {
         event.preventDefault();
-        setSelection(page.elements.map((el) => el.id));
+        setTerritory(null);
+        setSelection(movableSelection(page,page.elements.map(el=>el.id)).map(el=>el.id));
       } else if (meta && key === "g") {
         event.preventDefault();
         if (event.shiftKey) ungroupSelection();
         else groupSelection();
       } else if (event.key === "Delete" || event.key === "Backspace") {
-        if (territory) {
+        if (territory && selection.length===1 && selection[0]===territory.elId && movableSelection(page,selection).length===1) {
           event.preventDefault();
           hideTerritory(territory.elId, territory.gid);
         } else if (selection.length) {
           event.preventDefault();
-          deleteElements(selection);
+          const ids=movableSelection(page,selection).map(el=>el.id);
+          if(ids.length)deleteElements(ids);
         }
       } else if (["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown"].includes(event.key)) {
         if (!selection.length) return;
@@ -340,7 +343,8 @@ export default function EditorApp({ project, localMode = false, onSave, onBack, 
         const step = event.shiftKey ? 10 : 1;
         const dx = event.key === "ArrowLeft" ? -step : event.key === "ArrowRight" ? step : 0;
         const dy = event.key === "ArrowUp" ? -step : event.key === "ArrowDown" ? step : 0;
-        updateElements(selection, (el) => ({ x: el.x + dx, y: el.y + dy }));
+        const ids=movableSelection(page,selection).map(el=>el.id);
+        if(ids.length)updateElements(ids, (el) => ({ x: el.x + dx, y: el.y + dy }));
       } else if (key === "v") {
         setTool("select");
       } else if (key === "t") {
@@ -349,7 +353,7 @@ export default function EditorApp({ project, localMode = false, onSave, onBack, 
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [presenting, redo, undo, copySelection, paste, selection, duplicateElements, setSelection, page.elements, groupSelection, ungroupSelection, deleteElements, updateElements, setTool, territory, hideTerritory]);
+  }, [presenting, redo, undo, copySelection, paste, selection, duplicateElements, setSelection, page, groupSelection, ungroupSelection, deleteElements, updateElements, setTool, territory, hideTerritory]);
 
   /* -------------------------------- exports -------------------------------- */
 
@@ -609,7 +613,7 @@ export default function EditorApp({ project, localMode = false, onSave, onBack, 
               doc={doc}
               page={page}
               selection={selection}
-              setSelection={setSelection}
+              setSelection={ids=>{setTerritory(null);setSelection(ids);}}
               tool={editor.tool}
               setTool={setTool}
               view={view}
