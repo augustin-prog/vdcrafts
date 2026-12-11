@@ -92,12 +92,12 @@ function PricingPage() {
 
   const plusPoints = [
     L(
-      "Projets, pages, dossiers et calques sans quota commercial fixe",
-      "Projects, pages, folders and layers without a commercial cap",
+      "Des limites plus élevées pour vos créations",
+      "Higher limits for your creations",
     ),
     L(
-      `Plafonds techniques explicites : ${plans.plus.technical.projects} projets, ${plans.plus.technical.pages_per_project} pages, ${plans.plus.technical.folders} dossiers, ${plans.plus.technical.layers_per_project} calques`,
-      `Explicit technical ceilings: ${plans.plus.technical.projects} projects, ${plans.plus.technical.pages_per_project} pages, ${plans.plus.technical.folders} folders, ${plans.plus.technical.layers_per_project} layers`,
+      `Limites maximales : ${plans.plus.technical.projects} projets, ${plans.plus.technical.pages_per_project} pages, ${plans.plus.technical.folders} dossiers, ${plans.plus.technical.layers_per_project} calques`,
+      `Maximum limits: ${plans.plus.technical.projects} projects, ${plans.plus.technical.pages_per_project} pages, ${plans.plus.technical.folders} folders, ${plans.plus.technical.layers_per_project} layers`,
     ),
     L(`${n(plans.plus.quotas.objects_per_project)} objets par support`, `${n(plans.plus.quotas.objects_per_project)} objects per file`),
     L("Exports HD", "HD exports"),
@@ -190,8 +190,8 @@ function PricingPage() {
             "Essayez les outils sans inscription. Pour conserver vos supports en ligne et profiter de davantage de possibilités, créez un compte Free gratuit.",
             "Try the tools without signing up. To keep projects online and access more options, create a free account.",
           )}
-          cta={L("Essayer sans compte", "Try without an account")}
-          onChoose={() => navigate({ to: "/demo" })}
+          cta={isAuthenticated ? L("Ouvrir mon espace","Open my space") : L("Essayer sans compte", "Try without an account")}
+          onChoose={() => navigate({ to: isAuthenticated?"/dashboard":"/demo" })}
         />
 
         <PlanCard
@@ -214,7 +214,7 @@ function PricingPage() {
           price={plusPrice}
           period={L("/ mois", "/ month")}
           badge={L("En préparation", "In preparation")}
-          highlight
+          disabled={!sandboxOpen}
           current={currentPlan === "plus"}
           currentLabel={L("Offre actuelle", "Current plan")}
           points={plusPoints}
@@ -309,7 +309,7 @@ function PricingPage() {
         </p>
         <button
           type="button"
-          onClick={() => navigate({ to: "/demo" })}
+          onClick={() => navigate({ to: isAuthenticated?"/dashboard":"/demo" })}
           className="inline-flex h-9 items-center gap-1.5 rounded-md bg-primary px-3.5 text-[12px] font-semibold text-primary-foreground"
         >
           {L("Créer maintenant", "Create now")} <ArrowRight className="h-3.5 w-3.5" />
