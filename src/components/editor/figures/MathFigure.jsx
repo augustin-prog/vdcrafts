@@ -29,7 +29,7 @@ export default function MathFigure({el,w,h,style={}}){
  else if(kind==="place"){
   body=result.map((r,i)=>{
    const y=65+i*116,cw=Math.min(60,540/r.digits.length),left=(600-cw*r.digits.length)/2;
-   return <g key={i}><T y={y+12} size={22} bold>{loc(rows[i][0])+(show?" = "+loc(r.text):"")}</T>
+   return <g key={i}><T y={y+12} size={22} bold>{loc(rows[i][0])+(show&&loc(rows[i][0]).trim()!==loc(r.text)?" = "+loc(r.text):"")}</T>
     {r.digits.map(({digit,exponent},j)=><g key={j}><rect x={left+j*cw+1} y={y+24} width={cw-2} height={57} rx="3" fill={accent} fillOpacity={exponent<0?.12:.23} stroke={accent}/><T x={left+(j+.5)*cw} y={y+42} size={13} max={cw-3}>{"10"+exp(exponent)}</T><T x={left+(j+.5)*cw} y={y+69} size={24} bold max={cw-4}>{digit}</T></g>)}
     {i<result.length-1&&divider(y+108)}
    </g>;
@@ -38,10 +38,10 @@ export default function MathFigure({el,w,h,style={}}){
   const px=v=>40+(v-result.min)/(result.max-result.min)*520;
   body=<g>
    {rows.map((r,i)=><T key={i} x={100+(i%3)*200} y={57+Math.floor(i/3)*16} size={14} max={190}>{String.fromCharCode(65+i)+" = "+loc(r[0])}</T>)}
-   <path d="M40 190 H560 M550 183 L560 190 L550 197" fill="none" stroke={ink} strokeWidth="2"/>
-   {result.ticks.map((v,i)=><g key={i}><line x1={px(v)} x2={px(v)} y1="183" y2="197" stroke={ink}/><T x={px(v)} y={213} size={11} max={38}>{loc(v)}</T></g>)}
-   {result.values.map((v,i)=>{const y=i%2===0?162-Math.floor(i/2)*10:236+Math.floor(i/2)*12;return <g key={i}><line x1={px(v)} x2={px(v)} y1={190} y2={y} stroke={accent} strokeDasharray="3 3"/><circle cx={px(v)} cy={y} r={5} fill={accent}/><T x={px(v)+8} y={y+4} anchor="start" size={12} bold>{String.fromCharCode(65+i)}</T></g>})}
-   {show&&<T y={367} bold size={21}>{result.ranking}</T>}
+   <path d="M40 204 H560 M550 197 L560 204 L550 211" fill="none" stroke={ink} strokeWidth="2"/>
+   {result.ticks.map((v,i)=><g key={i}><line x1={px(v)} x2={px(v)} y1="197" y2="211" stroke={ink}/><T x={px(v)} y={226} size={11} max={38}>{loc(v)}</T></g>)}
+   {result.values.map((v,i)=>{const y=i%2===0?181-Math.floor(i/2)*10:247+Math.floor(i/2)*10;return <g key={i}><line x1={px(v)} x2={px(v)} y1={204} y2={y} stroke={accent} strokeDasharray="3 3"/><circle cx={px(v)} cy={y} r={5} fill={accent}/><T x={px(v)+8} y={y+4} anchor="start" size={12} bold>{String.fromCharCode(65+i)}</T></g>})}
+   {show&&<g>{resultBand(H-50,32)}<T y={H-29} bold size={21} color={accent}>{result.ranking}</T></g>}
   </g>;
  }else if(kind==="fraction"){
   body=result.map((r,i)=>{
@@ -85,7 +85,7 @@ export default function MathFigure({el,w,h,style={}}){
    return <g key={i}>{i>0&&divider(y-3)}
     <T x={30} y={y+23} anchor="start" max={280} size={25} bold>{base+exp(r.exponent)}</T>
     {show&&<g><T x={570} y={y+23} anchor="end" max={270} size={25} bold color={accent}>{"= "+readable(r.value)}</T>
-    {s.showRoot!==false&&<g><T x={30} y={y+53} anchor="start" size={14} max={280}>{L("Racine de la base","Square root of base")}</T><T x={570} y={y+53} anchor="end" size={16} max={250}>{r.root===null?L("Non réelle","Not real"):"√("+r.base+") "+(r.rootExact?"= ":"≈ ")+loc(Number(r.root.toPrecision(9)))}</T></g>}
+    {s.showRoot!==false&&<g><T x={30} y={y+53} anchor="start" size={14} max={280}>{L("Racine de la base","Square root of base")}</T><T x={570} y={y+53} anchor="end" size={16} max={250}>{r.root===null?L("Non réelle","Not real"):"√("+r.base+") "+(r.rootExact?"= "+readable(r.rootValue):"≈ "+loc(Number(r.root.toPrecision(9))))}</T></g>}
     {s.showScientific!==false&&<g><T x={30} y={y+82} anchor="start" size={14} max={280}>{L("Notation scientifique du résultat","Scientific notation of result")}</T><T x={570} y={y+82} anchor="end" size={16} max={250}>{(r.scientific.approx?"≈ ":"")+(r.scientific.coefficient==="0"?"0":loc(r.scientific.coefficient)+" × 10"+exp(r.scientific.exponent))}</T></g>}</g>}
    </g>;
   });

@@ -12,6 +12,9 @@ assert.deepEqual(scientificResult("-1/3"),{coefficient:"−3.333333",exponent:-1
 assert.deepEqual(scientificResult("0"),{coefficient:"0",exponent:0,approx:false});
 assert.equal(powerDetails("3","5").value,"243");
 assert.equal(powerDetails("4","2").rootExact,true);
+assert.equal(powerDetails("1/4","2").rootValue,"1/2");
+assert.equal(powerDetails("4/9","2").rootValue,"2/3");
+assert.equal(powerDetails("2","3").rootValue,null);
 assert.equal(powerDetails("2","3").rootExact,false);
 assert.equal(powerDetails("-2","3").root,null);
 for(const [kind,min,max] of [["place",1,6],["fraction",1,6],["power",1,6],["calc",2,8],["divisibility",2,8],["line",2,12],["ratio",2,8]]){

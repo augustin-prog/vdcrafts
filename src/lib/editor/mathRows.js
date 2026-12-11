@@ -126,7 +126,10 @@ export function scientificResult(text) {
 export function powerDetails(base, exponent) {
  const a=parseRational(base),e=boundedInt(exponent,-12,12),r=power(a,e);
  const root=a.n<0n?null:Math.sqrt(Number(a.n)/Number(a.d));
- return {base:exact(a),exponent:e,value:exact(r),root,rootExact:root!==null&&Number.isInteger(root)&&a.n===BigInt(root)*BigInt(root)*a.d,scientific:scientificResult(exact(r))};
+ const nr=root===null?null:BigInt(Math.floor(Math.sqrt(Number(a.n))));
+ const dr=BigInt(Math.floor(Math.sqrt(Number(a.d))));
+ const rootValue=nr!==null&&nr*nr===a.n&&dr*dr===a.d?exact(rational(nr,dr)):null;
+ return {base:exact(a),exponent:e,value:exact(r),root,rootExact:rootValue!==null,rootValue,scientific:scientificResult(exact(r))};
 }
 export function evaluateRows(s) {
  const rows=rowsOf(s);
