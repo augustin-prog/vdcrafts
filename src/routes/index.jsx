@@ -1,6 +1,5 @@
 import { useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { ArrowRight } from "lucide-react";
 import SiteHeader from "@/components/site/SiteHeader";
 import SiteFooter from "@/components/site/SiteFooter";
 import CreateTypeDialog from "@/components/site/CreateTypeDialog";
@@ -95,17 +94,16 @@ function Home() {
       <SiteHeader />
       <main>
         <section className="relative isolate overflow-hidden border-b border-border">
-          <div aria-hidden="true" className="pointer-events-none absolute -right-32 -top-32 -z-10 h-96 w-96 rounded-full bg-brand-cyan/15 blur-3xl" />
           <div className={wrap + " grid items-center gap-9 py-12 sm:py-16 lg:grid-cols-[1fr_1fr] lg:gap-12"}>
             <div>
               <p className="text-sm font-bold tracking-wide text-brand-cyan-ink">Where ideas come to life.</p>
               <h1 className="mt-4 text-4xl font-extrabold leading-[1.07] tracking-tight text-foreground sm:text-5xl lg:text-[3.4rem]">{L("Donnez vie à vos idées.", "Bring your ideas to life.")}</h1>
-              <p className="mt-5 max-w-lg text-base leading-relaxed text-muted-foreground sm:text-lg">{L("VDCrafts est un outil de création visuelle et interactive pour réaliser des cartes et croquis géographiques, des schémas scientifiques, des graphiques, des frises chronologiques et des présentations animées dans un seul espace.", "VDCrafts is a visual and interactive creation tool for maps, geographic sketches, scientific diagrams, charts, timelines and animated presentations in one workspace.")}</p>
+              <p className="mt-5 max-w-lg text-base leading-relaxed text-muted-foreground sm:text-lg">{L("Créez des cartes, schémas scientifiques, graphiques et présentations interactives. Retrouvez aussi des cours gratuits pour apprendre et réviser.", "Create maps, science diagrams, charts and interactive presentations. Explore free lessons to learn and revise.")}</p>
               <div className="mt-7 flex flex-wrap items-center gap-3">
-                <button type="button" className={primary} onClick={() => setCreateOpen(true)}>{L("Commencer à créer", "Start creating")}<ArrowRight className="h-4 w-4" /></button>
+                <button type="button" className={primary} onClick={() => setCreateOpen(true)}>{L("Commencer à créer", "Start creating")}</button>
                 {!isLoadingAuth && !isAuthenticated && <Link to="/demo" className={secondary}>{L("Essayer sans compte", "Try without an account")}</Link>}
               </div>
-              <Link to="/decouvrir" className="mt-4 inline-flex items-center gap-2 text-sm font-semibold text-primary hover:underline">{L("Découvrir les possibilités", "Explore the possibilities")}<ArrowRight className="h-4 w-4" /></Link>
+              <Link to="/decouvrir" className="mt-4 inline-flex items-center gap-2 text-sm font-semibold text-primary hover:underline">{L("Découvrir les possibilités", "Explore the possibilities")}</Link>
             </div>
             <HeroVisual />
           </div>
@@ -123,17 +121,17 @@ function Home() {
               ))}
             </div>
             <div className="mt-4 flex justify-center">
-              <Link to="/modeles" className={secondary}>{L("Voir tous les modèles", "See all templates")}<ArrowRight className="h-4 w-4"/></Link>
+              <Link to="/modeles" className={secondary}>{L("Voir tous les modèles", "See all templates")}</Link>
             </div>
           </div>
         </section>
 
         <section id="cours" className="scroll-mt-24 border-t border-border py-8 sm:py-10">
           <div className={wrap}>
-            <div className="flex flex-wrap items-center justify-between gap-3"><h2 className={title}>{L("Apprendre et réviser", "Learn and review")}</h2><Link to="/decouvrir" hash="cours" className="inline-flex items-center gap-1 text-sm font-semibold text-primary hover:underline">{L("Tous les cours","All lessons")}<ArrowRight className="h-4 w-4"/></Link></div>
+            <div className="flex flex-wrap items-center justify-between gap-3"><h2 className={title}>{L("Apprendre et réviser", "Learn and review")}</h2><Link to="/decouvrir" hash="cours" className="inline-flex items-center gap-1 text-sm font-semibold text-primary hover:underline">{L("Tous les cours","All lessons")}</Link></div>
             <p className="mt-2 text-sm text-muted-foreground">{courses.length} {L("cours gratuits, classés par matière.","free lessons, grouped by subject.")}</p>
             <div className="mt-4 grid grid-cols-2 gap-3 md:grid-cols-3">
-              {subjects.map(subject=>{const Icon=SUBJECT_ICONS[subject.icon]||BookOpen;return <Link key={subject.id} to="/decouvrir" hash={"matiere-"+subject.id} className="flex min-w-0 items-center gap-3 rounded-xl border border-border bg-card p-3 hover:border-primary/50"><span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg" style={{background:subject.color+"18",color:subject.color}}><Icon className="h-5 w-5"/></span><span className="min-w-0"><span className="block text-sm font-bold">{subject[en?"en":"fr"]}</span><span className="text-xs text-muted-foreground">{subject.lessons.length} {L("cours","lessons")}</span></span></Link>;})}
+              {subjects.map(subject=>{const Icon=SUBJECT_ICONS[subject.icon]||BookOpen;return <Link key={subject.id} to="/decouvrir" hash={"matiere-"+subject.id} className="flex min-w-0 items-center gap-3 rounded-lg border-b border-border p-3 hover:bg-accent"><span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg" style={{background:subject.color+"18",color:subject.color}}><Icon className="h-5 w-5"/></span><span className="min-w-0"><span className="block text-sm font-bold">{subject[en?"en":"fr"]}</span><span className="text-xs text-muted-foreground">{subject.lessons.length} {L("cours","lessons")}</span></span></Link>;})}
             </div>
           </div>
         </section>
@@ -144,12 +142,12 @@ function Home() {
           <div className={wrap}>
             <div className="flex flex-wrap items-center justify-between gap-3">
               <h2 className={title}>{L("Offres", "Plans")}</h2>
-              <Link to="/tarifs" className="inline-flex items-center gap-1 text-sm font-semibold text-primary hover:underline">{L("Comparer les offres", "Compare plans")}<ArrowRight className="h-4 w-4"/></Link>
+              <Link to="/tarifs" className="inline-flex items-center gap-1 text-sm font-semibold text-primary hover:underline">{L("Comparer les offres", "Compare plans")}</Link>
             </div>
             <p className="mt-2 text-sm text-muted-foreground">{L("Aucun abonnement payant n’est nécessaire pour utiliser VDCrafts et suivre les cours.", "No paid subscription is required to use VDCrafts and take lessons.")}</p>
             <div className="mt-4 grid gap-2 sm:grid-cols-3">
               {[[L("Invité","Guest"),L("Sans compte","No account"),L("Créer sans sauvegarde en ligne.","Create without online saving.")],[L("Free","Free"),L("Gratuit","Free"),L("Créer et enregistrer ses supports.","Create and save projects.")],[L("Pro","Pro"),L("Facultatif · en préparation","Optional · in preparation"),L("Des limites plus élevées.","Higher limits.")]].map(([name,label,description])=>(
-                <article key={name} className="rounded-xl border border-border bg-card p-3"><h3 className="text-sm font-bold">{name}</h3><p className="mt-1 text-sm font-semibold text-brand-blue-ink">{label}</p><p className="mt-1 text-xs text-muted-foreground">{description}</p></article>
+                <article key={name} className="border-t border-border py-3"><h3 className="text-sm font-bold">{name}</h3><p className="mt-1 text-sm font-semibold text-brand-blue-ink">{label}</p><p className="mt-1 text-xs text-muted-foreground">{description}</p></article>
               ))}
             </div>
           </div>
