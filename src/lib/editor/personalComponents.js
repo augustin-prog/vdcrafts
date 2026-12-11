@@ -24,7 +24,7 @@ export function componentSnapshot(input){
    }
   }
  }
- for(const el of elements)if(el.chart?.sourceTableId&&!ids.has(el.chart.sourceTableId))delete el.chart.sourceTableId;
+ for(const el of elements)if(el.chart?.sourceTableId&&!elements.some(e=>e.id===el.chart.sourceTableId&&e.type==="table"))delete el.chart.sourceTableId;
  return {elements};
 }
 export function componentCopies(content,{layerId,width,height,uid}){
@@ -39,5 +39,5 @@ export function componentCopies(content,{layerId,width,height,uid}){
  const dx=(width-(x1-x0))/2-x0,dy=(height-(y1-y0))/2-y0;
  const ids=new Map(elements.map(e=>[e.id,uid()]));
  const group=elements.length>1?uid():null;
- return elements.map(e=>({...e,id:ids.get(e.id),layerId,groupId:group,locked:false,visible:true,x:e.x+dx,y:e.y+dy,...(e.chart?{chart:{...e.chart,sourceTableId:ids.get(e.chart.sourceTableId)||undefined}}:{})}));
+ return elements.map(e=>({...e,id:ids.get(e.id),layerId,groupId:group,locked:false,visible:e.visible!==false,x:e.x+dx,y:e.y+dy,...(e.chart?{chart:{...e.chart,sourceTableId:ids.get(e.chart.sourceTableId)||undefined}}:{})}));
 }
