@@ -440,11 +440,11 @@ export default function NewProjectDialog({ open, onClose, onCreated, initialTemp
           </div>
         </div>
 
-        <div className="flex items-center justify-between gap-3 border-t border-border px-4 py-3">
-          <p className="truncate text-[11px] text-muted-foreground">
-            Modèle : <span className="font-semibold text-foreground">{template.title}</span>
+        <div className="flex shrink-0 flex-wrap items-center justify-between gap-3 border-t border-border bg-background px-4 py-3">
+          <p className="text-xs text-muted-foreground">
+            {templateId==="history"&&!histPick?"Choisissez une carte historique pour continuer. ":""}Modèle : <span className="font-semibold text-foreground">{template.title}</span>
           </p>
-          <div className="flex shrink-0 gap-2">
+          <div className="flex w-full justify-end gap-2 sm:w-auto">
             <button
               type="button"
               onClick={onClose}
@@ -459,8 +459,7 @@ export default function NewProjectDialog({ open, onClose, onCreated, initialTemp
               className="flex h-9 items-center gap-1.5 rounded-md bg-primary px-3.5 text-[12px] font-semibold text-primary-foreground transition-colors hover:bg-primary/90 disabled:opacity-60"
             >
               {busy ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : null}
-              Créer et ouvrir
-              <ArrowRight className="h-3.5 w-3.5" />
+              {busy?"Création en cours…":"Créer et ouvrir"}
             </button>
           </div>
         </div>
