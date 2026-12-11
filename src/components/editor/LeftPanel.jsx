@@ -27,6 +27,7 @@ import {
 import { SHAPE_TOOLS } from "@/lib/editor/constants";
 import { cn } from "@/lib/utils";
 import InsertPanel from "./InsertPanel";
+import PersonalComponentsPanel from "./PersonalComponentsPanel";
 
 const TOOLS = [
   { tool: "select", label: "Sélection", icon: MousePointer2, hint: "Sélectionner et déplacer (V)", group: "selection" },
@@ -58,6 +59,7 @@ const TOOL_GROUPS = [
 const RAIL = [
   { id: "tools", label: "Outils", icon: MousePointer2 },
   { id: "insert", label: "Insérer", icon: LayoutGrid },
+  { id: "library", label: "Ma bibliothèque", icon: Star },
 ];
 
 function RailButton({ active, icon: Icon, label, onClick }) {
@@ -147,7 +149,7 @@ export default function LeftPanel({
       <div className="flex min-w-0 flex-1 flex-col">
         <div className="flex h-9 shrink-0 items-center gap-1 border-b border-border px-3">
           <span className="text-[11px] font-bold uppercase tracking-[0.1em] text-foreground">
-            {tab === "tools" ? "Outils" : "Insérer"}
+            {tab === "tools" ? "Outils" : tab==="library"?"Ma bibliothèque":"Insérer"}
           </span>
           <button
             type="button"
@@ -223,7 +225,7 @@ export default function LeftPanel({
                 </ul>
               </div>
             </div>
-          ) : (
+          ) : tab==="library" ? <PersonalComponentsPanel editor={editor}/> : (
             <InsertPanel editor={editor} onImportProject={onImportProject} initialCategory={initialCategory} />
           )}
         </div>
