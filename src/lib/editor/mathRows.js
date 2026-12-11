@@ -1,4 +1,4 @@
-import { parseRational, rational, operate, exact, decimal, compare, boundedInt, gcd, factors, power, fractionParts, evaluateMath, mathDefaults } from "./mathModels.js";
+import { parseRational, rational, operate, exact, decimal, compare, boundedInt, gcd, factors, power, fractionParts, mathDefaults } from "./mathModels.js";
 
 export const LIMITS={place:[1,6],line:[2,12],fraction:[1,6],calc:[2,8],divisibility:[2,8],power:[1,6],ratio:[2,8]};
 const symbols={"⁰":"0","¹":"1","²":"2","³":"3","⁴":"4","⁵":"5","⁶":"6","⁷":"7","⁸":"8","⁹":"9","⁻":"-"};
@@ -97,8 +97,39 @@ export function multiRatio(rows) {
  });
  return {columns,coefficient:exact(k),percent:decimal(operate(operate(operate(b,a,"-"),a,"/"),rational(100n),"*"))};
 }
+// Compact intrinsic layout, shared by renderer and properties. All coordinates in a 600-unit canvas.
 export function mathViewHeight(kind,count) {
- return kind==="place"?Math.max(330,65+count*116):kind==="fraction"?Math.max(330,65+count*135):kind==="power"?Math.max(330,65+count*90):kind==="calc"?Math.max(330,150+count*31):kind==="divisibility"?Math.max(350,175+count*27):kind==="line"?390:330;
+ return kind==="place"?66+count*116:kind==="fraction"?64+count*124:kind==="power"?64+count*112:kind==="calc"?143+Math.max(1,count-1)*30:kind==="divisibility"?135+count*32:kind==="line"?370:242;
+}
+// Exact fraction results can be larger than the input limits: parse the internal representation only.
+function resultRational(text) {
+ const m=String(text).match(/^(-?\d+)(?:\/(\d+))?$/);
+ if(!m)throw Error("invalid-number");
+ return rational(BigInt(m[1]),BigInt(m[2]||"1"));
+}
+export function displayExact(text, preferDecimal=true) {
+ if(!preferDecimal)return String(text);
+ try{return terminatingDecimal(resultRational(text));}catch{return String(text);}
+}
+export function scientificResult(text) {
+ const v=resultRational(text);
+ if(v.n===0n)return {coefficient:"0",exponent:0,approx:false};
+ const n=v.n<0n?-v.n:v.n;
+ let exponent=String(n).length-String(v.d).length;
+ const below=exponent>=0?n<v.d*10n**BigInt(exponent):n*10n**BigInt(-exponent)<v.d;
+ if(below)exponent--;
+ let scaled=exponent>=0?rational(v.n,v.d*10n**BigInt(exponent)):rational(v.n*10n**BigInt(-exponent),v.d);
+ let result=decimal(scaled,6);
+ if(Math.abs(Number(result.text.replace("−","-")))>=10){exponent++;scaled=operate(scaled,rational(10n),"/");result=decimal(scaled,6);}
+ return {coefficient:result.text,exponent,approx:result.approx};
+}
+export function powerDetails(base, exponent) {
+ const a=parseRational(base),e=boundedInt(exponent,-12,12),r=power(a,e);
+ const root=a.n<0n?null:Math.sqrt(Number(a.n)/Number(a.d));
+ const nr=root===null?null:BigInt(Math.floor(Math.sqrt(Number(a.n))));
+ const dr=BigInt(Math.floor(Math.sqrt(Number(a.d))));
+ const rootValue=nr!==null&&nr*nr===a.n&&dr*dr===a.d?exact(rational(nr,dr)):null;
+ return {base:exact(a),exponent:e,value:exact(r),root,rootExact:rootValue!==null,rootValue,scientific:scientificResult(exact(r))};
 }
 export function evaluateRows(s) {
  const rows=rowsOf(s);
@@ -108,7 +139,7 @@ export function evaluateRows(s) {
  case "fraction":return rows.map(r=>fractionParts(r[0],r[1]));
  case "calc":return multiCalculate(rows,operatorsOf(s,rows.length));
  case "divisibility":return multiFactors(rows);
- case "power":return rows.map(r=>evaluateMath({kind:"power",a:r[0],b:r[1]}));
+ case "power":return rows.map(r=>powerDetails(r[0],r[1]));
  case "ratio":return multiRatio(rows);
  default:throw Error("unknown-tool");
  }

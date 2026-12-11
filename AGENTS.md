@@ -141,3 +141,7 @@ const { messages, sendMessage, isLoading } = useChat({
 - `/api/apps/**`, `/api/app-logs/**` and `/ws-user-apps/**` belong to the Base44 platform API — never define routes under them.
 - When working locally, prefer the Base44 CLI (`base44 dev`, `base44 deploy`, `base44 secrets set`) over adding npm scripts for Base44 tasks.
 - Run `npm run lint` before finishing code changes. Write JavaScript/JSX only — no `.ts`/`.tsx` files and no type annotations (the generated `src/routeTree.gen.ts` is the sole exception and is never hand-edited).
+
+## Pedagogical visual tools
+
+For new or revised educational visualizations, follow [the pedagogical visual design guidelines](docs/visual-pedagogique.md). In particular, use compact content-driven layouts, separated legends, explicit exact/approximate notation, and verify real rendering at the supported input counts before declaring a tool validated.

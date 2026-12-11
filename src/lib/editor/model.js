@@ -1,4 +1,5 @@
 import { mathDefaults } from "./mathModels";
+import { mathViewHeight, rowsOf } from "./mathRows";
 import { GEO_DEFAULTS } from "./geometry";
 import { SIM_DEFAULTS } from "./simulations";
 import { autoLabel } from "@/lib/i18n/autoLabels";
@@ -395,8 +396,11 @@ export function createElement(type, props = {}) {
         sim: { ...SIM_DEFAULTS[props.sim?.kind || "lens"], ...(props.sim || {}) },
         style: { ...base.style, fill: "#ffffff", stroke: "#17243C", strokeWidth: 1.5, accent: "#2475ED" },
       };
-    case "math":
-      return { ...base, w: props.w ?? 600, h: props.h ?? 330, math: { ...mathDefaults(props.math?.kind), ...(props.math || {}) }, style: { ...base.style, fill: "#ffffff", stroke: "#17243C", textColor: "#17243C", accent: "#2475ED", ...(props.style || {}) } };
+    case "math": {
+      const math = { ...mathDefaults(props.math?.kind), ...(props.math || {}) };
+      const w = props.w ?? 600;
+      return { ...base, w, h: props.h ?? Math.round(w * mathViewHeight(math.kind, rowsOf(math).length) / 600), math, style: { ...base.style, fill: "#ffffff", stroke: "#17243C", textColor: "#17243C", accent: "#2475ED", ...(props.style || {}) } };
+    }
     case "formula":
       return {
         ...base,
