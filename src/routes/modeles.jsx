@@ -1,7 +1,7 @@
 import { READY_TEMPLATES } from "@/lib/editor/readyTemplates";
 import { useEffect, useState } from "react";
 import { createFileRoute, Link, useLocation } from "@tanstack/react-router";
-import { ArrowRight, Layers } from "lucide-react";
+import { Check } from "lucide-react";
 import PageShell from "@/components/site/PageShell";
 import TryButton from "@/components/site/TryButton";
 import CommunityLibrary from "@/components/site/CommunityLibrary";
@@ -51,8 +51,8 @@ function TemplatesPage() {
       }
       wide
     >
-      <div className="mb-5 flex flex-wrap gap-2">{[["blank",L("Bases vierges","Blank bases")],["ready",L("Prêts à personnaliser","Ready to customize")],["community",L("Communauté","Community")]].map(([id,label])=><button type="button" key={id} aria-pressed={tab===id} onClick={()=>{setTab(id);setQuery("");}} className={cn("rounded-lg border border-border px-4 py-2 text-sm font-semibold",tab===id&&"bg-primary text-primary-foreground")}>{label}</button>)}</div>
-      {tab!=="community"&&<><input aria-label={L("Rechercher un modèle","Search templates")} placeholder={L("Rechercher un modèle ou une matière…","Search a template or subject…")} value={query} onChange={e=>setQuery(e.target.value)} className="mb-4 w-full rounded-lg border border-border bg-background p-3 text-sm"/>
+      <div className="mb-5 flex flex-wrap gap-2">{[["blank",L("Bases vierges","Blank bases")],["ready",L("Prêts à personnaliser","Ready to customize")],["community",L("Communauté","Community")]].map(([id,label])=><button type="button" key={id} aria-pressed={tab===id} onClick={()=>{setTab(id);setQuery("");}} className={cn("rounded-lg border border-border px-4 py-2 text-sm font-semibold",tab===id&&"bg-primary text-primary-foreground")}>{tab===id&&<Check aria-hidden="true" className="mr-1 inline h-4 w-4"/>}{label}</button>)}</div>
+      {tab!=="community"&&<><label className="mb-1 block text-sm font-medium" htmlFor="template-search">{L("Rechercher un modèle","Search templates")}</label><input id="template-search" aria-label={L("Rechercher un modèle","Search templates")} placeholder={L("Rechercher un modèle ou une matière…","Search a template or subject…")} value={query} onChange={e=>setQuery(e.target.value)} className="mb-4 w-full rounded-lg border border-border bg-background p-3 text-sm"/>
       {tab==="blank"&&<div className="mb-5 flex flex-wrap gap-1.5">
         {categories.map((item) => (
           <button
@@ -70,29 +70,27 @@ function TemplatesPage() {
         ))}
       </div>}
       <p className="mb-3 text-xs text-muted-foreground">{templates.length} {L("modèles","templates")}</p>
+      {!templates.length&&<div className="py-8 text-sm"><p>{L("Aucun modèle correspondant. Essayez un autre mot ou élargissez la catégorie.","No matching templates. Try another word or broaden the category.")}</p><button type="button" className="mt-3 font-semibold text-primary underline" onClick={()=>{setQuery("");setCategory("Tous");}}>{L("Effacer les filtres","Clear filters")}</button></div>}
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
         {templates.map((template) => {
           const text = template.ready?{title:{fr:template.title,en:template.titleEn},text:{fr:template.description,en:template.descriptionEn}}:templateText(template.id);
           const categoryLabel = TEMPLATE_CATEGORIES.find((item) => item.id === template.category);
           return (
-            <article key={template.id} className="flex flex-col rounded-xl border border-border bg-card p-4 shadow-card">
+            <article key={template.id} className="flex flex-col rounded-lg border border-border bg-card p-4">
               <div className="flex items-start justify-between gap-2">
-                <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-brand-green/12 text-brand-green-ink">
-                  <Layers className="h-4 w-4" />
-                </span>
-                <span className="text-[10px] font-bold uppercase tracking-wider text-brand-cyan-ink">
+                <span className="text-xs text-muted-foreground">
                   {template.ready ? template.subject : categoryLabel ? tx(categoryLabel.label) : template.category}
                 </span>
               </div>
               <h2 className="mt-2.5 text-[13.5px] font-bold text-foreground">{tx(text.title)}</h2>
-              <p className="mt-1 flex-1 text-[11.5px] leading-relaxed text-muted-foreground">{tx(text.text)}</p>
+              <p className="mt-1 flex-1 text-sm leading-relaxed text-muted-foreground">{tx(text.text)}</p>
               {isAuthenticated ? (
                 <Link
                   to="/dashboard"
                   search={{ create: "1", template: template.id }}
                   className="mt-3 inline-flex h-8 items-center justify-center gap-1.5 rounded-md bg-primary px-3 text-[11.5px] font-semibold text-primary-foreground"
                 >
-                  {lang === "en" ? "Use this template" : "Utiliser ce modèle"} <ArrowRight className="h-3 w-3" />
+                  {lang === "en" ? "Use this template" : "Utiliser ce modèle"}
                 </Link>
               ) : (
                 <Link
@@ -100,7 +98,7 @@ function TemplatesPage() {
                   search={{ template: template.id }}
                   className="mt-3 inline-flex h-8 items-center justify-center gap-1.5 rounded-md border border-border px-3 text-[11.5px] font-semibold text-foreground hover:bg-accent"
                 >
-                  {lang === "en" ? "Try in guest mode" : "Essayer en mode invité"} <ArrowRight className="h-3 w-3" />
+                  {lang === "en" ? "Try in guest mode" : "Essayer en mode invité"}
                 </Link>
               )}
             </article>
