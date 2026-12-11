@@ -1,3 +1,4 @@
+import { selectableElement, marqueeSelection, movableSelection } from "@/lib/editor/selection";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { createElement, rotatePoint, unionBounds } from "@/lib/editor/model";
 import { resolveChartElement } from "@/lib/editor/dataModel";
@@ -384,8 +385,9 @@ const h = r.height / scale;
 
   const handleMove = useCallback((event) => {
     const drag = dragRef.current;
-    if (!drag) return;
+    if (!drag || drag.pointerId !== event.pointerId) return;
     const s = stateRef.current;
+    if (drag.pageId !== s.page.id) return;
     const world = toWorld(event.clientX, event.clientY, s.view);
 
     if (drag.mode === "pan") {
@@ -413,15 +415,18 @@ const h = r.height / scale;
         dy = snapped.dy;
         guides = snapped.guides;
       }
+      if (!drag.pushed && Math.hypot(event.clientX-drag.clientX,event.clientY-drag.clientY)<3) return;
       if (!drag.pushed) {
         s.pushHistory();
         drag.pushed = true;
       }
+      dx = Math.round(dx*10)/10;
+      dy = Math.round(dy*10)/10;
       s.onUpdateElements(
         drag.ids,
         (el) => {
           const origin = drag.originals.find((o) => o.id === el.id);
-          return { x: Math.round((origin.x + dx) * 10) / 10, y: Math.round((origin.y + dy) * 10) / 10 };
+          return origin && selectableElement(el,s.page) ? { x: origin.x + dx, y: origin.y + dy } : {};
         },
         { history: false },
       );
@@ -485,7 +490,9 @@ const h = r.height / scale;
         w: Math.abs(world.x - drag.start.x),
         h: Math.abs(world.y - drag.start.y),
       };
+      if (!drag.rect && Math.hypot(event.clientX-drag.clientX,event.clientY-drag.clientY)<3) return;
       drag.rect = box;
+      s.setSelection(marqueeSelection(s.page,box,drag.previous));
       setVisual({ marquee: box });
       return;
     }
@@ -583,26 +590,22 @@ const h = r.height / scale;
     s.onAddElement(el);
   }, [polyPoints]);
 
-  const handleUp = useCallback(() => {
+  const handleUp = useCallback((event) => {
     const drag = dragRef.current;
+    if (drag && drag.pointerId !== event.pointerId) return;
     const s = stateRef.current;
     dragRef.current = null;
     window.removeEventListener("pointermove", handleMove);
-    if (!drag) return;
+    window.removeEventListener("pointerup", handleUp);
+    window.removeEventListener("pointercancel", handleUp);
+    if (!drag || drag.pageId !== s.page.id || event.type === "pointercancel") {
+      if(drag?.mode==="marquee"&&drag.pageId===s.page.id)s.setSelection(drag.previous);
+      setVisual({guides:null,marquee:null,draft:null});
+      return;
+    }
 
     if (drag.mode === "marquee" && drag.rect) {
-      const box = drag.rect;
-      const ids = s.page.elements
-        .filter((el) => {
-          if (el.visible === false) return false;
-          const layer = s.page.layers.find((l) => l.id === el.layerId);
-          if (layer && layer.locked) return false;
-          return (
-            el.x < box.x + box.w && el.x + el.w > box.x && el.y < box.y + box.h && el.y + el.h > box.y
-          );
-        })
-        .map((el) => el.id);
-      s.setSelection(ids);
+      s.setSelection(marqueeSelection(s.page,drag.rect,drag.previous));
     }
 
     if (drag.mode === "draft" && drag.draft) {
@@ -618,10 +621,13 @@ const h = r.height / scale;
     setVisual({ guides: null, marquee: null, draft: null });
   }, [handleMove]);
 
+  useEffect(()=>()=>{window.removeEventListener("pointermove",handleMove);window.removeEventListener("pointerup",handleUp);window.removeEventListener("pointercancel",handleUp);dragRef.current=null;},[handleMove,handleUp]);
+
   const startDrag = (event, drag) => {
-    dragRef.current = drag;
+    dragRef.current = {...drag,pointerId:event.pointerId,pageId:stateRef.current.page.id,clientX:event.clientX,clientY:event.clientY};
     window.addEventListener("pointermove", handleMove);
-    window.addEventListener("pointerup", handleUp, { once: true });
+    window.addEventListener("pointerup", handleUp);
+    window.addEventListener("pointercancel", handleUp);
   };
 
   /* -------------------------------- handlers ------------------------------- */
@@ -661,7 +667,9 @@ const h = r.height / scale;
         ? s.page.elements.filter((e) => e.groupId === el.groupId).map((e) => e.id)
         : [el.id];
     }
+    ids=movableSelection(s.page,ids).map(e=>e.id);
     s.setSelection(ids);
+    if(!ids.includes(el.id))return;
 
     const start = toWorld(event.clientX, event.clientY, s.view);
     const originals = s.page.elements
@@ -695,20 +703,11 @@ const h = r.height / scale;
     const start = toWorld(event.clientX, event.clientY, s.view);
     const layerId = s.page.layers[s.page.layers.length - 1]?.id;
 
-    // Sélection + déplacement dans un même outil : glisser sur une zone vide
-    // déplace la vue, Maj+glisser trace un cadre de sélection.
+    // Drag on the background selects objects. Space, middle click and the View tool pan.
     if (s.tool === "select") {
-      s.setSelection([]);
-      if (event.shiftKey) {
-        startDrag(event, { mode: "marquee", start });
-      } else {
-        startDrag(event, {
-          mode: "pan",
-          clientX: event.clientX,
-          clientY: event.clientY,
-          startView: { ...s.view },
-        });
-      }
+      const previous=event.shiftKey?movableSelection(s.page,s.selection).map(e=>e.id):[];
+      s.setSelection(previous);
+      startDrag(event,{mode:"marquee",start,previous});
       return;
     }
     if (s.tool === "text") {
@@ -761,7 +760,7 @@ const h = r.height / scale;
 
   // Blocs d'un organigramme ou d'une carte mentale : sélection, glisser, texte.
   const graphApiFor = (el) => ({
-    editable: tool === "select" && selection.includes(el.id) && !el.locked,
+    editable: tool === "select" && selection.length === 1 && selection.includes(el.id) && selectableElement(el,page),
     selectedNodeId: editing?.id === el.id ? editing.nodeId : null,
     onEdit: (nodeId) => setEditing({ id: el.id, nodeId }),
     onToggleCollapse: (nodeId) => {
@@ -775,7 +774,7 @@ const h = r.height / scale;
 
   // Points libres d'une construction géométrique : déplacement direct sur le support.
   const geometryApiFor = (el) => ({
-    editable: tool === "select" && selection.includes(el.id) && !el.locked,
+    editable: tool === "select" && selection.length === 1 && selection.includes(el.id) && selectableElement(el,page),
     onChange: (geometry) => onUpdateElements([el.id], { geometry }),
   });
 
@@ -822,7 +821,7 @@ const h = r.height / scale;
           viewBox={`${view.x} ${view.y} ${view.w} ${view.h}`}
           preserveAspectRatio="xMidYMid meet"
           onPointerDown={handleBackgroundPointerDown}
-          style={{ cursor: spaceDown || tool === "pan" || tool === "select" ? "grab" : "crosshair" }}
+          style={{ cursor: spaceDown || tool === "pan" ? "grab" : tool === "select" ? "default" : "crosshair" }}
         >
           <defs>
             <pattern id="gridPattern" width="40" height="40" patternUnits="userSpaceOnUse">
@@ -854,7 +853,7 @@ const h = r.height / scale;
                   <ElementRenderer
                     key={el.id}
                     el={el}
-                    paintMode={tool === "select" && selection.includes(el.id) && !el.locked}
+                    paintMode={tool === "select" && selection.length === 1 && selection.includes(el.id) && selectableElement(el,page)}
                     territoryMode={territoryMode}
                     onTerritoryClick={onTerritoryPaint}
                     onPointerDown={layer.locked ? undefined : handleElementPointerDown}
@@ -939,7 +938,7 @@ const h = r.height / scale;
             ))}
           </g>
 
-          {single && !single.locked ? (
+          {single && selectableElement(single,page) ? (
             <g data-ui="overlay">
               {(() => {
                 const rot = single.rotation || 0;
