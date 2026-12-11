@@ -42,20 +42,20 @@ function DemoPage() {
   const { lang } = useLang();
   const { template: templateParam, map, example } = Route.useSearch();
   const template = templateById(templateParam || "blank");
-  const withExample = example === "1" && EXAMPLE_TEMPLATE_IDS.includes(template.id);
+  const withExample = template.ready || (example === "1" && EXAMPLE_TEMPLATE_IDS.includes(template.id));
 
   const project = useMemo(
     () => ({
-      title: template.title,
-      content: withExample ? template.build({ mapId: map }) : blankDocFor(template.id, { mapId: map }),
+      title: lang === "en" && template.titleEn ? template.titleEn : template.title,
+      content: withExample ? template.build({ mapId: map, lang }) : blankDocFor(template.id, { mapId: map }),
     }),
-    [template, map, withExample],
+    [template, map, withExample, lang],
   );
 
   return (
     <div>
       <EditorApp
-        key={withExample ? "example" : "blank"}
+        key={template.id + ":" + (withExample ? "example" : "blank")}
         project={project}
         localMode
         insertCategory={INSERT_CATEGORY[template.id] || "all"}
