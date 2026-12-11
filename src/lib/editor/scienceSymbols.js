@@ -72,7 +72,8 @@ export const SCIENCE_SYMBOLS = [
   S("lentille-divergente", "Lentille divergente", "optique", [
     path("M44 12 Q54 50 44 88", "stroke", 2),
     path("M56 12 Q46 50 56 88", "stroke", 2),
-    arrowHead(50, 88, 0, 1, "muted"),
+    arrowHead(50, 23, 0, 1, "stroke"),
+    arrowHead(50, 77, 0, -1, "stroke"),
     line(6, 50, 94, 50, "muted", 1),
   ]),
   S("miroir-plan", "Miroir plan", "optique", [
@@ -370,7 +371,7 @@ export const SCIENCE_SYMBOLS = [
   S("microscope","Microscope (schéma)","svt",[path("M25 85 H87 M74 85 V74 Q87 34 62 24 M62 24 L46 38 M39 39 L55 49 M28 60 H73 M36 60 V75","stroke",3),rect(45,11,14,26,"stroke",2)]),
   S("chloroplaste","Chloroplaste (schéma)","svt",[ellipse(50,50,42,28,"fill"),ellipse(50,50,36,22),...Array.from({length:4},(_,i)=>[line(22+i*16,42,34+i*16,42),line(22+i*16,48,34+i*16,48),line(22+i*16,54,34+i*16,54)]).flat()]),
   S("mitochondrie","Mitochondrie (schéma)","svt",[ellipse(50,50,43,27,"fill"),path("M15 50 Q24 24 33 50 T51 50 T69 50 T85 50","stroke",2)]),
-  S("planete-orbite","Orbite elliptique (schéma)","mecanique",[ellipse(50,50,43,26,"muted"),circle(35,50,9,"fill"),circle(83,65,5,"accent")]),
+  S("planete-orbite","Orbite elliptique (schéma)","mecanique",[ellipse(50,50,43,26,"muted"),circle(50-Math.sqrt(43**2-26**2),50,6,"fill"),circle(50+43*Math.cos(Math.PI/6),50+26*Math.sin(Math.PI/6),5,"accent")]),
   S("capteur","Capteur générique","technologie",[rect(15,28,70,44,"stroke",4),circle(36,50,10,"fill"),line(58,42,74,42),line(58,58,74,58)]),
   // Geographic and historical pictograms are generic conventions, not official map symbols.
   S("geo-capitale","Capitale (figuré)","geographie",[circle(50,50,30),circle(50,50,15,"fill")]),
@@ -382,7 +383,7 @@ export const SCIENCE_SYMBOLS = [
   S("geo-flux","Flux directionnel","geographie",[line(10,50,88,50,"accent",4),arrowHead(92,50,1,0)]),
   S("geo-riviere","Cours d’eau","geographie",[path("M8 15 C70 12 20 48 52 50 S85 72 92 90","accent",4)]),
   S("geo-nord","Flèche du nord","geographie",[line(50,87,50,30,"stroke",3),arrowHead(50,24,0,-1,"stroke"),label(44,15,"N",15)]),
-  S("geo-zone","Zone hachurée","geographie",[rect(14,14,72,72,"stroke"),...Array.from({length:5},(_,i)=>line(14+i*18,86,14+i*18,14,"muted",1.3))]),
+  S("geo-zone","Zone à trame linéaire","geographie",[rect(14,14,72,72,"stroke"),...Array.from({length:5},(_,i)=>line(14+i*18,86,14+i*18,14,"muted",1.3))]),
   S("hist-monument","Monument (générique)","histoire",[poly([[10,33],[50,10],[90,33]],"stroke",false),line(10,33,90,33),...Array.from({length:4},(_,i)=>rect(22+i*16,38,8,40)),line(10,82,90,82),line(6,89,94,89)]),
   S("hist-archive","Document d’archive","histoire",[rect(20,10,60,80,"stroke",3),...Array.from({length:5},(_,i)=>line(30,26+i*12,70,26+i*12,"muted"))]),
   S("hist-date","Repère chronologique","histoire",[line(10,65,90,65),circle(50,65,8,"fill"),line(50,57,50,30),rect(28,10,44,20,"stroke",3)]),
