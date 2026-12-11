@@ -124,7 +124,7 @@ export default function InsertPanel({ editor, onImportProject, initialCategory =
         </div>
       ))}
 
-      {!items.length ? (
+      {!items.length && !["all","science","maps","visuals"].includes(category) ? (
         <p className="px-1 py-2 text-[11px] text-muted-foreground">{L("Aucun élément ne correspond.", "No matching element.")}</p>
       ) : null}
 
@@ -174,7 +174,9 @@ export default function InsertPanel({ editor, onImportProject, initialCategory =
         </section>
       ) : null}
 
-      {show("science") ? <InsertSymbolsSection onInsert={insertElements} /> : null}
+      {(category==="all"||category==="science")&&<InsertSymbolsSection scope="science" outerQuery={query} onInsert={insertElements}/>}
+      {(category==="all"||category==="maps")&&<InsertSymbolsSection scope="maps" outerQuery={query} onInsert={insertElements}/>}
+      {(category==="all"||category==="visuals")&&<InsertSymbolsSection scope="visuals" outerQuery={query} onInsert={insertElements}/>}
       {show("maps") ? <InsertHistoricalSection onInsert={insertElements} /> : null}
 
       <InsertImportSection onInsert={insertElements} onImportProject={onImportProject} />
