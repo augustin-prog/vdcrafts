@@ -1,4 +1,5 @@
 import { Link } from "@tanstack/react-router";
+import { Instagram, Youtube, Link2 } from "lucide-react";
 import Logo from "@/components/brand/Logo";
 import LanguageSwitcher from "./LanguageSwitcher";
 import { useLang } from "@/lib/i18n/LanguageContext";
@@ -38,11 +39,23 @@ export default function SiteFooter() {
           </p>
           <div className="mt-4">
             <LanguageSwitcher />
-            <nav aria-label={lang === "en" ? "Official social links" : "Réseaux sociaux officiels"} className="mt-3">
+            <nav aria-label={lang === "en" ? "Official social links" : "Réseaux sociaux officiels"} className="mt-5">
               <p className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground">{lang === "en" ? "Follow VDCrafts" : "Suivre VDCrafts"}</p>
-              <ul className="mt-2 flex flex-wrap gap-x-3 gap-y-1.5">
-                {[["Instagram FR","https://www.instagram.com/vdcrafts.officiel.fr/"],["Instagram EN","https://www.instagram.com/vdcrafts.official/"],["YouTube","https://www.youtube.com/@vdcrafts.officiel-s2o"],["Linktree","https://linktr.ee/VDCrafts"]].map(([label, href]) => (
-                  <li key={href}><a href={href} target="_blank" rel="noopener noreferrer" className={linkClass}>{label}</a></li>
+              <ul className="mt-2.5 grid max-w-sm grid-cols-2 gap-2">
+                {[
+                  { label: "Instagram", language: "FR", href: "https://www.instagram.com/vdcrafts.officiel.fr/", Icon: Instagram, accent: "text-[#d94687]" },
+                  { label: "Instagram", language: "EN", href: "https://www.instagram.com/vdcrafts.official/", Icon: Instagram, accent: "text-[#d94687]" },
+                  { label: "YouTube", href: "https://www.youtube.com/@vdcrafts.officiel-s2o", Icon: Youtube, accent: "text-[#ef4444]" },
+                  { label: "Linktree", href: "https://linktr.ee/VDCrafts", Icon: Link2, accent: "text-brand-green-ink" },
+                ].map(({ label, language, href, Icon, accent }) => (
+                  <li key={href} className="min-w-0">
+                    <a href={href} target="_blank" rel="noopener noreferrer"
+                      aria-label={label + (language ? " — " + language : "")}
+                      className="group flex min-h-11 items-center gap-2 rounded-lg border border-border bg-background/40 px-2.5 py-2 text-[12px] font-semibold text-foreground/90 transition-colors hover:border-primary/50 hover:bg-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary">
+                      <Icon aria-hidden="true" className={"h-[17px] w-[17px] shrink-0 " + accent} strokeWidth={2} />
+                      <span className="min-w-0 leading-tight">{label}{language && <span className="ml-1 inline-block rounded bg-muted px-1 py-0.5 text-[9px] font-bold leading-none text-muted-foreground">{language}</span>}</span>
+                    </a>
+                  </li>
                 ))}
               </ul>
             </nav>
