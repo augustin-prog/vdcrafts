@@ -1,6 +1,6 @@
 import { READY_TEMPLATES } from "@/lib/editor/readyTemplates";
 import { useEffect, useState } from "react";
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { createFileRoute, Link, useLocation } from "@tanstack/react-router";
 import { ArrowRight, Layers } from "lucide-react";
 import PageShell from "@/components/site/PageShell";
 import TryButton from "@/components/site/TryButton";
@@ -34,7 +34,8 @@ function TemplatesPage() {
   const [tab,setTab]=useState("blank");
   const [query,setQuery]=useState("");
   const L=(fr,en)=>lang==="en"?en:fr;
-  useEffect(()=>{const sync=()=>{if(window.location.hash==="#communaute")setTab("community");};sync();window.addEventListener("hashchange",sync);return()=>window.removeEventListener("hashchange",sync);},[]);
+  const hash=useLocation({select:location=>location.hash});
+  useEffect(()=>{if(String(hash||"").replace(/^#/,"")==="communaute")setTab("community");},[hash]);
 
   const categories = [{ id: "Tous", label: { fr: "Tous", en: "All" } }, ...TEMPLATE_CATEGORIES];
   const templates = (tab==="ready"?READY_TEMPLATES:TEMPLATES.filter(template=>category==="Tous"||template.category===category)).filter(t=>[t.title,t.titleEn,t.subject,templateText(t.id).title.en].join(" ").toLowerCase().includes(query.trim().toLowerCase()));
