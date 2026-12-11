@@ -28,6 +28,10 @@ export default function MathProps({el,onChange,onStyle}) {
     {mode.kind==="ratio"&&<p className="text-[11px] text-muted-foreground">{L("Renseignez les deux valeurs de la première colonne (première valeur non nulle). Les colonnes suivantes peuvent avoir une case vide ou être vérifiées.","Fill both values in column 1 (first value nonzero). Later columns may have one blank cell or be checked.")}</p>}
     {mode.kind==="calc"&&<p className="text-[11px] text-muted-foreground">{L("Les priorités opératoires sont respectées (× et ÷ avant + et −).","Standard operation precedence applies (× and ÷ before + and −).")}</p>}
     {mode.kind==="fraction"&&<SelectField label={L("Représentation","Representation")} value={math.visual||"bars"} options={[{value:"bars",label:L("Bandes","Bars")},{value:"discs",label:L("Disques","Discs")}]} onChange={v=>patch({visual:v})}/>}
+    {mode.kind==="ratio"&&<ToggleRow label={L("Décimaux exacts si possible","Exact decimals when possible")} checked={math.preferDecimal!==false} onChange={v=>patch({preferDecimal:v})}/>}
+    {mode.kind==="power"&&<><ToggleRow label={L("Racine de la base","Square root of base")} checked={math.showRoot!==false} onChange={v=>patch({showRoot:v})}/><ToggleRow label={L("Notation scientifique du résultat","Scientific notation of result")} checked={math.showScientific!==false} onChange={v=>patch({showScientific:v})}/></>}
+    <ToggleRow label={L("Afficher le titre","Show title")} checked={math.showTitle!==false} onChange={v=>patch({showTitle:v})}/>
+    <ToggleRow label={L("Afficher le cadre","Show frame")} checked={math.showFrame!==false} onChange={v=>patch({showFrame:v})}/>
     <ToggleRow label={L("Afficher les réponses","Show answers")} checked={math.showAnswer!==false} onChange={v=>patch({showAnswer:v})}/>
     <ColorField label={L("Couleur principale","Accent colour")} value={el.style.accent||"#2475ED"} onChange={v=>onStyle({accent:v})}/>
     <ColorField label={L("Couleur du texte","Text colour")} value={el.style.textColor||"#17243C"} onChange={v=>onStyle({textColor:v})}/>
