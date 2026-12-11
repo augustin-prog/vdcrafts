@@ -1,3 +1,4 @@
+import { utf8Bytes } from "../project-security.js";
 // Snapshots never carry cross-project interactions, external media or source layer ids.
 export const MAX_COMPONENTS=50, MAX_COMPONENT_BYTES=100000, MAX_COMPONENT_OBJECTS=50;
 const types=new Set(["shape","text","line","draw","icon","science","table","chart","legend","timeline","graph","geometry","sim","formula","math","quiz","button"]);
@@ -5,7 +6,7 @@ const clone=value=>JSON.parse(JSON.stringify(value));
 export function componentSnapshot(input){
  if(!Array.isArray(input)||input.length<1||input.length>MAX_COMPONENT_OBJECTS)throw new Error("Sélectionnez entre 1 et 50 objets.");
  const json=JSON.stringify(input);
- if(typeof json!=="string"||new TextEncoder().encode(json).length>MAX_COMPONENT_BYTES)throw new Error("La sélection dépasse 100 ko.");
+ if(typeof json!=="string"||utf8Bytes(json)>MAX_COMPONENT_BYTES)throw new Error("La sélection dépasse 100 ko.");
  const elements=clone(input),ids=new Set();
  for(const el of elements){
   if(!el||typeof el!=="object"||!types.has(el.type)||typeof el.id!=="string"||!el.id||ids.has(el.id)||![el.x,el.y,el.w,el.h].every(Number.isFinite)||el.w<0||el.h<0||[el.x,el.y,el.w,el.h].some(n=>Math.abs(n)>100000))throw new Error("Objet non pris en charge dans la bibliothèque.");
