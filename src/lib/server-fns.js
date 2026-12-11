@@ -1,3 +1,4 @@
+import { sharedDocument } from "./shared-view.js";
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { contactSiteKey, verifyContactChallenge, checkContactQuota } from "./contact-guard.server.js";
@@ -17,7 +18,7 @@ export const getSharedProject = createServerFn({ method: "POST" })
     );
     const items = Array.isArray(page) ? page : page?.items || [];
     const project = items[0];
-    if (!project) return null;
+    if (!project || project.share_token !== data.token) return null;
     if (!["view", "present", "edit"].includes(project.share_mode)) return null;
     if (project.deleted_at) return null;
 
@@ -44,9 +45,12 @@ export const getSharedProject = createServerFn({ method: "POST" })
       if (!email || !viewers.includes(email)) return { error: "restricted" };
     }
 
+    const content=sharedDocument(project.content);
+    if(!content)return null;
     return {
       title: project.title || "Support partagé",
-      content: project.content || null,
+      content,
+      revision: project.updated_date || null,
       share_mode: project.share_mode,
       allow_copy: Boolean(project.allow_copy),
       cover_color: project.cover_color || "#1d4ed8",
