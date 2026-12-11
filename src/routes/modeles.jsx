@@ -1,5 +1,6 @@
-import { useState } from "react";
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { READY_TEMPLATES } from "@/lib/editor/readyTemplates";
+import { useEffect, useState } from "react";
+import { createFileRoute, Link, useLocation } from "@tanstack/react-router";
 import { ArrowRight, Layers } from "lucide-react";
 import PageShell from "@/components/site/PageShell";
 import TryButton from "@/components/site/TryButton";
@@ -30,9 +31,14 @@ function TemplatesPage() {
   const { lang, tx } = useLang();
   const { isAuthenticated } = useAuth();
   const [category, setCategory] = useState("Tous");
+  const [tab,setTab]=useState("blank");
+  const [query,setQuery]=useState("");
+  const L=(fr,en)=>lang==="en"?en:fr;
+  const hash=useLocation({select:location=>location.hash});
+  useEffect(()=>{if(String(hash||"").replace(/^#/,"")==="communaute")setTab("community");},[hash]);
 
   const categories = [{ id: "Tous", label: { fr: "Tous", en: "All" } }, ...TEMPLATE_CATEGORIES];
-  const templates = TEMPLATES.filter((template) => category === "Tous" || template.category === category);
+  const templates = (tab==="ready"?READY_TEMPLATES:TEMPLATES.filter(template=>category==="Tous"||template.category===category)).filter(t=>[t.title,t.titleEn,t.subject,templateText(t.id).title.en].join(" ").toLowerCase().includes(query.trim().toLowerCase()));
 
   return (
     <PageShell
@@ -40,14 +46,14 @@ function TemplatesPage() {
       title={lang === "en" ? "Find a starting point for your ideas." : "Trouvez un point de départ pour vos idées."}
       intro={
         lang === "en"
-          ? "Templates only contain the background they need and an editable title. Each new file is independent from the original and from your other projects."
-          : "Les modèles ne contiennent que le fond nécessaire et un titre modifiable. Chaque nouveau support est indépendant du modèle d'origine et de vos autres projets."
+          ? "Choose a blank starting point, an editable thematic template or a community creation. Every copy is independent."
+          : "Choisissez une base vierge, un modèle thématique à personnaliser ou une création communautaire. Chaque copie est indépendante."
       }
       wide
     >
-      <div className="mb-6 flex flex-wrap gap-3"><a href="#communaute" className="inline-flex items-center gap-2 rounded-lg border border-border px-4 py-2 text-sm font-semibold text-primary hover:bg-accent">{lang === "en" ? "Community templates and publishing" : "Modèles de la communauté et publication"}<ArrowRight className="h-4 w-4"/></a></div>
-      <h2 className="mb-3 text-xl font-bold">{lang === "en" ? "Official templates" : "Modèles officiels"}</h2>
-      <div className="mb-5 flex flex-wrap gap-1.5">
+      <div className="mb-5 flex flex-wrap gap-2">{[["blank",L("Bases vierges","Blank bases")],["ready",L("Prêts à personnaliser","Ready to customize")],["community",L("Communauté","Community")]].map(([id,label])=><button type="button" key={id} aria-pressed={tab===id} onClick={()=>{setTab(id);setQuery("");}} className={cn("rounded-lg border border-border px-4 py-2 text-sm font-semibold",tab===id&&"bg-primary text-primary-foreground")}>{label}</button>)}</div>
+      {tab!=="community"&&<><input aria-label={L("Rechercher un modèle","Search templates")} placeholder={L("Rechercher un modèle ou une matière…","Search a template or subject…")} value={query} onChange={e=>setQuery(e.target.value)} className="mb-4 w-full rounded-lg border border-border bg-background p-3 text-sm"/>
+      {tab==="blank"&&<div className="mb-5 flex flex-wrap gap-1.5">
         {categories.map((item) => (
           <button
             key={item.id}
@@ -62,11 +68,11 @@ function TemplatesPage() {
             {tx(item.label)}
           </button>
         ))}
-      </div>
-
+      </div>}
+      <p className="mb-3 text-xs text-muted-foreground">{templates.length} {L("modèles","templates")}</p>
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
         {templates.map((template) => {
-          const text = templateText(template.id);
+          const text = template.ready?{title:{fr:template.title,en:template.titleEn},text:{fr:template.description,en:template.descriptionEn}}:templateText(template.id);
           const categoryLabel = TEMPLATE_CATEGORIES.find((item) => item.id === template.category);
           return (
             <article key={template.id} className="flex flex-col rounded-xl border border-border bg-card p-4 shadow-card">
@@ -75,7 +81,7 @@ function TemplatesPage() {
                   <Layers className="h-4 w-4" />
                 </span>
                 <span className="text-[10px] font-bold uppercase tracking-wider text-brand-cyan-ink">
-                  {categoryLabel ? tx(categoryLabel.label) : template.category}
+                  {template.ready ? template.subject : categoryLabel ? tx(categoryLabel.label) : template.category}
                 </span>
               </div>
               <h2 className="mt-2.5 text-[13.5px] font-bold text-foreground">{tx(text.title)}</h2>
@@ -110,7 +116,8 @@ function TemplatesPage() {
         </p>
         <TryButton className="h-9 px-3.5 text-[12px]" />
       </div>
-      <section id="communaute" className="mt-12 scroll-mt-24 border-t border-border pt-8"><CommunityLibrary /></section>
+      </>}
+      <section id="communaute" className="scroll-mt-24" hidden={tab!=="community"}>{tab==="community"&&<CommunityLibrary />}</section>
     </PageShell>
   );
 }

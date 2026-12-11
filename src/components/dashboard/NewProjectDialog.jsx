@@ -1,3 +1,5 @@
+import { READY_TEMPLATES } from "@/lib/editor/readyTemplates";
+import { useLang } from "@/lib/i18n/LanguageContext";
 import { useEffect, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { X, ArrowRight, Loader2, Check } from "lucide-react";
@@ -13,7 +15,7 @@ import { readFileAsText } from "@/lib/editor/exporters";
 import HistoricalMapPanel from "./HistoricalMapPanel";
 import MapPicker from "./MapPicker";
 
-const CATEGORIES = ["Tous", "Essentiel", "Cartes", "Croquis", "Schémas", "Interactif"];
+const CATEGORIES = ["Prêts à personnaliser", "Tous", "Essentiel", "Cartes", "Croquis", "Schémas", "Interactif"];
 
 // Conversion vers les pixels du canevas (96 ppp).
 const UNIT_FACTORS = { px: 1, cm: 37.7953, mm: 3.77953, in: 96 };
@@ -28,6 +30,7 @@ const inputClass =
   "h-9 w-full rounded-md border border-border bg-background px-2.5 text-[12px] text-foreground outline-none transition-colors focus:border-primary focus:ring-2 focus:ring-primary/15";
 
 export default function NewProjectDialog({ open, onClose, onCreated, initialTemplate, projects = [], folders = [] }) {
+  const {lang} = useLang();
   const checkQuota = useServerFn(checkProjectQuota);
   const createProjectFn = useServerFn(createProject);
   const [category, setCategory] = useState("Tous");
@@ -56,6 +59,7 @@ export default function NewProjectDialog({ open, onClose, onCreated, initialTemp
     const found = templateById(initialTemplate);
     if (!found) return;
     setTemplateId(found.id);
+    setWithExample(false);
     setCategory(found.category);
   }, [open, initialTemplate]);
 
@@ -63,7 +67,7 @@ export default function NewProjectDialog({ open, onClose, onCreated, initialTemp
 
   const suggestions = key => [...new Set((key === "folder" ? [...folders, ...projects.map(p=>p.folder)] : projects.map(p=>p[key])).filter(v=>typeof v==="string"&&v.trim()))].sort((a,b)=>a.localeCompare(b,"fr"));
   const template = templateById(templateId);
-  const filtered = TEMPLATES.filter((t) => category === "Tous" || t.category === category);
+  const filtered = category === "Prêts à personnaliser" ? READY_TEMPLATES : TEMPLATES.filter((t) => category === "Tous" || t.category === category);
 
   const toPx = (value, fallback) => {
     const parsed = Number(String(value).replace(",", "."));
@@ -74,6 +78,7 @@ export default function NewProjectDialog({ open, onClose, onCreated, initialTemp
   // Taille de page : préréglage ou format libre (largeur, hauteur, unité),
   // puis orientation paysage / portrait.
   const pageSize = () => {
+    if(template.ready) return {width:1280,height:720};
     const portrait = form.orientation === "portrait";
     let w;
     let h;
@@ -143,17 +148,17 @@ export default function NewProjectDialog({ open, onClose, onCreated, initialTemp
         // Aucun élément n'est préinstallé : le support naît vierge, sauf carte
         // explicitement choisie. L'exemple reste une option cochée à la main.
         doc =
-          withExample && EXAMPLE_TEMPLATE_IDS.includes(templateId)
-            ? template.build()
+          template.ready || (withExample && EXAMPLE_TEMPLATE_IDS.includes(templateId))
+            ? template.build({lang})
             : blankDocFor(templateId, { mapId: form.mapId, width, height });
-        title = form.title.trim() || template.title;
+        title = form.title.trim() || (lang==="en" && template.titleEn ? template.titleEn : template.title);
       }
       doc.settings = {
         ...doc.settings,
         width,
         height,
-        orientation: form.orientation,
-        unit: form.preset === "custom" ? form.unit : "px",
+        orientation: template.ready ? "landscape" : form.orientation,
+        unit: template.ready ? "px" : form.preset === "custom" ? form.unit : "px",
       };
       await save(doc, title, template.cover);
     } catch (err) {
@@ -197,7 +202,7 @@ export default function NewProjectDialog({ open, onClose, onCreated, initialTemp
           <div>
             <h2 className="text-[14px] font-bold tracking-tight text-foreground">Créer un support</h2>
             <p className="text-[11.5px] text-muted-foreground">
-              Le support s'ouvre vierge : vous ajoutez ensuite les éléments de votre choix.
+              Choisissez une base vierge ou un modèle prêt à personnaliser.
             </p>
           </div>
           <button
@@ -335,6 +340,7 @@ export default function NewProjectDialog({ open, onClose, onCreated, initialTemp
 
               <div className="pt-1">
                 <p className="mb-2 text-[10px] font-bold uppercase tracking-[0.12em] text-muted-foreground">Format de page</p>
+                {template.ready ? <p className="text-xs text-muted-foreground">Modèle prérempli : format initial 1280 × 720, paysage. Modifiable ensuite dans l’éditeur.</p> : <>
                 <select
                   value={form.preset}
                   onChange={(e) => {const preset=PAGE_PRESETS.find(p=>p.id===e.target.value);setForm({...form,preset:e.target.value,orientation:preset?(preset.width<preset.height?"portrait":"landscape"):form.orientation});}}
@@ -397,6 +403,7 @@ export default function NewProjectDialog({ open, onClose, onCreated, initialTemp
                   Page finale : {pageSize().width} × {pageSize().height} px
                 </p>
 
+                </>}
                 {templateId === "interactive" ? (
                   <div className="mt-2.5">
                     <label className="mb-1 block text-[11px] font-medium text-muted-foreground">Fond de carte</label>

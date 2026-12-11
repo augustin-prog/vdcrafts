@@ -1,3 +1,4 @@
+import { READY_TEMPLATES } from "./readyTemplates";
 import { createDoc, createElement, createLayer, uid } from "./model";
 import { addChild, layoutGraph } from "./graphModel";
 import { MAPS } from "./constants";
@@ -500,7 +501,7 @@ export const TEMPLATES = [
 ];
 
 export function templateById(id) {
-  return TEMPLATES.find((t) => t.id === id) || TEMPLATES[0];
+  return [...TEMPLATES,...READY_TEMPLATES].find((t) => t.id === id) || TEMPLATES[0];
 }
 
 /** Types dont la création n'ajoute que le fond cartographique explicitement choisi. */
