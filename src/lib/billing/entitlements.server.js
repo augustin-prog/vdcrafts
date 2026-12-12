@@ -1,3 +1,4 @@
+import {checkedRows} from "../access-checks.js";
 import { DEFAULT_AI, DEFAULT_BILLING, DEFAULT_PLANS, PLAN_IDS, effectiveLimit } from "./plans";
 import { activeProjectQuery } from "@/lib/trash";
 import { ownedProjectQuery } from "@/lib/project-security";
@@ -108,7 +109,7 @@ export function resolvePlan(subscription, { sandboxEnabled = false, now = Date.n
   // ouvert. Un droit posé par un administrateur reste valable.
   if (subscription.sandbox === true && !sandboxEnabled && subscription.provider !== "manual") return "free";
   const end = subscription.current_period_end ? new Date(subscription.current_period_end).getTime() : null;
-  if (Number.isFinite(end) && end < now) return "free";
+  if (!Number.isFinite(end) || end <= now) return "free";
   return "plus";
 }
 
@@ -126,7 +127,7 @@ async function canUseSandbox(base44, userId, subscription, enabled) {
 
 export async function getSubscription(base44, userId) {
   const page = await base44.asServiceRole.entities.Subscription.filter({ user_id: userId }, { limit: 1 });
-  return asList(page)[0] || null;
+  return checkedRows(page,{user_id:userId})[0] || null;
 }
 
 async function getCounter(base44, { scope, userId, period }) {
@@ -134,7 +135,7 @@ async function getCounter(base44, { scope, userId, period }) {
     { scope, user_id: scope === "global" ? GLOBAL_SCOPE_ID : userId, period },
     { limit: 1 },
   );
-  return asList(page)[0] || null;
+  return checkedRows(page,{scope,user_id:scope==="global"?GLOBAL_SCOPE_ID:userId,period})[0] || null;
 }
 
 export async function projectCount(base44, userId) {

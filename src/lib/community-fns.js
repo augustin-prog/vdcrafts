@@ -1,3 +1,4 @@
+import {checkedRows} from "./access-checks.js";
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireUser } from "@/lib/auth-middleware";
@@ -10,7 +11,7 @@ const id = z.string().min(1).max(100);
 const category = z.enum(["maps","charts","science","geometry","organisation","presentation","other"]);
 const rows = p => Array.isArray(p) ? p : p?.items || [];
 const denied = message => Object.assign(new Error(message), { status: 403 });
-const find = async (entity, query) => rows(await entity.filter(query, {limit:1}))[0] || null;
+const find = async (entity, query) => checkedRows(await entity.filter(query, {limit:1}),query)[0] || null;
 
 // Tous les accès publics passent par ces fonctions. Les entités restent
 // privées (règles administrateur) et les identifiants de comptes ne sont jamais renvoyés au public.
@@ -18,7 +19,8 @@ async function all(entity, query, max = 5000) {
   const result = [];
   const seen = new Set();
   for(let skip=0; skip<max; skip+=100) {
-    const page=rows(await entity.filter(query,{sort:"-created_date",limit:100,skip}));
+    const response=await entity.filter(query,{sort:"-created_date",limit:100,skip});
+    const page=Object.keys(query).some(k=>k.startsWith("$"))?rows(response):checkedRows(response,query);
     if (!page.length) return result;
     for(const item of page) {
       if(seen.has(item.id)) throw new Error("Pagination indisponible");
@@ -58,6 +60,8 @@ function safeSnapshot(doc) {
       if(item && typeof item==="object") stack.push(item);
     }
   }
+  delete copy.styles;
+  for(const page of copy.pages)delete page.notes;
   return copy;
 }
 

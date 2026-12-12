@@ -1,3 +1,4 @@
+import {assertAdminUser} from "./access-checks.js";
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireUser } from "@/lib/auth-middleware";
@@ -10,11 +11,7 @@ import { requireUser } from "@/lib/auth-middleware";
 
 const asList = (page) => (Array.isArray(page) ? page : page?.items || []);
 
-const assertAdmin = (context) => {
-  if (context.user?.role !== "admin") {
-    throw Object.assign(new Error("Forbidden"), { status: 403 });
-  }
-};
+const assertAdmin = context => assertAdminUser(context.user);
 
 export const adminListMessages = createServerFn({ method: "POST" })
   .middleware([requireUser])
@@ -28,7 +25,7 @@ export const adminListMessages = createServerFn({ method: "POST" })
 
 export const adminSetMessageStatus = createServerFn({ method: "POST" })
   .middleware([requireUser])
-  .validator(z.object({ id: z.string().min(1).max(80), status: z.enum(["nouveau", "traite"]) }))
+  .validator(z.object({ id: z.string().min(1).max(80), status: z.enum(["nouveau", "traite"]) }).strict())
   .handler(async ({ data, context }) => {
     assertAdmin(context);
     const handled = data.status === "traite";
