@@ -1,0 +1,35 @@
+name: Verify Quill removal
+on:
+  pull_request:
+    paths:
+      - 'package.json'
+      - 'package-lock.json'
+      - 'src/**'
+      - 'base44/**'
+      - '.github/workflows/verify-quill.yml'
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Check that source does not reference removed packages
+        shell: bash
+        run: |
+          if git grep -inE 'quill|parchment|fast-diff|lodash[.]clonedeep|lodash[.]isequal|lodash-es' -- src base44 '*.js' '*.jsx' '*.ts' '*.tsx' '*.css' '*.html'; then
+            echo 'References require review before removing dependencies.'
+            exit 1
+          fi
+      - name: Install locked dependencies
+        run: npm ci --no-audit --no-fund
+      - name: Verify Quill is absent
+        run: node -e "const p=require('./package-lock.json').packages; if(Object.keys(p).some(k=>/(^|\/)node_modules\/(quill|react-quill-new)$/.test(k))) process.exit(1)"
+      - name: Build application
+        run: npm run build
