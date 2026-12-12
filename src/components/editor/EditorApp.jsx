@@ -460,6 +460,7 @@ export default function EditorApp({ project, localMode = false, onSave, onBack, 
 
   const updateShare = async (patch) => {
     const next = { ...share, ...patch };
+    if(next.mode==="none")next.token="";
     if (next.mode !== "none" && !next.token) {
       try {
         next.token = createShareToken();
