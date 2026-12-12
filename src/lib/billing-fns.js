@@ -1,3 +1,4 @@
+import {checkedRows,assertAdminUser} from "./access-checks.js";
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireUser } from "@/lib/auth-middleware";
@@ -22,7 +23,6 @@ import {
 
 const asList = (page) => (Array.isArray(page) ? page : page?.items || []);
 
-const forbidden = () => Object.assign(new Error("Forbidden"), { status: 403 });
 
 const conflict = (message) => Object.assign(new Error(message), { status: 409 });
 
@@ -39,9 +39,7 @@ const assertSandboxEnabled = (config) => {
   }
 };
 
-const assertAdmin = (context) => {
-  if (context.user?.role !== "admin") throw forbidden();
-};
+const assertAdmin = context => assertAdminUser(context.user);
 
 const addMonths = (date, months) => {
   const next = new Date(date);
@@ -65,7 +63,7 @@ export const getMyBilling = createServerFn({ method: "POST" })
       base44.asServiceRole.entities.Invoice.filter(
         { user_id: context.user.id },
         { sort: "-created_date", limit: 24 },
-      ).then(asList),
+      ).then(page=>checkedRows(page,{user_id:context.user.id})),
     ]);
     return { entitlements, invoices };
   });
@@ -108,7 +106,7 @@ export const startSandboxSubscription = createServerFn({ method: "POST" })
     const alreadyPlus =
       existing?.plan === "plus" &&
       (existing.status === "active" || existing.status === "trialing") &&
-      (!Number.isFinite(periodEnd) || periodEnd > Date.now());
+      (Number.isFinite(periodEnd) && periodEnd > Date.now());
     // Déjà abonné : ni nouvelle échéance ni nouvelle facture. On renvoie un
     // résultat explicite au lieu d'une erreur technique.
     if (alreadyPlus) {
@@ -241,7 +239,7 @@ export const refundSandboxInvoice = createServerFn({ method: "POST" })
     const invoices = await base44.asServiceRole.entities.Invoice.filter(
       { user_id: context.user.id, status: "paid", sandbox: true },
       { sort: "-created_date", limit: 1 },
-    ).then(asList);
+    ).then(page=>checkedRows(page,{user_id:context.user.id,status:"paid",sandbox:true}));
     const invoice = invoices[0];
     if (invoice) {
       await base44.asServiceRole.entities.Invoice.update(invoice.id, {
