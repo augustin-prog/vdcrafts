@@ -26,7 +26,7 @@ async function creationStage(stage, operation) {
 // L'identifiant de compte vient exclusivement de requireUser. Ne jamais le lire dans data.
 export async function getOwnedProject(base44, userId, id) {
   const project = await entity(base44).get(id);
-  if (!ownsProject(project, userId)) throw refuse("Ce support ne vous appartient pas.");
+  if (project?.id !== id || !ownsProject(project, userId)) throw refuse("Ce support ne vous appartient pas.");
   return project;
 }
 export async function listOwnedProjects(base44, userId, { skip = 0, limit = 100 } = {}) {
@@ -111,6 +111,8 @@ export async function updateOwnedMetadata(base44, userId, id, patch) {
     await checkFolderQuota(base44, userId, patch.folder ?? project.folder, limits.folders, id);
   }
   const next = { ...patch };
+  if(next.share_mode==="none")next.share_token="";
+  if(next.share_token!==undefined && next.share_mode!=="none" && (next.share_mode??project.share_mode)==="none")next.share_token="";
   // La date de suppression est fixée par le serveur et révoque le partage.
   if (next.deleted_at) {
     next.deleted_at = new Date().toISOString();
