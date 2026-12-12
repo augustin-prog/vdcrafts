@@ -43,7 +43,7 @@ const currentUser = (context) =>
 //   createServerFn().middleware([requireUser]).handler(({ context }) => context.user.id)
 export const requireUser = createMiddleware({ type: "function" }).server(async ({ next, context }) => {
   const user = await currentUser(context);
-  if (!user) {
+  if (typeof user?.id !== "string" || !user.id) {
     setResponseStatus(401);
     throw Object.assign(new Error("Unauthorized"), { status: 401, code: "UNAUTHORIZED" });
   }
@@ -55,6 +55,6 @@ export const requireUser = createMiddleware({ type: "function" }).server(async (
 // middleware also runs for every route under it, and page navigations carry no token.
 export const requireUserRoute = createMiddleware({ type: "request" }).server(async ({ next, context }) => {
   const user = await currentUser(context);
-  if (!user) return Response.json({ error: "Unauthorized" }, { status: 401 });
+  if (typeof user?.id !== "string" || !user.id) return Response.json({ error: "Unauthorized" }, { status: 401 });
   return next({ context: { user } });
 });
