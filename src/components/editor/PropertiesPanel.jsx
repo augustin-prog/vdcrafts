@@ -4,7 +4,6 @@ import { PanelSection, SmallButton, SelectField, TextField } from "./controls";
 import CommonProps from "./properties/CommonProps";
 import ScaleSection from "./properties/ScaleSection";
 import CheckSection from "./properties/CheckSection";
-import LearnSection from "./properties/LearnSection";
 import TypeProps from "./properties/TypeProps";
 import { createElement, elementLabel } from "@/lib/editor/model";
 import { chartDataFromTable } from "@/lib/editor/dataModel";
@@ -29,7 +28,6 @@ export default function PropertiesPanel({ editor, territoryMode = "paint", onTer
       <div>
       <ScaleSection editor={editor} />
       <CheckSection editor={editor} />
-      <LearnSection editor={editor} />
       <div className="px-4 py-8 text-center">
         <span className="mx-auto flex h-10 w-10 items-center justify-center rounded-lg bg-muted text-muted-foreground">
           <MousePointer2 className="h-4 w-4" />
@@ -75,7 +73,6 @@ export default function PropertiesPanel({ editor, territoryMode = "paint", onTer
     <div>
       <ScaleSection editor={editor} element={el} />
       <CheckSection editor={editor} />
-      <LearnSection editor={editor} />
       {el ? (
         <>
           <PanelSection title="Élément">
