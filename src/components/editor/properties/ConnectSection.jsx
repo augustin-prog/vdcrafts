@@ -42,7 +42,7 @@ export default function ConnectSection({editor,projectId,element}){
   }catch{setError(L("Synchronisation impossible.","Unable to synchronize."));}
  };
  const selected=entry===""?null:entries[Number(entry)];
- return <PanelSection title="Connect — "+L("texte lié","linked text") defaultOpen={!!linked}>
+ return <PanelSection title={"Connect — "+L("texte lié","linked text")} defaultOpen={!!linked}>
   <p className="text-xs text-muted-foreground">{L("Reliez ce texte à un autre support enregistré de votre compte. Actualisez puis confirmez pour remplacer uniquement son texte.","Link this text to another saved project in your account. Refresh and confirm to replace its text only.")}</p>
   {linked&&<div className="flex flex-wrap gap-1"><button type="button" className={btn} disabled={busy||targetLocked} onClick={()=>preview(linked)}>{L("Actualiser la source","Refresh source")}</button><button type="button" className={btn} disabled={busy||targetLocked} onClick={()=>{editor.updateElements([element.id],{connectSource:null});setPending(null);}}>{L("Dissocier","Unlink")}</button></div>}
   <button type="button" className={btn} disabled={busy||targetLocked} onClick={()=>browse(0)}>{L("Choisir un support source","Choose source project")}</button>
