@@ -29,13 +29,15 @@ const UNITS = [
 const inputClass =
   "h-9 w-full rounded-md border border-border bg-background px-2.5 text-[12px] text-foreground outline-none transition-colors focus:border-primary focus:ring-2 focus:ring-primary/15";
 
-export default function NewProjectDialog({ open, onClose, onCreated, initialTemplate, projects = [], folders = [] }) {
+export default function NewProjectDialog({ open, onClose, onCreated, initialTemplate, projects = [], folders = [], onQuotaReached }) {
   const {lang} = useLang();
   const checkQuota = useServerFn(checkProjectQuota);
   const createProjectFn = useServerFn(createProject);
   const [category, setCategory] = useState("Tous");
   const [templateId, setTemplateId] = useState("blank");
   const [busy, setBusy] = useState(false);
+  const [quotaNotice, setQuotaNotice] = useState(null);
+  useEffect(() => { if (!open) setQuotaNotice(null); }, [open]);
   const [hist, setHist] = useState({ year: "", periodId: "", zoneId: "world", name: "" });
   const [histPick, setHistPick] = useState(null);
   const [withExample, setWithExample] = useState(false);
@@ -100,12 +102,13 @@ export default function NewProjectDialog({ open, onClose, onCreated, initialTemp
   const save = async (doc, title, cover, overrides = {}) => {
     // Message immédiat pour l'utilisateur ; le serveur revalide et décide.
     const quota = await checkQuota();
-    if (!quota?.allowed) {
-      toast.error("Limite de supports atteinte", {
-        description: `L'offre ${quota?.plan || "Free"} permet ${quota?.limit ?? 0} supports en ligne. Vos supports restent accessibles, exportables et supprimables.`,
-      });
+    if (quota?.allowed === false) {
+      setQuotaNotice(quota);
+      onQuotaReached?.();
       return;
     }
+    if (quota?.allowed !== true) throw new Error("Impossible de vérifier le quota. Réessayez.");
+    setQuotaNotice(null);
     const created = await createProjectFn({
       data: {
         title,
@@ -440,6 +443,10 @@ export default function NewProjectDialog({ open, onClose, onCreated, initialTemp
           </div>
         </div>
 
+        {quotaNotice ? <div role="alert" className="mx-4 my-2 shrink-0 rounded-lg border border-destructive/30 bg-destructive/5 p-3 text-sm text-foreground">
+          <p className="font-bold text-destructive">Limite de supports atteinte — {quotaNotice.used} / {quotaNotice.limit}</p>
+          <p className="mt-1">Fermez cette fenêtre et placez un support dans la corbeille pour libérer une place. Vos supports restent accessibles et exportables.</p>
+        </div> : null}
         <div className="flex shrink-0 flex-wrap items-center justify-between gap-3 border-t border-border bg-background px-4 py-3">
           <p className="text-xs text-muted-foreground">
             {templateId==="history"&&!histPick?"Choisissez une carte historique pour continuer. ":""}Modèle : <span className="font-semibold text-foreground">{template.title}</span>

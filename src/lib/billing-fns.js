@@ -68,6 +68,18 @@ export const getMyBilling = createServerFn({ method: "POST" })
     return { entitlements, invoices };
   });
 
+/** Lecture ciblée des quotas pour Mon espace, indépendante des factures. */
+export const getMyPlanUsage = createServerFn({ method: "POST" })
+  .middleware([requireUser])
+  .handler(async ({ context }) => {
+    const { plan, planLabel, commercial_cap, limits, usage } = await buildEntitlements(context.getBase44(), context.user.id);
+    return {
+      plan, planLabel, commercial_cap,
+      limits: { projects: limits.projects, ai_generations_per_month: limits.ai_generations_per_month },
+      usage: { projects: usage.projects, ai_generations: usage.ai_generations, ai_remaining: usage.ai_remaining },
+    };
+  });
+
 /** Vérification serveur avant de créer un support en ligne. */
 export const checkProjectQuota = createServerFn({ method: "POST" })
   .middleware([requireUser])
