@@ -1,4 +1,4 @@
-import { buildEntitlements } from "@/lib/billing/entitlements.server";
+import { buildEntitlements, getProjectWriteLimits } from "@/lib/billing/entitlements.server";
 import { activeProjectQuery, isTrashed } from "@/lib/trash";
 import { ownsProject, ownedProjectQuery, contentCounts, contentViolations, contentBytes, boundedContentBytes, storageLimitBytes, canIncreaseStorage, measureOtherProjectBytes } from "./project-security.js";
 
@@ -87,7 +87,7 @@ export async function createOwnedProject(base44, userId, data) {
 export async function updateOwnedContent(base44, userId, data) {
   const project = await getOwnedProject(base44, userId, data.id);
   if (isTrashed(project)) throw refuse("Restaurez ce support depuis la corbeille avant de le modifier.");
-  const { limits, plan } = await buildEntitlements(base44, userId);
+  const { limits, plan } = await getProjectWriteLimits(base44, userId);
   const bytes = boundedContentBytes(data.content);
   const counts = contentCounts(data.content);
   const before = contentCounts(project.content || {});

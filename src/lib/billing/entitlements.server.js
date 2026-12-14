@@ -176,6 +176,25 @@ function publicSubscription(subscription) {
   };
 }
 
+function limitsForPlan(plan) {
+  return {
+      projects: effectiveLimit(plan, "projects"),
+      pages_per_project: effectiveLimit(plan, "pages_per_project"),
+      objects_per_project: effectiveLimit(plan, "objects_per_project"),
+      folders: effectiveLimit(plan, "folders"),
+      layers_per_project: effectiveLimit(plan, "layers_per_project"),
+      ai_generations_per_month: Number(plan.quotas.ai_generations_per_month || 0),
+      storage_mb: Number(plan.quotas.storage_mb || 0),
+    };
+}
+
+// Saving content needs current plan limits, not AI counters or project/folder usage.
+export async function getProjectWriteLimits(base44, userId) {
+  const [config, subscription] = await Promise.all([loadConfig(base44), getSubscription(base44, userId)]);
+  const planId = resolvePlan(subscription, { sandboxEnabled: await canUseSandbox(base44, userId, subscription, config.billing.sandbox_checkout_enabled) });
+  return { plan: planId, limits: limitsForPlan(config.plans[planId]) };
+}
+
 export async function buildEntitlements(base44, userId) {
   const config = await loadConfig(base44);
   const subscription = await getSubscription(base44, userId);
@@ -199,15 +218,7 @@ export async function buildEntitlements(base44, userId) {
     plan: planId,
     planLabel: plan.label,
     commercial_cap: plan.commercial_cap,
-    limits: {
-      projects: effectiveLimit(plan, "projects"),
-      pages_per_project: effectiveLimit(plan, "pages_per_project"),
-      objects_per_project: effectiveLimit(plan, "objects_per_project"),
-      folders: effectiveLimit(plan, "folders"),
-      layers_per_project: effectiveLimit(plan, "layers_per_project"),
-      ai_generations_per_month: aiLimit,
-      storage_mb: Number(plan.quotas.storage_mb || 0),
-    },
+    limits: limitsForPlan(plan),
     technical: plan.technical,
     price_cents: plan.price_cents,
     currency: plan.currency,
