@@ -1,0 +1,9 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {sharedLinkStatus,canViewRestrictedLink,publicAlias} from "../src/lib/security-decisions.js";
+const token=["sample","share","link","test"].join("-");
+const p={share_token:token,share_mode:"view",share_viewers:[]};
+test("shared link rejects wrong token, duplicate matches, private and deleted projects",()=>{for(const rows of [[],[p,p],[{...p,share_token:"wrong"}],[{...p,share_mode:"none"}],[{...p,deleted_at:"2026-01-01"}]])assert.equal(sharedLinkStatus(rows,token).status,"invalid");});
+test("shared expiry fails closed at exact expiry and on malformed metadata",()=>{const now=Date.parse("2026-12-15T00:00:00Z");for(const v of ["2026-12-15T00:00:00Z","bad",false])assert.equal(sharedLinkStatus([{...p,share_expires_at:v}],token,now).status,"expired");assert.equal(sharedLinkStatus([{...p,share_expires_at:"2026-12-16T00:00:00Z"}],token,now).status,"allowed");});
+test("restricted share checks identity and invalid lists",()=>{for(const v of ["bad",[null],[""],["a@example.org",{}]])assert.equal(sharedLinkStatus([{...p,share_viewers:v}],token).status,"restricted");const d=sharedLinkStatus([{...p,share_viewers:[" A@example.org "]}],token);assert.equal(d.status,"allowed");for(const u of [null,{id:"a",email:"other@example.org"},{id:"a",email:"a@example.org",email_verified:false},{email:"a@example.org"}])assert.equal(canViewRestrictedLink(u,d.viewers),false);assert.equal(canViewRestrictedLink({id:"a",email:"A@example.org"},d.viewers),true);});
+test("public aliases normalize Unicode and reject invisible formatting",()=>{assert.equal(publicAlias("  E\u0301lodie  "),"Élodie");assert.equal(publicAlias("山田"),"山田");for(const name of ["a","a@example.org","<Admin>","Ad\u202emin","\u200b\u200b","a".repeat(41)])assert.equal(publicAlias(name),null);});
