@@ -3,6 +3,7 @@ import { z } from "zod";
 import { requireUser } from "@/lib/auth-middleware";
 import { isTrashed } from "@/lib/trash";
 import { getOwnedProject } from "@/lib/project-access.server";
+import { boundedContentBytes } from "./project-security.js";
 import { loadConfig, aiDecision, recordAiGeneration } from "@/lib/billing/entitlements.server";
 import { parsePresentationReply, hasCompleteLayout, layoutResponseSchema } from "./ai-presentation-response.js";
 
@@ -45,6 +46,7 @@ export const formatPresentationWithAI = createServerFn({ method: "POST" })
   .middleware([requireUser])
   .validator(Input)
   .handler(async ({ data, context }) => {
+    try { boundedContentBytes(data.content); } catch { return {error:"Contenu invalide ou trop volumineux."}; }
     const base44 = context.getBase44();
     const project = await getOwnedProject(base44, context.user.id, data.projectId);
     if (isTrashed(project)) {
