@@ -1,4 +1,5 @@
 import LearningCatalog from "@/components/site/LearningCatalog";
+import PersonalLearn from "@/components/site/PersonalLearn";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { ArrowRight } from "lucide-react";
 import PageShell from "@/components/site/PageShell";
@@ -38,6 +39,7 @@ function DiscoverPage() {
       <nav aria-label={lang === "en" ? "Physics simulations" : "Simulations de physique"} className="mb-5 flex flex-wrap gap-x-5 gap-y-2 text-sm text-primary">
         {[["lentille-convergente", "Lentille convergente", "Converging lens"], ["dispersion-lumineuse", "Dispersion de la lumière", "Light dispersion"], ["chute-resistance-air", "Chute et résistance de l’air", "Falling and air resistance"]].map(([slug, fr, en]) => <Link key={slug} to="/guides/$slug" params={{ slug }} className="hover:underline">{lang === "en" ? en : fr}</Link>)}
       </nav>
+      <section id="learn" className="mb-8 scroll-mt-24"><PersonalLearn /></section>
       <section id="cours" className="mb-8 scroll-mt-24"><LearningCatalog /></section>
       <div className="mt-8 flex flex-wrap gap-2">
         <TryButton className="h-10 px-4 text-[12.5px]" />

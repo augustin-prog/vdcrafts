@@ -1,5 +1,9 @@
 import { boundedContentBytes } from "./project-security.js";
-import { withoutConnectSource } from "./editor/connect.js";
+// Legacy projects may still contain private source identifiers. Never share them.
+function withoutConnectSource(element) {
+ const {connectSource,...rest}=element;
+ return rest;
+}
 
 // Keep the shared document compatible with presentation/duplication; exclude
 // presenter-only notes and saved style samples that may contain private text.
