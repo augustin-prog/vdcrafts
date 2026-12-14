@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { ChevronDown, Menu, X, Settings, Sparkles } from "lucide-react";
 import ThemeToggle from "@/components/ui/theme-toggle";
@@ -11,7 +11,7 @@ import { useLang } from "@/lib/i18n/LanguageContext";
 import { cn } from "@/lib/utils";
 
 const linkClass = "rounded-lg px-3 py-2 text-sm font-medium text-foreground/80 transition-colors hover:bg-accent hover:text-foreground";
-const activeClass = { className: "bg-accent text-primary font-semibold" };
+const activeClass = { className: "bg-accent text-primary font-semibold", "aria-current": "page" };
 
 function NavGroup({ label, links }) {
   return (
@@ -38,6 +38,18 @@ export default function SiteHeader() {
   const en = lang === "en";
   const [open, setOpen] = useState(false);
   const [createOpen, setCreateOpen] = useState(false);
+  const menuButton = useRef(null);
+  useEffect(() => {
+    if (!open) return;
+    const closeOnEscape = event => {
+      if (event.key === "Escape" && !event.defaultPrevented) {
+        setOpen(false);
+        menuButton.current?.focus();
+      }
+    };
+    document.addEventListener("keydown",closeOnEscape);
+    return () => document.removeEventListener("keydown",closeOnEscape);
+  },[open]);
   const explore = [
     { to: "/fonctionnalites", label: t("nav.features") },
     { to: "/outils", label: en ? "Creation tools" : "Outils de création" },
@@ -73,13 +85,13 @@ export default function SiteHeader() {
           ) : (
             <button type="button" onClick={() => navigateToLogin()} className="hidden h-9 items-center rounded-lg px-3 text-sm font-medium hover:bg-accent sm:inline-flex">{t("nav.login")}</button>
           )}
-          <button type="button" onClick={() => setOpen(v => !v)} aria-label={t("nav.menu")} aria-expanded={open} aria-controls="site-menu" className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-border hover:bg-accent">
-            {open ? <X className="h-4 w-4" /> : <Menu className="h-4 w-4" />}
+          <button ref={menuButton} type="button" onClick={() => setOpen(v => !v)} aria-label={open ? (en ? "Close menu" : "Fermer le menu") : t("nav.menu")} aria-expanded={open} aria-controls="site-menu" className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-border hover:bg-accent active:bg-muted">
+            <span className="relative block h-4 w-4" aria-hidden="true"><Menu data-visible={!open} className="site-menu-icon h-4 w-4" /><X data-visible={open} className="site-menu-icon h-4 w-4" /></span>
           </button>
         </div>
       </div>
       {open && (
-        <div id="site-menu" className="max-h-[calc(100dvh-4rem)] overflow-y-auto border-t border-border bg-background px-4 py-3">
+        <div id="site-menu" className="animate-ui-fade max-h-[calc(100dvh-4rem)] overflow-y-auto border-t border-border bg-background px-4 py-3">
           <div className="mx-auto max-w-[1240px]">
             <nav className="grid gap-1 lg:hidden" aria-label={en ? "Mobile navigation" : "Navigation mobile"}>
               <Link to="/" onClick={close} className={mobileLink}>{en ? "Home" : "Accueil"}</Link>

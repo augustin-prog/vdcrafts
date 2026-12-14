@@ -634,3 +634,34 @@
     animation: none !important;
   }
 }
+
+/* Keyboard-first navigation, independent of decorative motion. */
+.skip-to-content {
+  position: fixed;
+  top: 0.75rem;
+  left: 0.75rem;
+  z-index: 100;
+  transform: translateY(calc(-100% - 1rem));
+  border-radius: 0.5rem;
+  padding: 0.7rem 1rem;
+  background: hsl(var(--card));
+  color: hsl(var(--foreground));
+  font-weight: 700;
+  outline: 2px solid hsl(var(--ring));
+}
+.skip-to-content:focus { transform: none; }
+main[tabindex="-1"] { scroll-margin-top: 4.5rem; }
+
+/* Short icon-state transition; keep the click target unchanged. */
+.site-menu-icon {
+  position: absolute;
+  inset: 0;
+  transition: opacity 140ms ease-out, transform 140ms ease-out;
+}
+.site-menu-icon[data-visible="false"] { opacity: 0; transform: rotate(-12deg) scale(0.9); }
+.site-menu-icon[data-visible="true"] { opacity: 1; transform: none; }
+@media (prefers-reduced-motion: reduce) {
+  .site-menu-icon { transition: none !important; transform: none !important; }
+  .hero-bar { animation: none !important; transform: none; }
+  .hero-dash { animation: none !important; stroke-dashoffset: 0; }
+}
