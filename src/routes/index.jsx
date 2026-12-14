@@ -130,6 +130,11 @@ function Home() {
           <div className={wrap}>
             <div className="flex flex-wrap items-center justify-between gap-3"><h2 className={title}>{L("Apprendre et réviser", "Learn and review")}</h2><Link to="/decouvrir" hash="cours" className="inline-flex items-center gap-1 text-sm font-semibold text-primary hover:underline">{L("Tous les cours","All lessons")}</Link></div>
             <p className="mt-2 text-sm text-muted-foreground">{courses.length} {L("cours gratuits, classés par matière.","free lessons, grouped by subject.")}</p>
+            <Link to="/decouvrir" hash="learn" className="mt-4 flex items-center gap-3 rounded-xl border border-border bg-card p-3 text-foreground transition-colors hover:border-primary/40 hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:p-4">
+              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary"><BookOpen className="h-5 w-5" aria-hidden="true"/></span>
+              <span className="min-w-0 flex-1"><span className="block text-sm font-bold">{L("Learn — Mes révisions","Learn — My revision")}</span><span className="mt-0.5 block text-xs text-muted-foreground">{L("Transformez vos questions et réponses en fiche ou quiz.","Turn your questions and answers into a revision sheet or quiz.")}</span></span>
+              <span className="shrink-0 text-xs font-semibold text-primary">{L("Ouvrir","Open")} <span aria-hidden="true">→</span></span>
+            </Link>
             <div className="mt-4 grid grid-cols-2 gap-3 md:grid-cols-3">
               {subjects.map(subject=>{const Icon=SUBJECT_ICONS[subject.icon]||BookOpen;return <Link key={subject.id} to="/decouvrir" hash={"matiere-"+subject.id} className="flex min-w-0 items-center gap-3 rounded-lg border-b border-border p-3 hover:bg-accent"><span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg" style={{background:subject.color+"18",color:subject.color}}><Icon className="h-5 w-5"/></span><span className="min-w-0"><span className="block text-sm font-bold">{subject[en?"en":"fr"]}</span><span className="text-xs text-muted-foreground">{subject.lessons.length} {L("cours","lessons")}</span></span></Link>;})}
             </div>
