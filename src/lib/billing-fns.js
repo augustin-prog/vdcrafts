@@ -102,9 +102,9 @@ export const checkProjectQuota = createServerFn({ method: "POST" })
 export const startSandboxSubscription = createServerFn({ method: "POST" })
   .middleware([requireUser])
   .handler(async ({ context }) => {
+    assertAdmin(context);
     const base44 = context.getBase44();
     const config = await loadConfig(base44);
-    assertAdmin(context);
     assertSandboxEnabled(config);
     const plan = config.plans.plus;
     const existing = await getSubscription(base44, context.user.id);
@@ -154,9 +154,9 @@ export const confirmSandboxPayment = createServerFn({ method: "POST" })
   .middleware([requireUser])
   .validator(z.object({ checkout_id: z.string().min(8).max(80) }))
   .handler(async ({ data, context }) => {
+    assertAdmin(context);
     const base44 = context.getBase44();
     const config = await loadConfig(base44);
-    assertAdmin(context);
     assertSandboxEnabled(config);
     const subscription = await getSubscription(base44, context.user.id);
     // Seul un parcours ouvert par startSandboxSubscription, encore en attente et
