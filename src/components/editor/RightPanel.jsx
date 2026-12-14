@@ -3,6 +3,8 @@ import { SlidersHorizontal, Layers, Zap, Sparkles, ChevronRight } from "lucide-r
 import { cn } from "@/lib/utils";
 import PropertiesPanel from "./PropertiesPanel";
 import ConnectSection from "./properties/ConnectSection";
+import { PanelSection } from "./controls";
+import { useLang } from "@/lib/i18n/LanguageContext";
 import LayersPanel from "./LayersPanel";
 import InteractionsPanel from "./InteractionsPanel";
 import AnimationsPanel from "./AnimationsPanel";
@@ -24,6 +26,8 @@ export default function RightPanel({
   onTerritoryModeChange,
   onClose,
 }) {
+  const {lang}=useLang();
+  const L=(fr,en)=>lang==="en"?en:fr;
   const [localTab, setLocalTab] = useState("props");
   const active = tab ?? localTab;
   const setTab = onTabChange ?? setLocalTab;
@@ -66,7 +70,7 @@ export default function RightPanel({
       <div className="thin-scrollbar min-h-0 flex-1 overflow-y-auto">
         {active === "props" ? (
           <>
-            {projectId && editor.selectedElements.length===1 && editor.selectedElements[0].type==="text" ? <ConnectSection key={editor.page.id+":"+editor.selectedElements[0].id} editor={editor} projectId={projectId} element={editor.selectedElements[0]}/> : null}
+            {projectId && editor.selectedElements.length===1 && editor.selectedElements[0].type==="text" ? <ConnectSection key={editor.page.id+":"+editor.selectedElements[0].id} editor={editor} projectId={projectId} element={editor.selectedElements[0]}/> : <PanelSection title="Connect" defaultOpen={true}><p className="text-xs leading-relaxed text-muted-foreground">{!projectId ? L("Connect nécessite un support enregistré dans Mon espace. Connectez-vous et ouvrez un support enregistré pour l’utiliser.","Connect requires a saved project in your workspace. Sign in and open a saved project to use it.") : L("Sélectionnez un seul objet texte pour le relier à un texte d’un autre support enregistré. Les autres types d’objets ne sont pas encore pris en charge.","Select a single text object to link it to text in another saved project. Other object types are not supported yet.")}</p></PanelSection>}
             <PropertiesPanel editor={editor} territoryMode={territoryMode} onTerritoryModeChange={onTerritoryModeChange}/>
           </>
         ) : null}

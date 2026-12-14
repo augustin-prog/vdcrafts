@@ -23,6 +23,7 @@ import {
   Search,
   Image as ImageIcon,
   LayoutGrid,
+  Link2,
 } from "lucide-react";
 import { SHAPE_TOOLS } from "@/lib/editor/constants";
 import { cn } from "@/lib/utils";
@@ -144,6 +145,7 @@ export default function LeftPanel({
         <RailButton icon={Zap} label="Interactions" onClick={() => onOpenRightTab?.("inter")} />
         <RailButton icon={Sparkles} label="Animations" onClick={() => onOpenRightTab?.("anim")} />
         <RailButton icon={Layers} label="Calques" onClick={() => onOpenRightTab?.("layers")} />
+        <RailButton icon={Link2} label="Connect" onClick={() => onOpenRightTab?.("props")} />
       </div>
 
       <div className="flex min-w-0 flex-1 flex-col">
