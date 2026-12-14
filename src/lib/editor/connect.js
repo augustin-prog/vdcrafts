@@ -1,3 +1,6 @@
+import { ownedProjectQuery, ownsProject } from "../project-security.js";
+import { activeProjectQuery, isTrashed } from "../trash.js";
+
 // Only plain text snapshots are supported. No remote file, code or nested link is copied.
 const id = value => typeof value==="string" && value.length>0 && value.length<=100;
 export const MAX_CONNECT_TEXT=20000;
@@ -35,4 +38,12 @@ export function connectTextSnapshot(doc,source) {
 export function applyConnectText(element,source,snapshot) {
  if(element?.type!=="text"||element.locked||!validConnectSource(source)||typeof snapshot?.text!=="string"||snapshot.text.length>MAX_CONNECT_TEXT)throw new Error("Synchronisation impossible.");
  return {...element,text:snapshot.text,connectSource:{projectId:source.projectId,pageId:source.pageId,elementId:source.elementId}};
+}
+
+// The picker reads metadata only, not up to 50 potentially large documents.
+export async function listConnectProjectSummaries(entity,userId,skip) {
+ const result=await entity.filter({$and:[ownedProjectQuery(userId),activeProjectQuery()]},{sort:"-updated_date",skip,limit:50,fields:["id","owner_id","created_by_id","title","deleted_at"]});
+ const rows=Array.isArray(result)?result:result?.items;
+ if(!Array.isArray(rows)||rows.length>50)throw new Error("Liste indisponible.");
+ return {items:rows.filter(p=>ownsProject(p,userId)&&!isTrashed(p)&&id(p.id)).map(p=>({id:p.id,title:String(p.title||"").slice(0,200)})),more:rows.length===50};
 }
