@@ -1,9 +1,11 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {listConnectTextEntries,connectTextSnapshot,applyConnectText,withoutConnectSource} from "../src/lib/editor/connect.js";
+import {listConnectTextEntries,connectTextSnapshot,applyConnectText,withoutConnectSource,listConnectProjectSummaries} from "../src/lib/editor/connect.js";
 import {sharedDocument} from "../src/lib/shared-view.js";
 const ref={projectId:"source",pageId:"p",elementId:"e"};
 const doc={settings:{width:100,height:100},pages:[{id:"p",layers:[{id:"l"}],elements:[{id:"e",type:"text",text:"Known",connectSource:{projectId:"private",pageId:"a",elementId:"b"}},{id:"img",type:"image",text:"private"}]}]};
 test("text snapshots are explicit and cannot include media or references",()=>{assert.equal(listConnectTextEntries(doc).items.length,1);assert.deepEqual(connectTextSnapshot(doc,ref),{text:"Known"});assert.throws(()=>connectTextSnapshot(doc,{...ref,elementId:"img"}));assert.throws(()=>connectTextSnapshot(doc,{...ref,pageId:"wrong"}));});
 test("manual update preserves style and requires unlocked text",()=>{const el={type:"text",text:"old",style:{fontSize:20}};const next=applyConnectText(el,ref,{text:"new"});assert.equal(next.text,"new");assert.equal(next.style,el.style);assert.deepEqual(next.connectSource,ref);assert.equal(el.text,"old");assert.throws(()=>applyConnectText({...el,locked:true},ref,{text:"new"}));});
 test("public copy excludes private source metadata",()=>{assert.equal(withoutConnectSource(doc.pages[0].elements[0]).connectSource,undefined);assert.equal(sharedDocument(doc).pages[0].elements[0].connectSource,undefined);assert.equal(sharedDocument(doc).pages[0].elements[0].text,"Known");assert.ok(doc.pages[0].elements[0].connectSource);});
+
+test("source picker requests metadata and rejects foreign or trashed rows",async()=>{const entity={filter:async(query,options)=>{assert.deepEqual(options.fields,["id","owner_id","created_by_id","title","deleted_at"]);assert.equal(options.limit,50);assert.equal(query.$and[0].$or[0].owner_id,"u");return [{id:"a",owner_id:"u",title:"A",content:{private:"x"}},{id:"b",owner_id:"other",title:"B"},{id:"c",owner_id:"u",deleted_at:"2026-01-01",title:"C"},{id:"d",created_by_id:"u",title:"D"}];}};assert.deepEqual(await listConnectProjectSummaries(entity,"u",0),{items:[{id:"a",title:"A"},{id:"d",title:"D"}],more:false});});
