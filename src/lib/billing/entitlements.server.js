@@ -183,7 +183,7 @@ function limitsForPlan(plan) {
       objects_per_project: effectiveLimit(plan, "objects_per_project"),
       folders: effectiveLimit(plan, "folders"),
       layers_per_project: effectiveLimit(plan, "layers_per_project"),
-      ai_generations_per_month: aiLimit,
+      ai_generations_per_month: Number(plan.quotas.ai_generations_per_month || 0),
       storage_mb: Number(plan.quotas.storage_mb || 0),
     };
 }
