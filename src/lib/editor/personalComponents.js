@@ -11,7 +11,7 @@ export function componentSnapshot(input){
  for(const el of elements){
   if(!el||typeof el!=="object"||!types.has(el.type)||typeof el.id!=="string"||!el.id||ids.has(el.id)||![el.x,el.y,el.w,el.h].every(Number.isFinite)||el.w<0||el.h<0||[el.x,el.y,el.w,el.h].some(n=>Math.abs(n)>100000))throw new Error("Objet non pris en charge dans la bibliothèque.");
   ids.add(el.id);
-  delete el.layerId;delete el.locked;delete el.groupId;
+  delete el.layerId;delete el.locked;delete el.groupId;delete el.connectSource;
   el.interactions=[];el.animations=[];
   if(el.quiz){el.quiz.gotoCorrect=null;el.quiz.gotoWrong=null;for(const q of el.quiz.questions||[]){delete q.gotoCorrect;delete q.gotoWrong;}}
   const stack=[el];
