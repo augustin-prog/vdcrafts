@@ -1,6 +1,6 @@
 import { createClientFromRequest, getAccessToken } from "@base44/sdk";
 import { createMiddleware } from "@tanstack/react-start";
-import { getRequest, setResponseStatus } from "@tanstack/react-start/server";
+import { getRequest, setResponseHeader, setResponseStatus } from "@tanstack/react-start/server";
 
 // Both middlewares hand handlers the same lazy `context.getBase44()`: a
 // function, not the client, because the client needs the platform headers and
@@ -20,7 +20,12 @@ export const authMiddleware = createMiddleware({ type: "function" })
     const token = typeof window === "undefined" ? null : getAccessToken();
     return next({ headers: token ? { Authorization: `Bearer ${token}` } : {} });
   })
-  .server(({ next }) => withGetBase44(next));
+  .server(({ next }) => {
+    // All function responses are request-specific by default, including shared
+    // documents whose link can expire or be revoked. Do not cache them publicly.
+    setResponseHeader("Cache-Control", "private, no-store");
+    return withGetBase44(next);
+  });
 
 // Applied to every request by src/start.js, so a server route handler
 // (`server.handlers`) receives the same `context.getBase44()` as a server function.
@@ -54,7 +59,8 @@ export const requireUser = createMiddleware({ type: "function" }).server(async (
 // anonymous callers with 401 and sets `context.user`. Only on src/routes/api/* files: a route's
 // middleware also runs for every route under it, and page navigations carry no token.
 export const requireUserRoute = createMiddleware({ type: "request" }).server(async ({ next, context }) => {
+  setResponseHeader("Cache-Control", "private, no-store");
   const user = await currentUser(context);
-  if (typeof user?.id !== "string" || !user.id) return Response.json({ error: "Unauthorized" }, { status: 401 });
+  if (typeof user?.id !== "string" || !user.id) return Response.json({ error: "Unauthorized" }, { status: 401, headers: { "Cache-Control": "private, no-store" } });
   return next({ context: { user } });
 });
