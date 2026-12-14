@@ -14,9 +14,10 @@ export const getSharedProject = createServerFn({ method: "POST" })
     const base44 = context.getBase44();
     const page = await base44.asServiceRole.entities.Project.filter(
       { share_token: data.token },
-      { limit: 1 },
+      { limit: 2 },
     );
-    const items = Array.isArray(page) ? page : page?.items || [];
+    const items = Array.isArray(page) ? page : page?.items;
+    if (!Array.isArray(items) || items.length !== 1) return null;
     const project = items[0];
     if (!project || project.share_token !== data.token) return null;
     if (!["view", "present", "edit"].includes(project.share_mode)) return null;
@@ -42,7 +43,7 @@ export const getSharedProject = createServerFn({ method: "POST" })
         user = null;
       }
       const email = String(user?.email || "").trim().toLowerCase();
-      if (!email || !viewers.includes(email)) return { error: "restricted" };
+      if (typeof user?.id !== "string" || !user.id || user.email_verified === false || !email || !viewers.includes(email)) return { error: "restricted" };
     }
 
     const content=sharedDocument(project.content);
