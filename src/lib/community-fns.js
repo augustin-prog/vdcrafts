@@ -55,6 +55,7 @@ function safeSnapshot(doc) {
     if(!value || typeof value!=="object") continue;
     if(["image","video","audio","embed","file"].includes(value.type)) throw denied("Les médias importés ne sont pas encore pris en charge dans les modèles publics.");
     for(const [key,item] of Object.entries(value)) {
+      if(key==="connectSource"){delete value[key];continue;}
       if(["__proto__","constructor","prototype"].includes(key)) throw denied("Contenu non pris en charge.");
       if(typeof item==="string" && (/^(https?:|data:|blob:|file:|javascript:|\/\/)/i.test(item.trim()) || /^(file_?id|file_?url|file_?uri|signed_?url|src|href|url)$/i.test(key) && item.trim())) throw denied("Retirez les liens et fichiers importés avant de publier ce modèle.");
       if(item && typeof item==="object") stack.push(item);
