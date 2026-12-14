@@ -678,6 +678,7 @@ export default function EditorApp({ project, localMode = false, onSave, onBack, 
             >
               <RightPanel
                 editor={editor}
+                projectId={localMode ? null : project?.id}
                 tab={rightTab}
                 territoryMode={territoryMode}
                 onClose={() => openPanel("right", false)}

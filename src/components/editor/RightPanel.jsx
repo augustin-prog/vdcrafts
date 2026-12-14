@@ -2,6 +2,7 @@ import { useState } from "react";
 import { SlidersHorizontal, Layers, Zap, Sparkles, ChevronRight } from "lucide-react";
 import { cn } from "@/lib/utils";
 import PropertiesPanel from "./PropertiesPanel";
+import ConnectSection from "./properties/ConnectSection";
 import LayersPanel from "./LayersPanel";
 import InteractionsPanel from "./InteractionsPanel";
 import AnimationsPanel from "./AnimationsPanel";
@@ -15,6 +16,7 @@ const TABS = [
 
 export default function RightPanel({
   editor,
+  projectId,
   tab,
   onTabChange,
   onPreview,
@@ -63,11 +65,10 @@ export default function RightPanel({
 
       <div className="thin-scrollbar min-h-0 flex-1 overflow-y-auto">
         {active === "props" ? (
-          <PropertiesPanel
-            editor={editor}
-            territoryMode={territoryMode}
-            onTerritoryModeChange={onTerritoryModeChange}
-          />
+          <>
+            {projectId && editor.selectedElements.length===1 && editor.selectedElements[0].type==="text" ? <ConnectSection key={editor.page.id+":"+editor.selectedElements[0].id} editor={editor} projectId={projectId} element={editor.selectedElements[0]}/> : null}
+            <PropertiesPanel editor={editor} territoryMode={territoryMode} onTerritoryModeChange={onTerritoryModeChange}/>
+          </>
         ) : null}
         {active === "layers" ? <LayersPanel editor={editor} /> : null}
         {active === "inter" ? <InteractionsPanel editor={editor} /> : null}

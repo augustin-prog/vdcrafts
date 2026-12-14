@@ -484,6 +484,7 @@ export function resolveElements(page, overrides) {
 export function cloneElement(el, offset = 20) {
   return {
     ...el,
+    connectSource: undefined,
     id: uid(),
     x: el.x + offset,
     y: el.y + offset,
