@@ -5,7 +5,7 @@ import { NotFound } from "@/components/NotFound";
 import { Toaster } from "@/components/ui/sonner";
 import AssistantWidget from "@/components/assistant/AssistantWidget";
 import { AuthProvider } from "@/lib/AuthContext";
-import { LanguageProvider } from "@/lib/i18n/LanguageContext";
+import { LanguageProvider, useLang } from "@/lib/i18n/LanguageContext";
 import { Base44Scripts } from "base44:document";
 import appCss from "@/index.css?url";
 
@@ -38,11 +38,24 @@ export const Route = createRootRoute({
   component: RootComponent,
 });
 
+function SkipToContent() {
+  const { lang } = useLang();
+  return <a className="skip-to-content" href="#main-content" onClick={event => {
+    const target = document.querySelector("main, [role='main']") || document.querySelector("h1");
+    if (!target) { event.preventDefault(); return; }
+    event.preventDefault();
+    if (!target.hasAttribute("tabindex")) target.setAttribute("tabindex", "-1");
+    target.focus({preventScroll:true});
+    target.scrollIntoView({block:"nearest",behavior:"auto"});
+  }}>{lang==="en" ? "Skip to content" : "Aller au contenu"}</a>;
+}
+
 function RootComponent() {
   return (
     <ThemeProvider attribute="class" defaultTheme="light" enableSystem={false} disableTransitionOnChange>
       <LanguageProvider>
         <AuthProvider>
+          <SkipToContent />
           <Outlet />
           <AssistantWidget />
           <Toaster />
