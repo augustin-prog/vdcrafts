@@ -1,4 +1,5 @@
 import { boundedContentBytes } from "./project-security.js";
+import { withoutConnectSource } from "./editor/connect.js";
 
 // Keep the shared document compatible with presentation/duplication; exclude
 // presenter-only notes and saved style samples that may contain private text.
@@ -7,5 +8,5 @@ export function sharedDocument(content){
  const settings=content.settings;
  if(!settings||![settings.width,settings.height].every(n=>Number.isFinite(n)&&n>0)||!Array.isArray(content.pages)||!content.pages.length)return null;
  if(!content.pages.every(p=>p&&Array.isArray(p.layers)&&Array.isArray(p.elements)&&p.layers.every(l=>l&&typeof l.id==="string")&&p.elements.every(e=>e&&typeof e.id==="string")))return null;
- return {...content,styles:[],pages:content.pages.map(p=>({...p,notes:""}))};
+ return {...content,styles:[],pages:content.pages.map(p=>({...p,notes:"",elements:p.elements.map(withoutConnectSource)}))};
 }
