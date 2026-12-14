@@ -1,3 +1,5 @@
+import { HISTORICAL_YEARS, historicalUrls } from "./historicalMaps.js";
+
 const WORLD_URLS = [
   "https://cdn.jsdelivr.net/gh/johan/world.geo.json@master/countries.geo.json",
   "https://raw.githubusercontent.com/johan/world.geo.json/master/countries.geo.json",
@@ -28,21 +30,68 @@ const SOURCES = {
   },
 };
 
+const trustedMapUrls = new Set([
+  ...Object.values(SOURCES).flatMap(source => source.urls),
+  ...HISTORICAL_YEARS.flatMap(({file}) => historicalUrls(file)),
+]);
+export const MAX_MAP_BYTES = 32_000_000;
 const cache = new Map();
 
-async function fetchJson(urls) {
+export function assertMapUrls(urls) {
+  if (!Array.isArray(urls) || !urls.length || urls.length > 2 || !urls.every(url => typeof url === "string" && trustedMapUrls.has(url))) {
+    throw new Error("Source cartographique non autorisée.");
+  }
+  return [...urls];
+}
+
+function assertMapFilters(source) {
+  const box = b => Array.isArray(b) && b.length===4 && b.every(Number.isFinite) &&
+    b[0]>=-180 && b[2]<=180 && b[1]>=-90 && b[3]<=90 && b[0]<b[2] && b[1]<b[3];
+  if (source.bbox != null && !box(source.bbox)) throw new Error("Zone cartographique invalide.");
+  if (source.exclude != null && (!Array.isArray(source.exclude) || source.exclude.length>20 || !source.exclude.every(box))) throw new Error("Exclusions cartographiques invalides.");
+  const names = source.name == null ? [] : Array.isArray(source.name) ? source.name : [source.name];
+  if (names.length>20 || !names.every(n=>typeof n==="string" && n.length<=200)) throw new Error("Nom cartographique invalide.");
+}
+
+// A map document must not make a visitor contact an arbitrary server.
+// Read a bounded response, without cookies, redirection or page referrer.
+export async function fetchJson(urls) {
+  const allowed = assertMapUrls(urls);
   let lastError;
-  for (const url of urls) {
+  for (const url of allowed) {
     try {
-      const res = await fetch(url, { mode: "cors" });
+      const res = await fetch(url, { mode: "cors", credentials: "omit", redirect: "error", referrerPolicy: "no-referrer", signal: AbortSignal.timeout(20_000) });
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
-      return await res.json();
+      const length = Number(res.headers.get("content-length"));
+      if (length > MAX_MAP_BYTES || !res.body) throw new Error("Fond cartographique trop volumineux.");
+      const reader = res.body.getReader();
+      const decoder = new TextDecoder();
+      let size=0, json="";
+      try {
+        for (;;) {
+          const {done,value} = await reader.read();
+          if (done) break;
+          size += value.byteLength;
+          if (size>MAX_MAP_BYTES) throw new Error("Fond cartographique trop volumineux.");
+          json += decoder.decode(value,{stream:true});
+        }
+      } finally {
+        await reader.cancel().catch(()=>{});
+        reader.releaseLock();
+      }
+      return JSON.parse(json + decoder.decode());
     } catch (err) {
       lastError = err;
     }
   }
   throw lastError || new Error("Fond de carte indisponible");
 }
+
+function boundedCacheSet(map, key, value, max) {
+  map.set(key,value);
+  if (map.size>max) map.delete(map.keys().next().value);
+}
+
 
 function mercator(lon, lat) {
   const clamped = Math.max(-85, Math.min(85, lat));
@@ -116,7 +165,20 @@ const MIN_FRAME_SHARE = 0.01;
  *   dans l'Afrique…).
  */
 function normalizeFeatures(geojson, bbox, nameMatch, exclude) {
-  const list = (geojson.features || []).filter((f) => f.geometry);
+  if (!Array.isArray(geojson?.features) || geojson.features.length>20_000) throw new Error("Fond GeoJSON invalide ou trop complexe.");
+  let positions = 0;
+  const list = geojson.features.filter(f => {
+    if (!f?.geometry || !["Polygon","MultiPolygon"].includes(f.geometry.type)) return false;
+    const g=f.geometry;
+    if (!Array.isArray(g.coordinates)) throw new Error("Coordonnées GeoJSON invalides.");
+    if (g.type==="MultiPolygon" && !g.coordinates.every(Array.isArray)) throw new Error("Coordonnées GeoJSON invalides.");
+    for (const ring of ringsOf(g)) {
+      if (!Array.isArray(ring)) throw new Error("Coordonnées GeoJSON invalides.");
+      positions+=ring.length;
+      if (positions>1_000_000 || !ring.every(p=>Array.isArray(p)&&p.length>=2&&Number.isFinite(p[0])&&Number.isFinite(p[1]))) throw new Error("Coordonnées GeoJSON invalides ou trop complexes.");
+    }
+    return true;
+  });
   const needles = (Array.isArray(nameMatch) ? nameMatch : [nameMatch])
     .map((n) => (n ? String(n).trim().toLowerCase() : ""))
     .filter(Boolean);
@@ -253,8 +315,9 @@ export function buildMapData(geojson, options = {}) {
 }
 
 export function loadMap(mapId) {
+  mapId = Object.hasOwn(SOURCES,mapId) ? mapId : "world";
   if (!cache.has(mapId)) {
-    const source = SOURCES[mapId] || SOURCES.world;
+    const source = SOURCES[mapId];
     const promise = fetchJson(source.urls).then((geojson) =>
       buildMapData(geojson, { bbox: source.bbox, exclude: source.exclude }),
     );
@@ -273,11 +336,12 @@ export function loadMapFromGeoJSON(geojson) {
 const rawCache = new Map();
 
 function loadRaw(urls) {
+  try { urls=assertMapUrls(urls); } catch(error) { return Promise.reject(error); }
   const key = urls.join("|");
   if (!rawCache.has(key)) {
     const promise = fetchJson(urls);
-    promise.catch(() => rawCache.delete(key));
-    rawCache.set(key, promise);
+    promise.catch(() => { if(rawCache.get(key)===promise) rawCache.delete(key); });
+    boundedCacheSet(rawCache,key,promise,8);
   }
   return rawCache.get(key);
 }
@@ -289,6 +353,7 @@ const sourceCache = new Map();
  * `name` filtre les entités dont le nom contient la valeur (pays, région).
  */
 export function loadMapFromSource(source) {
+  try { assertMapUrls(source?.urls); assertMapFilters(source); } catch(error) { return Promise.reject(error); }
   const key = JSON.stringify({
     urls: source.urls,
     bbox: source.bbox || null,
@@ -299,14 +364,15 @@ export function loadMapFromSource(source) {
     const promise = loadRaw(source.urls).then((geojson) =>
       buildMapData(geojson, { bbox: source.bbox, exclude: source.exclude, name: source.name }),
     );
-    promise.catch(() => sourceCache.delete(key));
-    sourceCache.set(key, promise);
+    promise.catch(() => { if(sourceCache.get(key)===promise) sourceCache.delete(key); });
+    boundedCacheSet(sourceCache,key,promise,32);
   }
   return sourceCache.get(key);
 }
 
 /** Nombre d'entités correspondant au filtre, sans construire les tracés. */
 export async function countMapFeatures(source) {
+  assertMapFilters(source);
   const geojson = await loadRaw(source.urls);
   return normalizeFeatures(geojson, source.bbox, source.name, source.exclude).length;
 }
