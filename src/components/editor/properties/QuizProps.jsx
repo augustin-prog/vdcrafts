@@ -1,3 +1,8 @@
+import { useState } from "react";
+import { Dialog, DialogContent, DialogTitle, DialogDescription } from "@/components/ui/dialog";
+import QuizPlayer from "../quiz/QuizPlayer";
+import { questionIssues } from "@/lib/editor/quiz-logic.js";
+import { useLang } from "@/lib/i18n/LanguageContext";
 import { ArrowDown, ArrowUp, Check, Plus, Trash2 } from "lucide-react";
 import { PanelSection, SelectField, TextField, NumberField, ToggleRow, SmallButton } from "../controls";
 import { QUIZ_TYPES } from "@/lib/editor/constants";
@@ -18,8 +23,12 @@ function newQuestion(type = "single") {
 }
 
 export default function QuizProps({ el, onChange, pages = [] }) {
+  const [preview,setPreview] = useState(false);
+  const {lang} = useLang();
+  const L = (fr,en) => lang === "en" ? en : fr;
   const quiz = el.quiz || { questions: [] };
   const questions = quiz.questions || [];
+  const invalid = !questions.length || questions.some(q=>questionIssues(q).length) || new Set(questions.map(q=>q.id)).size!==questions.length;
   const patch = (next) => onChange({ quiz: { ...quiz, ...next } });
   const setQuestion = (index, next) =>
     patch({ questions: questions.map((q, i) => (i === index ? { ...q, ...next } : q)) });
@@ -34,6 +43,11 @@ export default function QuizProps({ el, onChange, pages = [] }) {
   return (
     <div>
       <PanelSection title={`QCM · ${questions.length} question${questions.length > 1 ? "s" : ""}`}>
+        <button type="button" disabled={invalid} onClick={()=>setPreview(true)} className="w-full rounded-md bg-primary px-3 py-2 text-xs font-semibold text-primary-foreground disabled:opacity-50">{L("Tester en mode participant","Preview as participant")}</button>
+        {invalid && <p className="text-xs text-destructive">{L("Complétez les questions et leurs réponses avant de tester.","Complete the questions and answers before testing.")}</p>}
+        <Dialog open={preview} onOpenChange={setPreview}>
+          <DialogContent className="w-[calc(100%-1rem)] max-w-2xl rounded-xl"><DialogTitle>{L("Aperçu du quiz","Quiz preview")}</DialogTitle><DialogDescription>{L("Les réponses de ce test ne sont pas enregistrées et aucune page ne change.","Test responses are not saved and no page navigation occurs.")}</DialogDescription>{preview && <div className="h-[min(60vh,460px)]"><QuizPlayer quiz={quiz}/></div>}</DialogContent>
+        </Dialog>
         <TextField label="Titre" value={quiz.title || ""} onChange={(v) => patch({ title: v })} />
         <ToggleRow
           label="Une question à la fois"
