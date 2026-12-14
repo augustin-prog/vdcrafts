@@ -6,6 +6,7 @@ import { useLang } from "@/lib/i18n/LanguageContext";
 import { createElement } from "@/lib/editor/model";
 import { chartFromMatrix, parseMatrix } from "@/lib/editor/dataModel";
 import { readFileAsText } from "@/lib/editor/exporters";
+import { checkImportSize, assertRasterFile, staticSvgText, readImportedJSON } from "@/lib/editor/import-security";
 
 const KINDS = [
   { id: "image", fr: "Image PNG / JPEG", en: "PNG / JPEG image", accept: "image/png,image/jpeg,image/webp" },
@@ -25,17 +26,19 @@ export default function InsertImportSection({ onInsert, onImportProject }) {
   const handleFile = async (file) => {
     if (!file) return;
     try {
+      checkImportSize(file, kind, lang);
       if (kind === "image") {
+        await assertRasterFile(file, lang);
         const { file_uri } = await base44.integrations.Core.UploadPrivateFile({ file });
         onInsert([createElement("image", { fileUri: file_uri, w: 360, h: 260 })]);
         toast.success(L("Image importée (stockée privément)", "Image imported (stored privately)"));
       } else if (kind === "svg") {
-        const text = await readFileAsText(file);
+        const text = staticSvgText(await readFileAsText(file), lang);
         const src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(text)}`;
         onInsert([createElement("image", { src, w: 400, h: 400, fit: "contain" })]);
         toast.success(L("SVG importé", "SVG imported"));
       } else if (kind === "geojson") {
-        const geojson = JSON.parse(await readFileAsText(file));
+        const geojson = readImportedJSON(await readFileAsText(file), "geojson");
         if (!Array.isArray(geojson.features) || !geojson.features.length) {
           throw new Error(L("Ce fichier ne contient aucun territoire", "This file contains no territory"));
         }
@@ -51,7 +54,9 @@ export default function InsertImportSection({ onInsert, onImportProject }) {
         toast.success(L("Fond GeoJSON importé", "GeoJSON base map imported"));
       } else if (kind === "csv") {
         const text = await readFileAsText(file);
-        const data = chartFromMatrix(parseMatrix(text));
+        const matrix = parseMatrix(text);
+        if (matrix.length > 2000 || matrix.some(row => row.length > 200)) throw new Error(L("CSV trop complexe (2 000 lignes, 200 colonnes maximum).", "CSV too complex (2,000 rows, 200 columns maximum)."));
+        const data = chartFromMatrix(matrix);
         if (!data) throw new Error(L("Aucune donnée détectée", "No data found"));
         const element = createElement("chart", { w: 620, h: 380 });
         element.chart = {
@@ -63,7 +68,7 @@ export default function InsertImportSection({ onInsert, onImportProject }) {
         onInsert([element]);
         toast.success(L("Données importées", "Data imported"));
       } else if (kind === "project") {
-        const parsed = JSON.parse(await readFileAsText(file));
+        const parsed = readImportedJSON(await readFileAsText(file), "project");
         const content = parsed.content || parsed;
         if (!content.pages) throw new Error(L("Fichier projet invalide", "Invalid project file"));
         onImportProject(content, parsed.title);
@@ -111,8 +116,8 @@ export default function InsertImportSection({ onInsert, onImportProject }) {
       />
       <p className="mt-1.5 text-[9.5px] leading-relaxed text-muted-foreground">
         {L(
-          "Les territoires d'un GeoJSON ou d'un SVG restent sélectionnables un par un. Aucune frontière n'est inventée.",
-          "Territories from a GeoJSON or SVG stay selectable one by one. No border is invented.",
+          "Les territoires d’un GeoJSON restent sélectionnables. Le SVG statique est importé comme image.",
+          "GeoJSON territories remain selectable. Static SVG is imported as an image.",
         )}
       </p>
     </section>

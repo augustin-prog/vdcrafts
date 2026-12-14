@@ -1,36 +1,29 @@
 import { useEffect, useState } from "react";
 import { base44 } from "@/api/base44Client";
+import { useAuth } from "@/lib/AuthContext";
 
-const cache = new Map();
-
+// Signed URLs are bearer credentials. Do not retain them in a global cache
+// across user changes or return a previous file's URL while loading a new one.
 export function useFileUrl(fileUri, fallback = "") {
-  const [url, setUrl] = useState(() => (fileUri ? cache.get(fileUri) || fallback : fallback));
+  const { user, isLoadingAuth } = useAuth();
+  const userId = user?.id || null;
+  const [resolved, setResolved] = useState(null);
 
   useEffect(() => {
-    if (!fileUri) {
-      setUrl(fallback);
-      return;
-    }
-    if (cache.has(fileUri)) {
-      setUrl(cache.get(fileUri));
-      return;
-    }
+    if (!fileUri || isLoadingAuth) return;
     let alive = true;
     base44.integrations.Core.CreateFileSignedUrl({ file_uri: fileUri })
-      .then((res) => {
+      .then(res => {
         const signed = res?.signed_url || res;
-        if (typeof signed === "string") {
-          cache.set(fileUri, signed);
-          if (alive) setUrl(signed);
-        }
-      })
-      .catch(() => {});
-    return () => {
-      alive = false;
-    };
-  }, [fileUri, fallback]);
+        if (alive && typeof signed === "string") setResolved({ fileUri, userId, signed });
+      }).catch(() => {
+        if (alive) setResolved(null);
+      });
+    return () => { alive = false; };
+  }, [fileUri, userId, isLoadingAuth]);
 
-  return url;
+  if (!fileUri) return fallback;
+  if (isLoadingAuth) return "";
+  return resolved?.fileUri === fileUri && resolved?.userId === userId ? resolved.signed : "";
 }
-
 export default useFileUrl;

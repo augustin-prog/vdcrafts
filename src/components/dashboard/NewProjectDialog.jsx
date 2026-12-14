@@ -12,6 +12,7 @@ import { Segmented } from "@/components/editor/controls";
 import { buildHistoricalDoc, buildImportedMapDoc } from "@/lib/editor/historicalDoc";
 import { historicalTitle } from "@/lib/editor/historicalMaps";
 import { readFileAsText } from "@/lib/editor/exporters";
+import { checkImportSize, readImportedJSON } from "@/lib/editor/import-security";
 import HistoricalMapPanel from "./HistoricalMapPanel";
 import MapPicker from "./MapPicker";
 
@@ -176,10 +177,8 @@ export default function NewProjectDialog({ open, onClose, onCreated, initialTemp
   const importOwnMap = async (file) => {
     setBusy(true);
     try {
-      if (file.size > 2 * 1024 * 1024) {
-        throw new Error("Fichier trop volumineux (2 Mo maximum) : simplifiez le GeoJSON puis réessayez");
-      }
-      const geojson = JSON.parse(await readFileAsText(file));
+      checkImportSize(file, "geojson", lang);
+      const geojson = readImportedJSON(await readFileAsText(file), "geojson");
       if (!Array.isArray(geojson.features) || !geojson.features.length) {
         throw new Error("Ce fichier ne contient aucune entité cartographique");
       }

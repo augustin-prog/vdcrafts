@@ -1,3 +1,5 @@
+import { assertSafeDocumentTree } from "./document-security.js";
+
 // Fonctions pures : compatibilité avec les projets historiques et quotas.
 export function projectOwnerId(project) {
   return typeof project?.owner_id === "string" && project.owner_id !== ""
@@ -70,7 +72,7 @@ export function contentBytes(content, max=Infinity) {
   return bytes;
 }
 
-export function boundedContentBytes(content){return contentBytes(content,MAX_PROJECT_CONTENT_BYTES)}
+export function boundedContentBytes(content){assertSafeDocumentTree(content);return contentBytes(content,MAX_PROJECT_CONTENT_BYTES)}
 
 export function storageLimitBytes(storageMb){
   if(!Number.isFinite(storageMb)||storageMb<0||!Number.isSafeInteger(Math.floor(storageMb*1_000_000)))throw new Error("Quota de stockage invalide.");
