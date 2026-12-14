@@ -1,4 +1,5 @@
 import { movableSelection } from "@/lib/editor/selection";
+import { createSaveCoordinator, SAVE_INTERVAL_MS } from "@/lib/editor/save-coordinator.js";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { toast } from "sonner";
@@ -68,6 +69,7 @@ export default function EditorApp({ project, localMode = false, onSave, onBack, 
   const saveTimer = useRef(null);
   const dirtyRef = useRef(false);
   const saveQueue = useRef(Promise.resolve(true));
+  const saveCoordinator = useRef(null);
   const revision = useRef(0);
   const saveHandler = useRef(onSave);
   saveHandler.current = onSave;
@@ -76,54 +78,57 @@ export default function EditorApp({ project, localMode = false, onSave, onBack, 
   const titleRef = useRef(title);
   titleRef.current = title;
 
-  // Sérialiser les enregistrements : une requête ancienne ne peut plus
-  // terminer après une requête plus récente et écraser son contenu.
-  const saveNow = useCallback((doc) => {
-    if (localMode || !saveHandler.current) return Promise.resolve(true);
-    if (doc && doc !== latestDoc.current) {
-      latestDoc.current = doc;
-      revision.current += 1;
-      dirtyRef.current = true;
-    }
-    const payload = latestDoc.current;
-    if (!payload?.pages) return Promise.resolve(false);
-    const version = revision.current;
-    const savedTitle = titleRef.current;
-    const handler = saveHandler.current;
-    const task = async () => {
-      setSaveState("saving");
-      try {
-        await handler({ content: payload, page_count: payload.pages.length, title: savedTitle });
+  // One worker per editor: serialize writes, coalesce queued changes and throttle.
+  if (!saveCoordinator.current) {
+    saveCoordinator.current = createSaveCoordinator({
+      read: () => {
+        const payload = latestDoc.current;
+        if (!dirtyRef.current || !payload?.pages || !saveHandler.current) return null;
+        return { payload, version: revision.current, title: titleRef.current, handler: saveHandler.current };
+      },
+      write: ({ payload, title, handler }) => handler({ content: payload, page_count: payload.pages.length, title }),
+      onSaving: () => setSaveState("saving"),
+      onSaved: ({ version }) => {
         if (version === revision.current) {
           dirtyRef.current = false;
           setSaveState("saved");
         } else {
           setSaveState("dirty");
         }
-        return true;
-      } catch (err) {
+      },
+      onError: (err) => {
         dirtyRef.current = true;
         setSaveState("error");
-        toast.error(err?.message || "L’enregistrement a échoué");
-        return false;
-      }
-    };
-    saveQueue.current = saveQueue.current.then(task, task);
+        toast.error(err?.message || "L’enregistrement a échoué. Vos modifications restent dans l’éditeur.");
+      },
+    });
+  }
+  const saveNow = useCallback((doc) => {
+    if (localMode || !saveHandler.current) return Promise.resolve(true);
+    clearTimeout(saveTimer.current);
+    if (doc && doc !== latestDoc.current) {
+      latestDoc.current = doc;
+      revision.current += 1;
+      dirtyRef.current = true;
+    }
+    saveQueue.current = saveCoordinator.current.request();
     return saveQueue.current;
   }, [localMode]);
 
   const handleDocChange = useCallback((doc) => {
+    const unchanged = latestDoc.current === doc;
     latestDoc.current = doc;
     if (localMode) return;
     if (firstRun.current) {
       firstRun.current = false;
       return;
     }
+    if (unchanged) return;
     revision.current += 1;
     dirtyRef.current = true;
     setSaveState("dirty");
     clearTimeout(saveTimer.current);
-    saveTimer.current = setTimeout(() => saveNow(), 1200);
+    saveTimer.current = setTimeout(() => saveNow(), SAVE_INTERVAL_MS);
   }, [localMode, saveNow]);
 
   // Aucune modification ne doit être perdue : la sauvegarde en attente est vidée
@@ -506,7 +511,7 @@ export default function EditorApp({ project, localMode = false, onSave, onBack, 
           dirtyRef.current = true;
           setSaveState("dirty");
           clearTimeout(saveTimer.current);
-          saveTimer.current = setTimeout(() => saveNow(), 900);
+          saveTimer.current = setTimeout(() => saveNow(), SAVE_INTERVAL_MS);
         }}
         saveState={saveState}
         onSave={() => saveNow()}
