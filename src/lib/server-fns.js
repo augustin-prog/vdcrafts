@@ -1,4 +1,5 @@
 import { sharedDocument } from "./shared-view.js";
+import { sharedLinkStatus, canViewRestrictedLink } from "./security-decisions.js";
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { contactSiteKey, verifyContactChallenge, checkContactQuota } from "./contact-guard.server.js";
@@ -17,33 +18,14 @@ export const getSharedProject = createServerFn({ method: "POST" })
       { limit: 2 },
     );
     const items = Array.isArray(page) ? page : page?.items;
-    if (!Array.isArray(items) || items.length !== 1) return null;
-    const project = items[0];
-    if (!project || project.share_token !== data.token) return null;
-    if (!["view", "present", "edit"].includes(project.share_mode)) return null;
-    if (project.deleted_at) return null;
-
-    // Expiration facultative du lien.
-    if (project.share_expires_at) {
-      const expires = new Date(project.share_expires_at).getTime();
-      if (!Number.isFinite(expires) || Date.now() >= expires) return { error: "expired" };
-    }
-
-    // Liste d'adresses autorisées : vérifiée ici, côté serveur, jamais dans le navigateur.
-    if (project.share_viewers != null && !Array.isArray(project.share_viewers)) return { error: "restricted" };
-    const viewers = Array.isArray(project.share_viewers)
-      ? project.share_viewers.map((email) => String(email || "").trim().toLowerCase()).filter(Boolean)
-      : [];
-    if (Array.isArray(project.share_viewers) && project.share_viewers.length && !viewers.length) return { error: "restricted" };
-    if (viewers.length) {
-      let user = null;
-      try {
-        user = await base44.auth.me();
-      } catch {
-        user = null;
-      }
-      const email = String(user?.email || "").trim().toLowerCase();
-      if (typeof user?.id !== "string" || !user.id || user.email_verified === false || !email || !viewers.includes(email)) return { error: "restricted" };
+    const decision=sharedLinkStatus(items,data.token);
+    if(decision.status==="invalid")return null;
+    if(decision.status!=="allowed")return {error:decision.status};
+    const project=items[0];
+    if(decision.viewers.length){
+      let user=null;
+      try{user=await base44.auth.me();}catch{}
+      if(!canViewRestrictedLink(user,decision.viewers))return {error:"restricted"};
     }
 
     const content=sharedDocument(project.content);
