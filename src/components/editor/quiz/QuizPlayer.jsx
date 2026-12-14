@@ -1,40 +1,17 @@
 import { useMemo, useState } from "react";
 import { ArrowRight, Check, RotateCcw, X } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { quizOptions, isAnswerCorrect, quizResult, quizDestination } from "@/lib/editor/quiz-logic.js";
+import { useLang } from "@/lib/i18n/LanguageContext";
 
 const LETTERS = "ABCDEFGH";
 
-function normalize(text) {
-  return String(text ?? "")
-    .trim()
-    .toLowerCase()
-    .normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "");
-}
-
-export function quizOptions(question) {
-  return question.type === "truefalse" ? ["Vrai", "Faux"] : question.options || [];
-}
-
-export function isAnswerCorrect(question, answer) {
-  if (question.type === "short") {
-    const accepted = String(question.answer || "")
-      .split("|")
-      .map(normalize)
-      .filter(Boolean);
-    return accepted.length ? accepted.includes(normalize(answer)) : false;
-  }
-  const picked = Array.isArray(answer) ? answer : [];
-  const expected = question.correct || [];
-  if (!picked.length) return false;
-  if (question.type === "multiple") {
-    return picked.length === expected.length && expected.every((i) => picked.includes(i));
-  }
-  return picked.length === 1 && expected.includes(picked[0]);
-}
+export { quizOptions, isAnswerCorrect } from "@/lib/editor/quiz-logic.js";
 
 /** Mode participant : réponses masquées jusqu'à la validation, score et réinitialisation. */
 export default function QuizPlayer({ quiz, scale = 1, onNavigate }) {
+  const {lang} = useLang();
+  const L = (fr,en) => lang === "en" ? en : fr;
   const questions = useMemo(() => quiz?.questions || [], [quiz]);
   const oneByOne = quiz?.oneByOne !== false;
   const [answers, setAnswers] = useState({});
@@ -44,11 +21,7 @@ export default function QuizPlayer({ quiz, scale = 1, onNavigate }) {
 
   if (!questions.length) return null;
 
-  const total = questions.reduce((sum, q) => sum + (Number(q.points) || 0), 0);
-  const score = questions.reduce(
-    (sum, q) => (checked[q.id] && isAnswerCorrect(q, answers[q.id]) ? sum + (Number(q.points) || 0) : sum),
-    0,
-  );
+  const {score,total,allCorrect} = quizResult(questions,answers,checked);
   const answered = (q) => {
     const value = answers[q.id];
     if (q.type === "short") return String(value || "").trim().length > 0;
@@ -78,7 +51,7 @@ export default function QuizPlayer({ quiz, scale = 1, onNavigate }) {
   const shown = oneByOne ? [questions[Math.min(index, questions.length - 1)]] : questions;
   const current = questions[Math.min(index, questions.length - 1)];
   const currentChecked = oneByOne ? Boolean(checked[current.id]) : questions.every((q) => checked[q.id]);
-  const nextPage = quiz?.gotoCorrect != null && score === total && total > 0 ? quiz.gotoCorrect : quiz?.gotoWrong;
+  const nextPage = quizDestination(quiz,allCorrect);
 
   return (
     <div
@@ -88,27 +61,23 @@ export default function QuizPlayer({ quiz, scale = 1, onNavigate }) {
       <div className="flex items-center justify-between gap-2 border-b border-border px-3 py-2">
         <span className="truncate text-[0.95em] font-extrabold">{quiz?.title || "QCM"}</span>
         <span className="shrink-0 text-[0.75em] font-semibold text-muted-foreground">
-          {done ? "Terminé" : `${Math.min(index + 1, questions.length)}/${questions.length}`}
+          {done ? L("Terminé","Finished") : `${oneByOne ? Math.min(index + 1, questions.length) : questions.filter(q=>checked[q.id]).length}/${questions.length}`}
         </span>
       </div>
 
       <div className="thin-scrollbar min-h-0 flex-1 space-y-3 overflow-y-auto px-3 py-2.5">
         {done ? (
           <div className="flex h-full flex-col items-center justify-center gap-2 text-center">
-            <p className="text-[1.6em] font-extrabold tabular-nums">
-              {score} / {total || questions.length}
-            </p>
-            {quiz?.showScore !== false ? (
-              <p className="text-[0.85em] text-muted-foreground">
-                Score obtenu sur {total || questions.length} point{(total || questions.length) > 1 ? "s" : ""}.
-              </p>
-            ) : null}
+            {quiz?.showScore !== false ? <>
+              <p className="text-[1.6em] font-extrabold tabular-nums">{score} / {total}</p>
+              <p className="text-[0.85em] text-muted-foreground">{L("Score obtenu","Score achieved")}</p>
+            </> : <p className="text-[1em] font-bold">{L("Exercice terminé","Exercise completed")}</p>}
           </div>
         ) : (
           shown.map((q) => {
             const isChecked = Boolean(checked[q.id]);
             const ok = isChecked && isAnswerCorrect(q, answers[q.id]);
-            const options = quizOptions(q);
+            const options = q.type==="truefalse" && lang==="en" ? ["True","False"] : quizOptions(q);
             return (
               <div key={q.id} className="space-y-1.5">
                 <p className="text-[0.9em] font-bold leading-snug">
@@ -121,7 +90,8 @@ export default function QuizPlayer({ quiz, scale = 1, onNavigate }) {
                     value={answers[q.id]?.[0] ?? ""}
                     onChange={(event) => setAnswers((prev) => ({ ...prev, [q.id]: [event.target.value] }))}
                     disabled={isChecked}
-                    placeholder="Votre réponse"
+                    aria-label={L("Votre réponse","Your answer")}
+                    placeholder={L("Votre réponse","Your answer")}
                     className="w-full rounded-md border border-input bg-background px-2 py-1.5 text-[0.85em] outline-none focus:border-primary disabled:opacity-70"
                   />
                 ) : (
@@ -135,6 +105,7 @@ export default function QuizPlayer({ quiz, scale = 1, onNavigate }) {
                           type="button"
                           onClick={() => pick(q, i)}
                           disabled={isChecked}
+                          aria-pressed={picked}
                           className={cn(
                             "flex w-full items-center gap-2 rounded-md border px-2 py-1.5 text-left text-[0.85em] transition-colors",
                             isChecked && right && "border-brand-green bg-brand-green/10",
@@ -149,7 +120,7 @@ export default function QuizPlayer({ quiz, scale = 1, onNavigate }) {
                               picked ? "border-primary bg-primary text-primary-foreground" : "border-border text-muted-foreground",
                             )}
                           >
-                            {LETTERS[i]}
+                            {LETTERS[i] || i+1}
                           </span>
                           <span className="min-w-0 flex-1">{option}</span>
                           {isChecked && right ? <Check className="h-[1em] w-[1em] text-brand-green" /> : null}
@@ -161,9 +132,9 @@ export default function QuizPlayer({ quiz, scale = 1, onNavigate }) {
                 )}
 
                 {isChecked ? (
-                  <div className="space-y-1">
+                  <div className="space-y-1" role="status">
                     <p className={cn("text-[0.8em] font-bold", ok ? "text-brand-green-ink" : "text-destructive")}>
-                      {ok ? "Bonne réponse" : "Réponse incorrecte"}
+                      {ok ? L("Bonne réponse","Correct answer") : L("Réponse incorrecte","Incorrect answer")}
                       {q.type === "short" && q.answer ? ` · attendu : ${q.answer}` : ""}
                     </p>
                     {q.explanation ? (
@@ -187,15 +158,15 @@ export default function QuizPlayer({ quiz, scale = 1, onNavigate }) {
               onClick={reset}
               className="inline-flex items-center gap-1 rounded-md border border-border px-2 py-1 text-[0.8em] font-semibold hover:bg-muted"
             >
-              <RotateCcw className="h-[0.9em] w-[0.9em]" /> Recommencer
+              <RotateCcw className="h-[0.9em] w-[0.9em]" /> {L("Recommencer","Restart")}
             </button>
-            {nextPage != null ? (
+            {nextPage != null && onNavigate ? (
               <button
                 type="button"
                 onClick={() => onNavigate?.(nextPage)}
                 className="ml-auto inline-flex items-center gap-1 rounded-md bg-primary px-2.5 py-1 text-[0.8em] font-bold text-primary-foreground hover:opacity-90"
               >
-                Continuer <ArrowRight className="h-[0.9em] w-[0.9em]" />
+                {L("Continuer","Continue")} <ArrowRight className="h-[0.9em] w-[0.9em]" />
               </button>
             ) : null}
           </>
@@ -206,7 +177,7 @@ export default function QuizPlayer({ quiz, scale = 1, onNavigate }) {
               onClick={reset}
               className="inline-flex items-center gap-1 rounded-md border border-border px-2 py-1 text-[0.8em] font-semibold hover:bg-muted"
             >
-              <RotateCcw className="h-[0.9em] w-[0.9em]" /> Réinitialiser
+              <RotateCcw className="h-[0.9em] w-[0.9em]" /> {L("Réinitialiser","Reset")}
             </button>
             <div className="ml-auto flex items-center gap-1.5">
               {!currentChecked ? (
@@ -216,18 +187,18 @@ export default function QuizPlayer({ quiz, scale = 1, onNavigate }) {
                   disabled={!shown.some(answered)}
                   className="rounded-md bg-primary px-2.5 py-1 text-[0.8em] font-bold text-primary-foreground transition-opacity hover:opacity-90 disabled:opacity-40"
                 >
-                  Valider
+                  {L("Valider","Check")}
                 </button>
               ) : (
                 <button
                   type="button"
                   onClick={() => {
-                    if (index < questions.length - 1) setIndex(index + 1);
+                    if (oneByOne && index < questions.length - 1) setIndex(index + 1);
                     else setDone(true);
                   }}
                   className="rounded-md bg-primary px-2.5 py-1 text-[0.8em] font-bold text-primary-foreground hover:opacity-90"
                 >
-                  {index < questions.length - 1 ? "Suivant" : "Voir le score"}
+                  {oneByOne && index < questions.length - 1 ? L("Suivant","Next") : quiz?.showScore===false ? L("Terminer","Finish") : L("Voir le score","See score")}
                 </button>
               )}
             </div>

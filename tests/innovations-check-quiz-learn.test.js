@@ -1,0 +1,11 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { questionIssues,isAnswerCorrect,quizResult,quizDestination } from "../src/lib/editor/quiz-logic.js";
+import { inspectDocument } from "../src/lib/editor/check.js";
+import { parseStudyPairs,studyTable,studyQuiz } from "../src/lib/editor/learn.js";
+const q={id:"q",type:"short",prompt:"Capitale ?",answer:"Paris|PARÍS",points:0};
+test("short answers, correct choices and invalid questions",()=>{assert.equal(isAnswerCorrect(q,["paris"]),true);assert.equal(isAnswerCorrect(q,["Lyon"]),false);const c={type:"multiple",prompt:"Test",options:["a","b","c"],correct:[0,2]};assert.equal(isAnswerCorrect(c,[2,0]),true);assert.equal(isAnswerCorrect(c,[0,0]),false);assert.deepEqual(questionIssues({...c,correct:[9]}),["answer"]);});
+test("zero points and independent destinations",()=>{assert.deepEqual(quizResult([q],{q:["Paris"]},{q:true}),{total:0,score:0,allCorrect:true});assert.equal(quizDestination({gotoCorrect:null,gotoWrong:1},true),null);assert.equal(quizDestination({gotoCorrect:0,gotoWrong:1},false),1);});
+const doc={settings:{width:100,height:100},pages:[{id:"p",layers:[{id:"l"}],elements:[{id:"a",layerId:"l",type:"text",x:10,y:10,w:20,h:20}]}]};
+test("Check is non-destructive and reports dangling references and overflow",()=>{assert.deepEqual(inspectDocument(doc).issues,[]);const copy=structuredClone(doc);copy.pages[0].elements.push({id:"c",type:"chart",layerId:"bad",x:80,y:10,w:30,h:10,chart:{sourceTableId:"missing"}});const before=JSON.stringify(copy);assert.deepEqual(inspectDocument(copy).issues.map(i=>i.code),["layer","outside","chartLink"]);assert.equal(JSON.stringify(copy),before);});
+test("Learn preserves typed content; rejects incomplete or ambiguous lines",()=>{const p=parseStudyPairs("Capitale ? | Paris\n2+2 | 4");assert.deepEqual(studyTable(p).rows,[["Question","Réponse"],["Capitale ?","Paris"],["2+2","4"]]);let i=0;assert.equal(studyQuiz(p,()=>String(i++)).questions[1].answer,"4");assert.throws(()=>parseStudyPairs("No separator"));assert.throws(()=>parseStudyPairs("Q | A | B"));assert.throws(()=>parseStudyPairs("Q | A\n".repeat(31)));});
