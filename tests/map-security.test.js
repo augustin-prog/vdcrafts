@@ -1,0 +1,11 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { assertMapUrls, fetchJson, loadMapFromSource, buildMapData } from "../src/lib/editor/maps.js";
+import { HISTORICAL_YEARS, historicalUrls } from "../src/lib/editor/historicalMaps.js";
+const polygon={type:"Feature",properties:{name:"Test"},geometry:{type:"Polygon",coordinates:[[[0,0],[1,0],[1,1],[0,0]]]}};
+const sample={type:"FeatureCollection",features:[polygon]};
+test("all historical catalog sources accepted",()=>{for(const {file} of HISTORICAL_YEARS)assert.deepEqual(assertMapUrls(historicalUrls(file)),historicalUrls(file));});
+test("unapproved map addresses are refused before network",async()=>{await assert.rejects(loadMapFromSource({urls:["https://example.invalid/map.json"]}),/non autorisée/);await assert.rejects(fetchJson(["https://example.invalid/map.json"]),/non autorisée/);assert.throws(()=>assertMapUrls([]));});
+test("approved requests omit credentials and referrer",async()=>{const old=globalThis.fetch;try{globalThis.fetch=async(url,opts)=>{assert.equal(opts.credentials,"omit");assert.equal(opts.redirect,"error");assert.equal(opts.referrerPolicy,"no-referrer");return new Response(JSON.stringify(sample));};assert.deepEqual(await fetchJson(historicalUrls(HISTORICAL_YEARS[0].file)),sample);}finally{globalThis.fetch=old;}});
+test("invalid map geometry rejected and valid polygon rendered",()=>{assert.equal(buildMapData(sample).features.length,1);assert.throws(()=>buildMapData({features:[{geometry:{type:"Polygon",coordinates:[null]}}]}),/invalides/);});
+test("invalid filter rejected before fetch",async()=>{await assert.rejects(loadMapFromSource({urls:historicalUrls(HISTORICAL_YEARS[0].file),bbox:[0,0,0,0]}),/invalide/);});
