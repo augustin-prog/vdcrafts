@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { Clock, LayoutGrid, List, Plus, Search, ShieldCheck, Sparkles, Star, Trash2, X } from "lucide-react";
+import { AlertCircle, Clock, LayoutGrid, List, Plus, Search, ShieldCheck, Sparkles, Star, Trash2, X } from "lucide-react";
 import { toast } from "sonner";
 import { checkProjectQuota } from "@/lib/billing-fns";
 import { createProject, listMyProjects, updateProjectMetadata, purgeProject } from "@/lib/project-fns";
@@ -13,6 +13,7 @@ import ProjectCard from "@/components/dashboard/ProjectCard";
 import ProjectDialogs from "@/components/dashboard/ProjectDialogs";
 import NewProjectDialog from "@/components/dashboard/NewProjectDialog";
 import PlanUsageCard from "@/components/dashboard/PlanUsageCard";
+import { Dialog, DialogContent, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 
 export const Route = createFileRoute("/_authed/dashboard")({
   // ?create=1 ouvre la création ; ?template=... présélectionne un modèle.
@@ -42,6 +43,8 @@ function Dashboard() {
   const [dialog, setDialog] = useState(null);
   const [newOpen, setNewOpen] = useState(search.create === "1");
   const [retentionDays, setRetentionDays] = useState(30);
+  const [quotaRevision, setQuotaRevision] = useState(0);
+  const [quotaNotice, setQuotaNotice] = useState(null);
   const checkQuota = useServerFn(checkProjectQuota);
   const createProjectFn = useServerFn(createProject);
   const listProjectsFn = useServerFn(listMyProjects);
@@ -68,6 +71,7 @@ function Dashboard() {
       }
       setProjects(all.filter(project => !isTrashed(project)));
       setTrash(all.filter(isTrashed).sort((a,b) => Date.parse(b.deleted_at) - Date.parse(a.deleted_at)));
+      setQuotaRevision(n => n + 1);
     } catch {
       toast.error("Impossible de charger vos supports. Réessayez en actualisant la page.");
     } finally {
@@ -120,15 +124,27 @@ function Dashboard() {
     [projects],
   );
 
+  const showQuotaNotice = (quota) => {
+    setQuotaNotice(quota);
+    setQuotaRevision(n => n + 1);
+  };
+
+  const openNewProject = async () => {
+    try {
+      const quota = await checkQuota();
+      if (quota?.allowed === false) { showQuotaNotice(quota); return; }
+      if (quota?.allowed !== true) throw new Error("Quota indisponible");
+      setNewOpen(true);
+    } catch {
+      toast.error("Impossible de vérifier le quota. Réessayez.");
+    }
+  };
+
   const duplicate = async (project) => {
     try {
       const quota = await checkQuota();
-      if (!quota?.allowed) {
-        toast.error("Limite de supports atteinte", {
-          description: `L'offre ${quota?.plan || "Free"} permet ${quota?.limit ?? 0} supports en ligne. Vos supports restent accessibles, exportables et supprimables.`,
-        });
-        return;
-      }
+      if (quota?.allowed === false) { showQuotaNotice(quota); return; }
+      if (quota?.allowed !== true) throw new Error("Impossible de vérifier le quota. Réessayez.");
       const copy = await createProjectFn({
         data: {
           title: `${project.title} (copie)`,
@@ -377,7 +393,7 @@ function Dashboard() {
                 ) : null}
                 <button
                   type="button"
-                  onClick={() => setNewOpen(true)}
+                  onClick={openNewProject}
                   className="flex h-9 items-center gap-1.5 rounded-md bg-primary px-3.5 text-[12.5px] font-semibold text-primary-foreground shadow-sm transition-colors hover:bg-primary/90"
                 >
                   <Plus className="h-4 w-4" /> {createLabel}
@@ -386,7 +402,7 @@ function Dashboard() {
             )}
           </div>
 
-          {mode === "active" ? <PlanUsageCard /> : null}
+          {mode === "active" ? <PlanUsageCard key={user.id} revision={quotaRevision} /> : null}
 
           {mode === "active" ? (
             <div className="mt-4 grid gap-2.5 sm:grid-cols-3">
@@ -571,7 +587,7 @@ function Dashboard() {
               </p>
               <button
                 type="button"
-                onClick={() => setNewOpen(true)}
+                onClick={openNewProject}
                 className="mt-4 flex h-9 items-center gap-1.5 rounded-md bg-primary px-3.5 text-[12px] font-semibold text-primary-foreground"
               >
                 <Plus className="h-4 w-4" /> {createLabel}
@@ -587,8 +603,26 @@ function Dashboard() {
         open={newOpen}
         initialTemplate={search.template}
         onClose={closeNewDialog}
+        onQuotaReached={() => setQuotaRevision(n => n + 1)}
         onCreated={(project) => navigate({ to: "/editor/$projectId", params: { projectId: project.id } })}
       />
+
+      <Dialog open={quotaNotice !== null} onOpenChange={open => { if (!open) setQuotaNotice(null); }}>
+        <DialogContent className="w-[calc(100%-2rem)] max-w-md rounded-xl">
+          <div className="flex items-center gap-3">
+            <AlertCircle className="h-6 w-6 shrink-0 text-destructive" />
+            <DialogTitle>Limite de supports atteinte</DialogTitle>
+          </div>
+          <DialogDescription className="text-sm leading-relaxed">
+            {quotaNotice ? `Vous utilisez ${quotaNotice.used} / ${quotaNotice.limit} supports en ligne.` : ""}
+            {" "}Placez un support dans la corbeille pour libérer une place, ou consultez les offres. Vos supports existants restent accessibles, modifiables et exportables.
+          </DialogDescription>
+          <div className="flex flex-wrap justify-end gap-2">
+            <button type="button" onClick={() => { setQuotaNotice(null); setMode("active"); setFilter({type:"all",value:""}); }} className="rounded-md border border-border px-3 py-2 text-sm font-semibold">Gérer mes supports</button>
+            <Link to="/tarifs" onClick={() => setQuotaNotice(null)} className="rounded-md bg-primary px-3 py-2 text-sm font-semibold text-primary-foreground">Voir les offres</Link>
+          </div>
+        </DialogContent>
+      </Dialog>
 
       <ProjectDialogs
         dialog={dialog}
