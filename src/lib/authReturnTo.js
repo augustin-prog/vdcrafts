@@ -11,7 +11,7 @@
 // would carry a live one-time credential through the login round-trip (and,
 // via Google, into the provider's OAuth state), and the other three would just
 // loop. `/oauth/consent` is a legitimate destination and is not in this set.
-const AUTH_PAGES = new Set(["/login", "/register", "/forgot-password", "/reset-password"]);
+const AUTH_PAGES = new Set(["/login", "/register", "/forgot-password", "/reset-password", "/mfa", "/auth/mfa"]);
 
 export function safeReturnTo(search) {
   if (typeof window === "undefined") return "/";
@@ -23,12 +23,11 @@ export function sanitizeReturnTo(raw) {
   if (!raw || typeof window === "undefined") return "/";
   try {
     const url = new URL(raw, window.location.origin);
-    if (url.origin !== window.location.origin) return "/";
+    if (url.origin !== window.location.origin || url.username || url.password) return "/";
     // Bootstrap params must never ride through a login round-trip and get
     // persisted into the fresh session. App-flow params (e.g. the consent ctx) stay.
-    for (const p of ["access_token", "clear_access_token", "app_id", "app_base_url", "functions_version", "from_url", "returnTo"]) {
-      url.searchParams.delete(p);
-    }
+    const sensitive = new Set(["access_token","clear_access_token","app_id","app_base_url","functions_version","from_url","returnto","mfa_code","mfa_session_token","mfa_management_token","refresh_token","id_token","code_verifier","token"]);
+    for (const p of [...url.searchParams.keys()]) if (sensitive.has(p.toLowerCase())) url.searchParams.delete(p);
     if (AUTH_PAGES.has(url.pathname.replace(/\/+$/, "") || "/")) return "/";
     const path = url.pathname + url.search;
     if (!path.startsWith("/") || path.startsWith("//") || path.includes("\\")) return "/";
