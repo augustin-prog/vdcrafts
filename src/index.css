@@ -665,3 +665,29 @@ main[tabindex="-1"] { scroll-margin-top: 4.5rem; }
   .hero-bar { animation: none !important; transform: none; }
   .hero-dash { animation: none !important; stroke-dashoffset: 0; }
 }
+
+/* Video-inspired UI motion: only menus, editor tabs and lesson cards. */
+.site-nav-chevron { transition: transform 160ms ease-out; }
+.site-nav-trigger[data-state="open"] .site-nav-chevron { transform: rotate(180deg); }
+.site-nav-menu { transform-origin: var(--radix-dropdown-menu-content-transform-origin, top center); }
+.site-nav-menu[data-state="open"] { animation: site-menu-settle 190ms cubic-bezier(.22,1,.36,1) both; }
+@keyframes site-menu-settle {
+  0% { opacity: 0; transform: scale(.975); }
+  75% { opacity: 1; transform: scale(1.006); }
+  100% { opacity: 1; transform: scale(1); }
+}
+.site-mobile-menu { animation: site-mobile-reveal 160ms ease-out both; }
+@keyframes site-mobile-reveal {
+  from { opacity: 0; transform: translateY(-4px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+.editor-tab-indicator { transition: transform 180ms cubic-bezier(.22,1,.36,1); }
+.lesson-card-preview { transition: border-color 150ms ease-out, box-shadow 150ms ease-out; }
+.lesson-card-preview:focus-within { border-color: hsl(var(--primary) / .55); box-shadow: 0 0 0 1px hsl(var(--primary) / .12); }
+@media (hover: hover) and (pointer: fine) {
+  .lesson-card-preview:hover { border-color: hsl(var(--primary) / .55); box-shadow: 0 4px 14px hsl(var(--foreground) / .06); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .site-nav-menu[data-state="open"], .site-mobile-menu { animation: none !important; }
+  .site-nav-chevron, .editor-tab-indicator, .lesson-card-preview { transition: none !important; }
+}

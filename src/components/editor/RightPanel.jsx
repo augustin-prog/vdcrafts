@@ -26,30 +26,33 @@ export default function RightPanel({
   const active = tab ?? localTab;
   const setTab = onTabChange ?? setLocalTab;
   const current = TABS.find((t) => t.value === active) || TABS[0];
+  const activeIndex = TABS.indexOf(current);
 
   return (
     <div className="flex h-full min-h-0 flex-col">
       <div className="flex h-9 shrink-0 items-stretch border-b border-border">
+        <div role="group" aria-label="Panneaux de l’éditeur" className="relative flex min-w-0 flex-1 items-stretch">
         {TABS.map((t) => {
-          const isActive = active === t.value;
+          const isActive = current.value === t.value;
           return (
             <button
               key={t.value}
               type="button"
               onClick={() => setTab(t.value)}
               title={t.label}
-              aria-selected={isActive}
+              aria-pressed={isActive}
               className={cn(
-                "relative flex flex-1 items-center justify-center gap-1 overflow-hidden px-1 text-[10px] font-semibold transition-colors",
+                "relative flex min-w-0 flex-1 basis-0 items-center justify-center gap-1 overflow-hidden px-1 text-[10px] font-semibold transition-colors",
                 isActive ? "text-foreground" : "text-muted-foreground hover:bg-muted/60 hover:text-foreground",
               )}
             >
               <t.icon className={cn("h-3.5 w-3.5", isActive && "text-primary")} strokeWidth={1.9} />
               <span className="truncate">{t.label}</span>
-              {isActive ? <span className="absolute inset-x-1.5 bottom-0 h-[2px] rounded-t bg-primary" /> : null}
             </button>
           );
         })}
+        <span aria-hidden="true" className="editor-tab-indicator pointer-events-none absolute bottom-0 left-0 h-[2px] w-1/4 px-1.5" style={{transform: `translateX(${activeIndex * 100}%)`}}><span className="block h-full rounded-t bg-primary" /></span>
+        </div>
         <button
           type="button"
           onClick={onClose}
