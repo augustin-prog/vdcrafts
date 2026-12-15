@@ -17,11 +17,11 @@ function NavGroup({ label, links }) {
   return (
     <DropdownMenu modal={false}>
       <DropdownMenuTrigger asChild>
-        <button type="button" className={cn(linkClass, "inline-flex items-center gap-1.5")}>
-          {label}<ChevronDown className="h-3.5 w-3.5" />
+        <button type="button" className={cn(linkClass, "site-nav-trigger inline-flex items-center gap-1.5")}>
+          {label}<ChevronDown className="site-nav-chevron h-3.5 w-3.5" aria-hidden="true" />
         </button>
       </DropdownMenuTrigger>
-      <DropdownMenuContent align="start" className="min-w-[210px] rounded-xl p-1.5">
+      <DropdownMenuContent align="start" className="site-nav-menu min-w-[210px] rounded-xl p-1.5">
         {links.map(({ to, label, hash }) => (
           <DropdownMenuItem asChild key={to+(hash||"")}>
             <Link to={to} hash={hash} className="cursor-pointer rounded-lg px-3 py-2.5 text-sm" activeProps={activeClass}>{label}</Link>
@@ -91,7 +91,7 @@ export default function SiteHeader() {
         </div>
       </div>
       {open && (
-        <div id="site-menu" className="animate-ui-fade max-h-[calc(100dvh-4rem)] overflow-y-auto border-t border-border bg-background px-4 py-3">
+        <div id="site-menu" className="site-mobile-menu max-h-[calc(100dvh-4rem)] overflow-y-auto border-t border-border bg-background px-4 py-3">
           <div className="mx-auto max-w-[1240px]">
             <nav className="grid gap-1 lg:hidden" aria-label={en ? "Mobile navigation" : "Navigation mobile"}>
               <Link to="/" onClick={close} className={mobileLink}>{en ? "Home" : "Accueil"}</Link>
