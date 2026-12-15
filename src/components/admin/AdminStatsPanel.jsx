@@ -1,4 +1,5 @@
 import { AlertTriangle, Database, HardDrive, Sparkles } from "lucide-react";
+import AnimatedCount from "@/components/ui/AnimatedCount";
 
 const formatBytes = (bytes) => {
   const value = Number(bytes || 0);
@@ -56,7 +57,7 @@ export default function AdminStatsPanel({ stats, counters = [], events = [], inv
             <span className="flex h-6 w-6 items-center justify-center rounded bg-accent text-accent-foreground">
               <card.icon className="h-3 w-3" />
             </span>
-            <p className="mt-1.5 text-[14px] font-extrabold leading-none text-foreground">{card.value}</p>
+            <p className="mt-1.5 text-[14px] font-extrabold leading-none text-foreground">{typeof card.value==="number"?<AnimatedCount value={card.value}/>:card.value}</p>
             <p className="mt-1 text-[10.5px] text-muted-foreground">{card.label}</p>
             {card.hint ? <p className="mt-1 text-[10px] leading-relaxed text-muted-foreground">{card.hint}</p> : null}
           </div>
