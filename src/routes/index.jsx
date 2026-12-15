@@ -114,8 +114,8 @@ function Home() {
             <h2 className={title}>{L("Exemples de créations", "Creation examples")}</h2>
             <div className="mt-4 grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-6">
               {FAMILIES.map(({fr,en:english,template,example})=>(
-                <Link key={template} to={isAuthenticated?"/dashboard":"/demo"} search={isAuthenticated?{create:"1",template}:{template}} className="min-w-0 overflow-hidden rounded-xl border border-border bg-card hover:border-primary/50">
-                  <div className="overflow-hidden border-b border-border bg-white"><CreationIllustration example={example} en={en}/></div>
+                <Link key={template} to={isAuthenticated?"/dashboard":"/demo"} search={isAuthenticated?{create:"1",template}:{template}} className="creation-preview lesson-card-preview min-w-0 overflow-hidden rounded-xl border border-border bg-card">
+                  <div className="overflow-hidden border-b border-border bg-white"><div className="creation-preview-art"><CreationIllustration example={example} en={en}/></div></div>
                   <h3 className="px-3 py-2.5 text-sm font-semibold leading-snug">{L(fr,english)}</h3>
                 </Link>
               ))}
