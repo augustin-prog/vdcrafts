@@ -691,3 +691,17 @@ main[tabindex="-1"] { scroll-margin-top: 4.5rem; }
   .site-nav-menu[data-state="open"], .site-mobile-menu { animation: none !important; }
   .site-nav-chevron, .editor-tab-indicator, .lesson-card-preview { transition: none !important; }
 }
+
+/* Direction is meaningful only for the existing slide transition. */
+@keyframes slide-backward {
+ from { opacity: .2; transform: translateX(-6%); }
+ to { opacity: 1; transform: translateX(0); }
+}
+.page-transition-slide-backward { animation-name: slide-backward; }
+.creation-preview-art { transition: transform 200ms cubic-bezier(.22,1,.36,1); }
+@media (hover: hover) and (pointer: fine) {
+ .creation-preview:hover .creation-preview-art { transform: scale(1.035); }
+}
+@media (prefers-reduced-motion: reduce) {
+ .creation-preview-art { transition: none !important; transform: none !important; }
+}
