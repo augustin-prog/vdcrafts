@@ -1,6 +1,7 @@
 import { useMemo, useState } from "react";
 import { ArrowRight, Check, RotateCcw, X } from "lucide-react";
 import { cn } from "@/lib/utils";
+import AnimatedCount from "@/components/ui/AnimatedCount";
 import { quizOptions, isAnswerCorrect, quizResult, quizDestination } from "@/lib/editor/quiz-logic.js";
 import { useLang } from "@/lib/i18n/LanguageContext";
 
@@ -69,7 +70,7 @@ export default function QuizPlayer({ quiz, scale = 1, onNavigate }) {
         {done ? (
           <div className="flex h-full flex-col items-center justify-center gap-2 text-center">
             {quiz?.showScore !== false ? <>
-              <p className="text-[1.6em] font-extrabold tabular-nums">{score} / {total}</p>
+              <p className="text-[1.6em] font-extrabold tabular-nums"><AnimatedCount value={score}/> / {total}</p>
               <p className="text-[0.85em] text-muted-foreground">{L("Score obtenu","Score achieved")}</p>
             </> : <p className="text-[1em] font-bold">{L("Exercice terminé","Exercise completed")}</p>}
           </div>
