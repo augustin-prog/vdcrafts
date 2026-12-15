@@ -1,0 +1,15 @@
+// Decorative animation only: never use interpolated values in calculations.
+export const COUNT_DURATION = 320;
+export function countFrame(from,to,elapsed) {
+  if(!Number.isSafeInteger(from)||from<0||!Number.isSafeInteger(to)||to<0||!Number.isFinite(elapsed)||elapsed>=COUNT_DURATION)return to;
+  const t=Math.max(0,elapsed)/COUNT_DURATION;
+  return Math.round(from+(to-from)*(1-(1-t)**3));
+}
+export function movePage(previous,index){
+  if(!Number.isInteger(index)||index<0||index===previous.index)return previous;
+  return {index,direction:index<previous.index?"backward":"forward"};
+}
+export function pageTransitionClass(transition,direction){
+  if(!["fade","slide","zoom","rise"].includes(transition))return "";
+  return "page-transition page-transition-"+(transition==="slide"&&direction==="backward"?"slide-backward":transition);
+}
