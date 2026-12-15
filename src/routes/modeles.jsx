@@ -76,7 +76,7 @@ function TemplatesPage() {
           const text = template.ready?{title:{fr:template.title,en:template.titleEn},text:{fr:template.description,en:template.descriptionEn}}:templateText(template.id);
           const categoryLabel = TEMPLATE_CATEGORIES.find((item) => item.id === template.category);
           return (
-            <article key={template.id} className="flex flex-col rounded-lg border border-border bg-card p-4">
+            <article key={template.id} className="lesson-card-preview flex flex-col rounded-lg border border-border bg-card p-4">
               <div className="flex items-start justify-between gap-2">
                 <span className="text-xs text-muted-foreground">
                   {template.ready ? template.subject : categoryLabel ? tx(categoryLabel.label) : template.category}
