@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { movePage, pageTransitionClass } from "@/lib/ui-motion.js";
 import {
   ChevronLeft,
   ChevronRight,
@@ -70,7 +71,8 @@ function normalizeKey(raw) {
 }
 
 export default function Presentation({ doc, title, onExit, onSaveChanges, readOnly=false }) {
-  const [pageIndex, setPageIndex] = useState(0);
+  const [{index:pageIndex,direction},setPageState]=useState({index:0,direction:"forward"});
+  const setPageIndex=useCallback(index=>setPageState(previous=>movePage(previous,index)),[]);
   const [stepIndex, setStepIndex] = useState(0);
   const [runtime, setRuntime] = useState(() => createRuntime());
   const [view, setView] = useState(null);
@@ -498,8 +500,7 @@ export default function Presentation({ doc, title, onExit, onSaveChanges, readOn
     setDirty(false);
   };
 
-  const transitionClass =
-    page.transition && page.transition !== "none" ? `page-transition page-transition-${page.transition}` : "";
+  const transitionClass=pageTransitionClass(page.transition,direction);
 
   const toScreenBox = (el) => {
     if (!view) return null;
