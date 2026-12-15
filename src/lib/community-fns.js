@@ -1,4 +1,5 @@
 import {checkedRows} from "./access-checks.js";
+import {publicAlias} from "./security-decisions.js";
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireUser } from "@/lib/auth-middleware";
@@ -98,11 +99,12 @@ export const getMyCommunity = createServerFn({method:"GET"}).middleware([require
   });
 
 export const setCommunityProfile = createServerFn({method:"POST"}).middleware([requireUser])
-  .validator(z.object({enabled:z.boolean(),alias:z.string().trim().max(40)}))
+  .validator(z.object({enabled:z.boolean(),alias:z.string().max(120)}).strict())
   .handler(async ({data,context})=>{
-    if(data.enabled && (data.alias.length<2 || /[@<>]/.test(data.alias))) throw denied("Choisissez un pseudonyme public de 2 à 40 caractères, sans adresse e-mail.");
+    const alias=publicAlias(data.alias);
+    if(data.enabled && !alias) throw denied("Choisissez un pseudonyme public de 2 à 40 caractères, sans adresse e-mail ni caractère de contrôle.");
     const e=entities(context),userId=context.user.id,existing=await profileFor(e,userId);
-    const patch={user_id:userId,alias:data.enabled?data.alias:existing?.alias||"",enabled:data.enabled};
+    const patch={user_id:userId,alias:data.enabled?alias:existing?.alias||"",enabled:data.enabled};
     if(existing) await e.CommunityProfile.update(existing.id,patch);
     else await e.CommunityProfile.create(patch);
     // Désactiver le profil retire les publications. Une réactivation ne les republie pas automatiquement.

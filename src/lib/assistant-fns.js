@@ -145,7 +145,7 @@ ${instruction}`;
     // Réserver le quota avant la dépense. Une erreur de comptabilisation bloque
     // la génération ; un échec du fournisseur conserve la réservation par prudence.
     await recordAiGeneration(base44, { userId: user.id, config });
-    const answer = await base44.asServiceRole.integrations.Core.InvokeLLM({ prompt });
+    const answer = await base44.asServiceRole.integrations.Core.InvokeLLM({ prompt, add_context_from_internet: false });
 
     return {
       answer: String(answer || "").trim(),
