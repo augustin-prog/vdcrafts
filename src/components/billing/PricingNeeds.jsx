@@ -8,7 +8,7 @@ function UsageSlider({label,value,onChange,max,freeLimit,lang}){
  const id=useId(),en=lang==="en",pct=max?value/max:0;
  return <div className="space-y-2">
   <div className="flex items-center justify-between gap-2"><label htmlFor={id} className="text-sm font-semibold">{label}</label><span className="text-2xl font-extrabold tabular-nums text-primary">{value}</span></div>
-  <div aria-hidden="true" className="flex h-12 items-end gap-[3px] overflow-hidden rounded-md border-b border-border">{Array.from({length:24},(_,i)=><span key={i} className={"pricing-usage-bar min-w-0 flex-1 rounded-t-sm "+((i+1)/24<=pct?"bg-primary":"bg-muted")} style={{height:(35+65*(i+1)/24)+"%",transform:(i+1)/24<=pct?"scaleY(1)":"scaleY(.56)"}}/>)}</div>
+  <div aria-hidden="true" className="flex h-12 items-end gap-[3px] overflow-hidden rounded-md border-b border-border">{Array.from({length:24},(_,i)=><span key={i} className={"pricing-usage-bar min-w-0 flex-1 rounded-t-sm "+(i<Math.ceil(pct*24)?"bg-primary":"bg-muted")} style={{height:(35+65*(i+1)/24)+"%",transform:i<Math.ceil(pct*24)?"scaleY(1)":"scaleY(.56)"}}/>)}</div>
   <input id={id} type="range" min={0} max={max} step={1} value={value} onChange={e=>onChange(Number(e.target.value))} className="h-6 w-full cursor-pointer accent-primary"/>
   <div className="flex justify-between gap-2 text-xs text-muted-foreground"><span>0</span><span>{en?"Free limit":"Limite Free"} : {freeLimit??"—"}</span><span>{max}</span></div>
  </div>;
