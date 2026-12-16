@@ -64,4 +64,4 @@ function build(row,{lang="fr"}={}){
  }
  return doc;
 }
-export const READY_TEMPLATES=rows.map(row=>({id:"ready-"+row[0],title:row[3],titleEn:row[4],description:"Modèle prérempli modifiable.",descriptionEn:"Editable prefilled template.",category:"Prêts à personnaliser",subject:row[1],cover:"#2563eb",ready:true,build:options=>build(row,options)}));
+export const READY_TEMPLATES=rows.map(row=>({id:"ready-"+row[0],title:row[3],titleEn:row[4],description:"Modèle prérempli modifiable.",descriptionEn:"Editable prefilled template.",category:"Prêts à personnaliser",subject:row[1],cover:"#2563eb",ready:true,previewBlocks:row[5].map(b=>({fr:[b[0],b[2]],en:[b[1],b[3]]})),build:options=>build(row,options)}));

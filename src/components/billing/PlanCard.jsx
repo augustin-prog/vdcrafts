@@ -1,4 +1,6 @@
 import { Check } from "lucide-react";
+import AnimatedPrice from "@/components/ui/AnimatedPrice";
+import MagneticButton from "@/components/ui/MagneticButton";
 import { cn } from "@/lib/utils";
 
 /** Carte d'offre : prix, points inclus, action. Aucune logique de paiement ici. */
@@ -8,7 +10,9 @@ export default function PlanCard({
   price,
   period,
   priceDetail,
-  animatePrice = false,
+  priceCents,
+  currency = "EUR",
+  lang = "fr",
   points = [],
   note,
   badge,
@@ -39,7 +43,7 @@ export default function PlanCard({
       </div>
 
       <p className="mt-3 flex flex-wrap items-baseline gap-1">
-        <span key={animatePrice?price:"price"} className={cn("inline-block text-[26px] font-extrabold leading-none tracking-[-0.03em] text-foreground",animatePrice&&"pricing-price-enter text-[34px] text-primary")}>{price}</span>
+        <span className={cn("inline-block text-[26px] font-extrabold leading-none tracking-[-0.03em] text-foreground",Number.isSafeInteger(priceCents)&&"text-[34px] text-primary")}>{Number.isSafeInteger(priceCents)?<AnimatedPrice cents={priceCents} currency={currency} lang={lang}/>:price}</span>
         {period ? <span className="text-[11.5px] text-muted-foreground">{period}</span> : null}
       </p>
       {priceDetail?<p aria-live="polite" className="mt-2 text-xs font-semibold text-muted-foreground">{priceDetail}</p>:null}
@@ -57,12 +61,13 @@ export default function PlanCard({
         <p className="mt-3 rounded-md bg-muted/60 p-2 text-[10.5px] leading-relaxed text-muted-foreground">{note}</p>
       ) : null}
 
-      <button
+      <MagneticButton
         type="button"
         onClick={onChoose}
         disabled={disabled || current}
-        className={cn(
-          "mt-4 inline-flex h-9 items-center justify-center gap-1.5 rounded-md px-3 text-[12px] font-semibold transition-colors disabled:opacity-70",
+        className="mt-4 w-full"
+        visualClassName={cn(
+          "min-h-10 rounded-lg px-3 text-[12px] font-semibold",
           current
             ? "border border-border text-muted-foreground"
             : highlight
@@ -71,7 +76,7 @@ export default function PlanCard({
         )}
       >
         {current ? currentLabel : cta}
-      </button>
+      </MagneticButton>
     </article>
   );
 }
