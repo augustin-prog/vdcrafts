@@ -15,3 +15,5 @@ test("slide transitions follow navigation, leaving other choices unchanged",()=>
  assert.equal(pageTransitionClass("fade",c.direction),"page-transition page-transition-fade");
  assert.equal(pageTransitionClass("none","forward"),"");
 });
+
+test("count remains visible through the middle of the animation",()=>{assert.equal(COUNT_DURATION,850);assert.equal(countFrame(0,10,COUNT_DURATION/2),5);assert.equal(countFrame(0,1,COUNT_DURATION/4),0);assert.equal(countFrame(0,1,COUNT_DURATION*3/4),1);assert.equal(countFrame(10,0,COUNT_DURATION/2),5);});

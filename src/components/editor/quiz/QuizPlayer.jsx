@@ -68,10 +68,11 @@ export default function QuizPlayer({ quiz, scale = 1, onNavigate }) {
 
       <div className="thin-scrollbar min-h-0 flex-1 space-y-3 overflow-y-auto px-3 py-2.5">
         {done ? (
-          <div className="flex h-full flex-col items-center justify-center gap-2 text-center">
+          <div className="quiz-result-enter flex min-h-full flex-col items-center justify-center gap-2 py-2 text-center">
             {quiz?.showScore !== false ? <>
-              <p className="text-[1.6em] font-extrabold tabular-nums"><AnimatedCount value={score}/> / {total}</p>
-              <p className="text-[0.85em] text-muted-foreground">{L("Score obtenu","Score achieved")}</p>
+              <p className="text-[0.85em] font-semibold text-muted-foreground">{L("Score obtenu","Score achieved")}</p>
+              <p className="text-[2.4em] font-extrabold leading-tight tabular-nums text-primary"><AnimatedCount value={score}/> <span className="text-[0.55em] text-muted-foreground">/ {total}</span></p>
+              {Number.isFinite(total)&&total>0&&Number.isFinite(score) ? <div aria-hidden="true" className="h-[0.55em] w-4/5 max-w-48 overflow-hidden rounded-full bg-muted"><div className="quiz-score-fill h-full rounded-full bg-primary" style={{width:Math.max(0,Math.min(100,score/total*100))+"%"}}/></div>:null}
             </> : <p className="text-[1em] font-bold">{L("Exercice terminé","Exercise completed")}</p>}
           </div>
         ) : (
@@ -80,7 +81,7 @@ export default function QuizPlayer({ quiz, scale = 1, onNavigate }) {
             const ok = isChecked && isAnswerCorrect(q, answers[q.id]);
             const options = q.type==="truefalse" && lang==="en" ? ["True","False"] : quizOptions(q);
             return (
-              <div key={q.id} className="space-y-1.5">
+              <div key={q.id} className={cn("space-y-1.5",oneByOne&&"quiz-question-enter")}>
                 <p className="text-[0.9em] font-bold leading-snug">
                   {oneByOne ? `${index + 1}. ` : ""}
                   {q.prompt}
@@ -108,7 +109,7 @@ export default function QuizPlayer({ quiz, scale = 1, onNavigate }) {
                           disabled={isChecked}
                           aria-pressed={picked}
                           className={cn(
-                            "flex w-full items-center gap-2 rounded-md border px-2 py-1.5 text-left text-[0.85em] transition-colors",
+                            "quiz-answer flex w-full items-center gap-2 rounded-md border px-2 py-1.5 text-left text-[0.85em]",
                             isChecked && right && "border-brand-green bg-brand-green/10",
                             isChecked && !right && picked && "border-destructive bg-destructive/10",
                             !isChecked && picked && "border-primary bg-primary/10",
@@ -133,7 +134,7 @@ export default function QuizPlayer({ quiz, scale = 1, onNavigate }) {
                 )}
 
                 {isChecked ? (
-                  <div className="space-y-1" role="status">
+                  <div className="quiz-feedback-enter space-y-1" role="status">
                     <p className={cn("text-[0.8em] font-bold", ok ? "text-brand-green-ink" : "text-destructive")}>
                       {ok ? L("Bonne réponse","Correct answer") : L("Réponse incorrecte","Incorrect answer")}
                       {q.type === "short" && q.answer ? ` · attendu : ${q.answer}` : ""}
