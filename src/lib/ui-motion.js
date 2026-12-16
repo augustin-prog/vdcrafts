@@ -13,3 +13,12 @@ export function pageTransitionClass(transition,direction){
   if(!["fade","slide","zoom","rise"].includes(transition))return "";
   return "page-transition page-transition-"+(transition==="slide"&&direction==="backward"?"slide-backward":transition);
 }
+
+// Arrow keys change slides; Space advances interaction steps. Never hijack text fields.
+export function presentationKey(key,{editing=false,button=false,popup=false,modified=false}={}) {
+ if(editing||popup||modified)return null;
+ if(key==="ArrowRight"||key==="PageDown")return "next-page";
+ if(key==="ArrowLeft"||key==="PageUp")return "previous-page";
+ if((key===" "||key==="Spacebar")&&!button)return "next-step";
+ return null;
+}
