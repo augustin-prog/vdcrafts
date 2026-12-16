@@ -68,7 +68,7 @@ function PricingPage() {
   const displayPrice=yearly?formatPrice(annual.monthlyEquivalentCents,plans.plus.currency,lang):plusPrice;
   const annualTotal=annual?formatPrice(annual.annualCents,plans.plus.currency,lang):"";
   const savings=annual?formatPrice(annual.savingsCents,plans.plus.currency,lang):"";
-  const priceDetail=yearly?L(`${annualTotal} par an · ${savings} économisés`,` ${annualTotal} per year · save ${savings}`):L("Facturation mensuelle prévue","Planned monthly billing");
+  const priceDetail=yearly?L(`${annualTotal} par an · ${savings} économisés`,`${annualTotal} per year · save ${savings}`):L("Facturation mensuelle prévue","Planned monthly billing");
   const n = (value) => (isUnlimited(value) ? L("sans quota", "no cap") : String(value));
 
   const guestPoints = [
@@ -190,7 +190,7 @@ function PricingPage() {
 
       {annual&&<div className="mb-7 flex flex-col items-center gap-2 text-center">
         <div role="group" aria-label={L("Périodicité de facturation","Billing period")} className="relative inline-flex rounded-full border border-border bg-muted p-1">
-          <span aria-hidden="true" className="pricing-toggle-thumb pointer-events-none absolute inset-y-1 left-1 w-[calc(50%-0.25rem)] rounded-full bg-primary shadow-sm" style={{transform:yearly?"translateX(100%)":"translateX(0)"}}/>
+          <span aria-hidden="true" className="pricing-toggle-thumb pointer-events-none absolute inset-y-1 left-1 w-[calc(50%_-_0.25rem)] rounded-full bg-primary shadow-sm" style={{transform:yearly?"translateX(100%)":"translateX(0)"}}/>
           {[["monthly",L("Mensuel","Monthly")],["annual",L("Annuel","Yearly")]].map(([id,label])=><button key={id} type="button" aria-pressed={period===id} onClick={()=>setPeriod(id)} className={`relative z-10 min-w-28 rounded-full px-4 py-2.5 text-sm font-bold transition-colors ${period===id?"text-primary-foreground":"text-muted-foreground"}`}>{label}</button>)}
         </div>
         <p className="text-sm font-semibold text-brand-green-ink">{L(`Économisez ${savings} par an (environ ${annual.discountPercent} %) avec Pro annuel.`,`Save ${savings} per year (about ${annual.discountPercent}%) with yearly Pro.`)}</p>
