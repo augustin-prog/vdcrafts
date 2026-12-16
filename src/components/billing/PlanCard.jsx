@@ -7,6 +7,8 @@ export default function PlanCard({
   tagline,
   price,
   period,
+  priceDetail,
+  animatePrice = false,
   points = [],
   note,
   badge,
@@ -21,7 +23,7 @@ export default function PlanCard({
     <article
       className={cn(
         "flex flex-col rounded-xl border bg-card p-4 shadow-card sm:p-5",
-        highlight ? "border-primary/50 ring-1 ring-primary/20" : "border-border",
+        highlight ? "border-primary ring-2 ring-primary/25" : "border-border",
       )}
     >
       <div className="flex items-start justify-between gap-2">
@@ -37,9 +39,10 @@ export default function PlanCard({
       </div>
 
       <p className="mt-3 flex flex-wrap items-baseline gap-1">
-        <span className="text-[26px] font-extrabold leading-none tracking-[-0.03em] text-foreground">{price}</span>
+        <span key={animatePrice?price:"price"} className={cn("inline-block text-[26px] font-extrabold leading-none tracking-[-0.03em] text-foreground",animatePrice&&"pricing-price-enter text-[34px] text-primary")}>{price}</span>
         {period ? <span className="text-[11.5px] text-muted-foreground">{period}</span> : null}
       </p>
+      {priceDetail?<p aria-live="polite" className="mt-2 text-xs font-semibold text-muted-foreground">{priceDetail}</p>:null}
 
       <ul className="mt-4 flex-1 space-y-1.5">
         {points.map((point) => (
