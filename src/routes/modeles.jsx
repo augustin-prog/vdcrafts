@@ -1,7 +1,7 @@
 import { READY_TEMPLATES } from "@/lib/editor/readyTemplates";
 import { useEffect, useState } from "react";
 import { createFileRoute, Link, useLocation } from "@tanstack/react-router";
-import { Check } from "lucide-react";
+import ExpandablePreview from "@/components/ui/ExpandablePreview";
 import PageShell from "@/components/site/PageShell";
 import TryButton from "@/components/site/TryButton";
 import CommunityLibrary from "@/components/site/CommunityLibrary";
@@ -51,7 +51,10 @@ function TemplatesPage() {
       }
       wide
     >
-      <div className="mb-5 flex flex-wrap gap-2">{[["blank",L("Bases vierges","Blank bases")],["ready",L("Prêts à personnaliser","Ready to customize")],["community",L("Communauté","Community")]].map(([id,label])=><button type="button" key={id} aria-pressed={tab===id} onClick={()=>{setTab(id);setQuery("");}} className={cn("rounded-lg border border-border px-4 py-2 text-sm font-semibold",tab===id&&"bg-primary text-primary-foreground")}>{tab===id&&<Check aria-hidden="true" className="mr-1 inline h-4 w-4"/>}{label}</button>)}</div>
+      <div role="group" aria-label={L("Types de modèles","Template types")} className="relative mb-5 grid grid-cols-3 rounded-xl border border-border bg-muted p-1">
+        <span aria-hidden="true" className="motion-tab-thumb pointer-events-none absolute inset-y-1 left-1 w-[calc((100%_-_0.5rem)/3)] rounded-lg bg-primary shadow-sm" style={{transform:"translateX("+Math.max(0,["blank","ready","community"].indexOf(tab))*100+"%)"}}/>
+        {[["blank",L("Bases vierges","Blank bases")],["ready",L("Prêts à personnaliser","Ready to customize")],["community",L("Communauté","Community")]].map(([id,label])=><button type="button" key={id} aria-pressed={tab===id} onClick={()=>{setTab(id);setQuery("");}} className={cn("ui-press relative z-10 min-h-11 rounded-lg px-1 py-2 text-xs font-semibold transition-colors sm:px-4 sm:text-sm",tab===id?"text-primary-foreground":"text-muted-foreground")}>{label}</button>)}
+      </div>
       {tab!=="community"&&<><label className="mb-1 block text-sm font-medium" htmlFor="template-search">{L("Rechercher un modèle","Search templates")}</label><input id="template-search" aria-label={L("Rechercher un modèle","Search templates")} placeholder={L("Rechercher un modèle ou une matière…","Search a template or subject…")} value={query} onChange={e=>setQuery(e.target.value)} className="mb-4 w-full rounded-lg border border-border bg-background p-3 text-sm"/>
       {tab==="blank"&&<div className="mb-5 flex flex-wrap gap-1.5">
         {categories.map((item) => (
@@ -83,7 +86,10 @@ function TemplatesPage() {
                 </span>
               </div>
               <h2 className="mt-2.5 text-[13.5px] font-bold text-foreground">{tx(text.title)}</h2>
-              <p className="mt-1 flex-1 text-sm leading-relaxed text-muted-foreground">{tx(text.text)}</p>
+              <p className="mt-1 text-sm leading-relaxed text-muted-foreground">{tx(text.text)}</p>
+              <ExpandablePreview label={L("Aperçu","Preview")} closeLabel={L("Réduire l’aperçu","Collapse preview")}>
+                {template.ready&&template.previewBlocks?<ul className="space-y-1.5">{template.previewBlocks.map((block,i)=><li key={i} className="rounded-md border border-border bg-muted/50 p-2"><strong className="block text-foreground">{block[lang==="en"?"en":"fr"][0]}</strong>{block[lang==="en"?"en":"fr"][1]}</li>)}</ul>:<div className="rounded-md border border-border bg-muted/50 p-3"><span className="block font-semibold text-foreground">{tx(text.title)}</span>{L("Base personnalisable dans l’éditeur.","Customizable starting point in the editor.")}</div>}
+              </ExpandablePreview>
               {isAuthenticated ? (
                 <Link
                   to="/dashboard"
