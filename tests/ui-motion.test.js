@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {countFrame,COUNT_DURATION,movePage,pageTransitionClass} from "../src/lib/ui-motion.js";
+import {countFrame,COUNT_DURATION,movePage,pageTransitionClass,presentationKey} from "../src/lib/ui-motion.js";
 test("decorative counts converge exactly and do not animate fractional values",()=>{
  assert.equal(countFrame(0,20,0),0);
  assert.equal(countFrame(0,20,COUNT_DURATION),20);
@@ -17,3 +17,5 @@ test("slide transitions follow navigation, leaving other choices unchanged",()=>
 });
 
 test("count remains visible through the middle of the animation",()=>{assert.equal(COUNT_DURATION,850);assert.equal(countFrame(0,10,COUNT_DURATION/2),5);assert.equal(countFrame(0,1,COUNT_DURATION/4),0);assert.equal(countFrame(0,1,COUNT_DURATION*3/4),1);assert.equal(countFrame(10,0,COUNT_DURATION/2),5);});
+
+test("presentation arrows work after button focus without stealing input or quiz activation",()=>{assert.equal(presentationKey("ArrowRight",{button:true}),"next-page");assert.equal(presentationKey("ArrowLeft",{button:true}),"previous-page");assert.equal(presentationKey(" ",{button:true}),null);assert.equal(presentationKey(" "),"next-step");assert.equal(presentationKey("ArrowLeft",{editing:true}),null);assert.equal(presentationKey("ArrowRight",{popup:true}),null);assert.equal(presentationKey("ArrowRight",{modified:true}),null);});
