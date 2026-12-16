@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import SiteHeader from "@/components/site/SiteHeader";
+import MagneticButton from "@/components/ui/MagneticButton";
 import SiteFooter from "@/components/site/SiteFooter";
 import CreateTypeDialog from "@/components/site/CreateTypeDialog";
 import HeroVisual, { CreationIllustration } from "@/components/site/HeroVisual";
@@ -100,7 +101,7 @@ function Home() {
               <h1 className="mt-4 text-4xl font-extrabold leading-[1.07] tracking-tight text-foreground sm:text-5xl lg:text-[3.4rem]">{L("Donnez vie à vos idées.", "Bring your ideas to life.")}</h1>
               <p className="mt-5 max-w-lg text-base leading-relaxed text-muted-foreground sm:text-lg">{L("Créez des cartes, schémas scientifiques, graphiques et présentations interactives. Retrouvez aussi des cours gratuits pour apprendre et réviser.", "Create maps, science diagrams, charts and interactive presentations. Explore free lessons to learn and revise.")}</p>
               <div className="mt-7 flex flex-wrap items-center gap-3">
-                <button type="button" className={primary} onClick={() => setCreateOpen(true)}>{L("Commencer à créer", "Start creating")}</button>
+                <MagneticButton visualClassName={primary} onClick={() => setCreateOpen(true)}>{L("Commencer à créer", "Start creating")}</MagneticButton>
                 {!isLoadingAuth && !isAuthenticated && <Link to="/demo" className={secondary}>{L("Essayer sans compte", "Try without an account")}</Link>}
               </div>
               <Link to="/decouvrir" className="mt-4 inline-flex items-center gap-2 text-sm font-semibold text-primary hover:underline">{L("Découvrir les possibilités", "Explore the possibilities")}</Link>
