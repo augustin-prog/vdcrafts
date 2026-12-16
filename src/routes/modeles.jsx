@@ -88,6 +88,7 @@ function TemplatesPage() {
               <ExpandablePreview label={L("Aperçu","Preview")} closeLabel={L("Réduire l’aperçu","Collapse preview")}>
                 {template.ready&&template.previewBlocks?<ul className="space-y-1.5">{template.previewBlocks.map((block,i)=><li key={i} className="rounded-md border border-border bg-muted/50 p-2"><strong className="block text-foreground">{block[lang==="en"?"en":"fr"][0]}</strong>{block[lang==="en"?"en":"fr"][1]}</li>)}</ul>:<div className="rounded-md border border-border bg-muted/50 p-3"><span className="block font-semibold text-foreground">{tx(text.title)}</span>{L("Base personnalisable dans l’éditeur.","Customizable starting point in the editor.")}</div>}
               </ExpandablePreview>
+              <div className="flex-1"/>
               {isAuthenticated ? (
                 <Link
                   to="/dashboard"
