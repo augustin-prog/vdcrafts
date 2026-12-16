@@ -510,7 +510,7 @@
 @keyframes slide-slide {
   from {
     opacity: 0.2;
-    transform: translateX(6%);
+    transform: translateX(14%);
   }
   to {
     opacity: 1;
@@ -541,7 +541,7 @@
 }
 
 .page-transition {
-  animation-duration: 380ms;
+  animation-duration: 480ms;
   animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
   animation-fill-mode: both;
 }
@@ -656,9 +656,9 @@ main[tabindex="-1"] { scroll-margin-top: 4.5rem; }
 .site-menu-icon {
   position: absolute;
   inset: 0;
-  transition: opacity 140ms ease-out, transform 140ms ease-out;
+  transition: opacity 230ms ease-out, transform 280ms cubic-bezier(.2,.8,.25,1.3);
 }
-.site-menu-icon[data-visible="false"] { opacity: 0; transform: rotate(-12deg) scale(0.9); }
+.site-menu-icon[data-visible="false"] { opacity: 0; transform: rotate(-65deg) scale(0.65); }
 .site-menu-icon[data-visible="true"] { opacity: 1; transform: none; }
 @media (prefers-reduced-motion: reduce) {
   .site-menu-icon { transition: none !important; transform: none !important; }
@@ -667,25 +667,25 @@ main[tabindex="-1"] { scroll-margin-top: 4.5rem; }
 }
 
 /* Video-inspired UI motion: only menus, editor tabs and lesson cards. */
-.site-nav-chevron { transition: transform 160ms ease-out; }
+.site-nav-chevron { transition: transform 280ms cubic-bezier(.2,.8,.25,1.25); }
 .site-nav-trigger[data-state="open"] .site-nav-chevron { transform: rotate(180deg); }
 .site-nav-menu { transform-origin: var(--radix-dropdown-menu-content-transform-origin, top center); }
-.site-nav-menu[data-state="open"] { animation: site-menu-settle 190ms cubic-bezier(.22,1,.36,1) both; }
+.site-nav-menu[data-state="open"] { animation: site-menu-settle 340ms cubic-bezier(.22,1,.36,1) both; }
 @keyframes site-menu-settle {
-  0% { opacity: 0; transform: scale(.975); }
-  75% { opacity: 1; transform: scale(1.006); }
+  0% { opacity: 0; transform: translateY(-10px) scale(.91); }
+  65% { opacity: 1; transform: translateY(2px) scale(1.035); }
   100% { opacity: 1; transform: scale(1); }
 }
-.site-mobile-menu { animation: site-mobile-reveal 160ms ease-out both; }
+.site-mobile-menu { animation: site-mobile-reveal 300ms cubic-bezier(.22,1,.36,1) both; }
 @keyframes site-mobile-reveal {
-  from { opacity: 0; transform: translateY(-4px); }
+  from { opacity: 0; transform: translateY(-16px); }
   to { opacity: 1; transform: translateY(0); }
 }
-.editor-tab-indicator { transition: transform 180ms cubic-bezier(.22,1,.36,1); }
-.lesson-card-preview { transition: border-color 150ms ease-out, box-shadow 150ms ease-out; }
+.editor-tab-indicator { transition: transform 340ms cubic-bezier(.22,1,.36,1); }
+.lesson-card-preview { transition: transform 250ms cubic-bezier(.22,1,.36,1), border-color 250ms ease-out, box-shadow 250ms ease-out; }
 .lesson-card-preview:focus-within { border-color: hsl(var(--primary) / .55); box-shadow: 0 0 0 1px hsl(var(--primary) / .12); }
 @media (hover: hover) and (pointer: fine) {
-  .lesson-card-preview:hover { border-color: hsl(var(--primary) / .55); box-shadow: 0 4px 14px hsl(var(--foreground) / .06); }
+  .lesson-card-preview:hover { transform: translateY(-4px); border-color: hsl(var(--primary) / .8); box-shadow: 0 10px 24px hsl(var(--foreground) / .13), 0 0 0 1px hsl(var(--primary) / .15); }
 }
 @media (prefers-reduced-motion: reduce) {
   .site-nav-menu[data-state="open"], .site-mobile-menu { animation: none !important; }
@@ -694,14 +694,30 @@ main[tabindex="-1"] { scroll-margin-top: 4.5rem; }
 
 /* Direction is meaningful only for the existing slide transition. */
 @keyframes slide-backward {
- from { opacity: .2; transform: translateX(-6%); }
+ from { opacity: .2; transform: translateX(-14%); }
  to { opacity: 1; transform: translateX(0); }
 }
 .page-transition-slide-backward { animation-name: slide-backward; }
-.creation-preview-art { transition: transform 200ms cubic-bezier(.22,1,.36,1); }
+.creation-preview-art { transition: transform 360ms cubic-bezier(.22,1,.36,1); }
 @media (hover: hover) and (pointer: fine) {
- .creation-preview:hover .creation-preview-art { transform: scale(1.035); }
+ .creation-preview:hover .creation-preview-art { transform: scale(1.10); }
 }
 @media (prefers-reduced-motion: reduce) {
  .creation-preview-art { transition: none !important; transform: none !important; }
+}
+
+/* More readable interaction feedback; no changes to scoring or object geometry. */
+.quiz-question-enter { animation: quiz-question-enter 280ms cubic-bezier(.22,1,.36,1) both; }
+@keyframes quiz-question-enter { from {opacity:0;transform:translateX(14px)} to {opacity:1;transform:none} }
+.quiz-answer { transition: background-color 200ms, border-color 200ms, box-shadow 200ms; }
+.quiz-answer[aria-pressed="true"]:not(:disabled) { box-shadow: inset 0 0 0 1px hsl(var(--primary) / .5); }
+.quiz-feedback-enter { animation: quiz-feedback-enter 300ms cubic-bezier(.22,1,.36,1) both; }
+@keyframes quiz-feedback-enter { from {opacity:0;transform:translateY(7px)} to {opacity:1;transform:none} }
+.quiz-result-enter { animation: quiz-result-enter 450ms cubic-bezier(.2,.8,.25,1.15) both; }
+@keyframes quiz-result-enter { from {opacity:0;transform:translateY(12px) scale(.85)} to {opacity:1;transform:none} }
+.quiz-score-fill { transform-origin:left center;animation: quiz-score-fill 850ms cubic-bezier(.4,0,.2,1) both; }
+@keyframes quiz-score-fill { from {transform:scaleX(0)} to {transform:scaleX(1)} }
+@media (prefers-reduced-motion: reduce) {
+ .quiz-question-enter,.quiz-feedback-enter,.quiz-result-enter,.quiz-score-fill {animation:none!important;transform:none!important;}
+ .lesson-card-preview:hover {transform:none;}
 }
