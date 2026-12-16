@@ -2,6 +2,7 @@ import { READY_TEMPLATES } from "@/lib/editor/readyTemplates";
 import { useEffect, useState } from "react";
 import { createFileRoute, Link, useLocation } from "@tanstack/react-router";
 import ExpandablePreview from "@/components/ui/ExpandablePreview";
+import SlidingTabs from "@/components/ui/SlidingTabs";
 import PageShell from "@/components/site/PageShell";
 import TryButton from "@/components/site/TryButton";
 import CommunityLibrary from "@/components/site/CommunityLibrary";
@@ -51,10 +52,7 @@ function TemplatesPage() {
       }
       wide
     >
-      <div role="group" aria-label={L("Types de modèles","Template types")} className="relative mb-5 grid grid-cols-3 rounded-xl border border-border bg-muted p-1">
-        <span aria-hidden="true" className="motion-tab-thumb pointer-events-none absolute inset-y-1 left-1 w-[calc((100%_-_0.5rem)/3)] rounded-lg bg-primary shadow-sm" style={{transform:"translateX("+Math.max(0,["blank","ready","community"].indexOf(tab))*100+"%)"}}/>
-        {[["blank",L("Bases vierges","Blank bases")],["ready",L("Prêts à personnaliser","Ready to customize")],["community",L("Communauté","Community")]].map(([id,label])=><button type="button" key={id} aria-pressed={tab===id} onClick={()=>{setTab(id);setQuery("");}} className={cn("ui-press relative z-10 min-h-11 rounded-lg px-1 py-2 text-xs font-semibold transition-colors sm:px-4 sm:text-sm",tab===id?"text-primary-foreground":"text-muted-foreground")}>{label}</button>)}
-      </div>
+      <SlidingTabs items={[["blank",L("Bases vierges","Blank bases")],["ready",L("Prêts à personnaliser","Ready to customize")],["community",L("Communauté","Community")]]} value={tab} onChange={id=>{setTab(id);setQuery("");}} label={L("Types de modèles","Template types")} className="mb-5 w-full sm:max-w-lg"/>
       {tab!=="community"&&<><label className="mb-1 block text-sm font-medium" htmlFor="template-search">{L("Rechercher un modèle","Search templates")}</label><input id="template-search" aria-label={L("Rechercher un modèle","Search templates")} placeholder={L("Rechercher un modèle ou une matière…","Search a template or subject…")} value={query} onChange={e=>setQuery(e.target.value)} className="mb-4 w-full rounded-lg border border-border bg-background p-3 text-sm"/>
       {tab==="blank"&&<div className="mb-5 flex flex-wrap gap-1.5">
         {categories.map((item) => (
