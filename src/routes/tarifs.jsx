@@ -6,6 +6,7 @@ import { toast } from "sonner";
 import PageShell from "@/components/site/PageShell";
 import PlanCard from "@/components/billing/PlanCard";
 import PricingNeeds from "@/components/billing/PricingNeeds";
+import SlidingTabs from "@/components/ui/SlidingTabs";
 import SandboxCheckoutDialog from "@/components/billing/SandboxCheckoutDialog";
 import { getMyBilling, getPublicPlans } from "@/lib/billing-fns";
 import { DEFAULT_PLANS, formatPrice, isUnlimited } from "@/lib/billing/plans";
@@ -190,10 +191,7 @@ function PricingPage() {
       </div>
 
       {annual&&<div className="mb-7 flex flex-col items-center gap-2 text-center">
-        <div role="group" aria-label={L("Périodicité de facturation","Billing period")} className="relative grid w-full max-w-[290px] grid-cols-2 rounded-full border border-border bg-muted p-1">
-          <span aria-hidden="true" className="pricing-toggle-thumb pointer-events-none absolute inset-y-1 left-1 w-[calc(50%_-_0.25rem)] rounded-full bg-primary shadow-sm" style={{transform:yearly?"translateX(100%)":"translateX(0)"}}/>
-          {[["monthly",L("Mensuel","Monthly")],["annual",L("Annuel","Yearly")]].map(([id,label])=><button key={id} type="button" aria-pressed={period===id} onClick={()=>setPeriod(id)} className={`ui-press relative z-10 rounded-full px-4 py-2.5 text-sm font-bold transition-colors ${period===id?"text-primary-foreground":"text-muted-foreground"}`}>{label}</button>)}
-        </div>
+        <SlidingTabs items={[["monthly",L("Mensuel","Monthly")],["annual",L("Annuel","Yearly")]]} value={yearly?"annual":"monthly"} onChange={setPeriod} label={L("Périodicité de facturation","Billing period")} className="w-full max-w-[290px]"/>
         <p className="text-sm font-semibold text-brand-green-ink">{L(`Économisez ${savings} par an (environ ${annual.discountPercent} %) avec Pro annuel.`,`Save ${savings} per year (about ${annual.discountPercent}%) with yearly Pro.`)}</p>
         <p className="text-xs text-muted-foreground">{L("Tarifs prévisionnels · aucun paiement réel disponible.","Planned pricing · no real payments available.")}</p>
       </div>}
