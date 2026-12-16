@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { movePage, pageTransitionClass } from "@/lib/ui-motion.js";
+import { movePage, pageTransitionClass, presentationKey } from "@/lib/ui-motion.js";
 import {
   ChevronLeft,
   ChevronRight,
@@ -102,6 +102,7 @@ export default function Presentation({ doc, title, onExit, onSaveChanges, readOn
   const elementsRef = useRef([]);
   const movedRef = useRef(false);
   const lastPageRef = useRef(pageIndex);
+  useEffect(()=>{wrapRef.current?.focus({preventScroll:true});},[]);
 
   // Source de vérité synchrone : deux interactions déclenchées dans le même tick
   // (clics rapprochés, minuteurs) ne s'écrasent plus l'une l'autre.
@@ -332,7 +333,9 @@ export default function Presentation({ doc, title, onExit, onSaveChanges, readOn
   useEffect(() => {
     const onKey = (event) => {
       const target = event.target;
-      const typing = target?.tagName === "INPUT" || target?.tagName === "TEXTAREA" || target?.tagName === "SELECT" || target?.tagName === "BUTTON" || target?.isContentEditable;
+      const typing = Boolean(target?.isContentEditable || target?.closest?.("input,textarea,select,[role=slider],[role=combobox],[role=listbox],[role=spinbutton],[role=textbox]"));
+      const button = Boolean(target?.closest?.("button,[role=button],a[href]"));
+      if(event.defaultPrevented||event.isComposing)return;
 
       if (event.key === "Escape") {
         if (popup) {
@@ -350,24 +353,15 @@ export default function Presentation({ doc, title, onExit, onSaveChanges, readOn
         return;
       }
 
-      if (!typing && !popup && (event.key === "ArrowRight" || event.key === " ")) {
+      const action=presentationKey(event.key,{editing:typing,button,popup:Boolean(popup),modified:event.ctrlKey||event.metaKey||event.altKey||event.shiftKey});
+      if(action){
         event.preventDefault();
-        if (stepIndex < steps.length) setStepIndex(stepIndex + 1);
-        else if (pageIndex < doc.pages.length - 1) {
-          setPageIndex(pageIndex + 1);
-          setStepIndex(0);
-        }
+        if(action==="next-step"&&stepIndex<steps.length){setStepIndex(stepIndex+1);return;}
+        const next=pageIndex+(action==="previous-page"?-1:1);
+        if(next>=0&&next<doc.pages.length){setPageIndex(next);setStepIndex(0);}
+        return;
       }
-      if (!typing && !popup && event.key === "ArrowLeft") {
-        if (stepIndex > 0) setStepIndex(stepIndex - 1);
-        else if (pageIndex > 0) {
-          setPageIndex(pageIndex - 1);
-          setStepIndex(0);
-        }
-      }
-
-      // une fenêtre ouverte ou un champ de saisie actif neutralise les raccourcis du support
-      if (typing || popup) return;
+      if(typing||button||popup||event.ctrlKey||event.metaKey||event.altKey)return;
       const pressed = normalizeKey(event.key);
       if (!pressed) return;
       page.elements.forEach((el) => {
@@ -545,7 +539,7 @@ export default function Presentation({ doc, title, onExit, onSaveChanges, readOn
   );
 
   return (
-    <div ref={wrapRef} className="fixed inset-0 z-50 flex flex-col bg-[#101827]">
+    <div ref={wrapRef} tabIndex={-1} className="fixed inset-0 z-50 flex flex-col bg-[#101827] outline-none">
       <div
         className={cn(
           "absolute inset-x-0 top-0 z-30 flex items-center gap-2 px-4 py-2.5 text-white/80 transition-opacity duration-200",
@@ -625,7 +619,7 @@ export default function Presentation({ doc, title, onExit, onSaveChanges, readOn
         </button>
       </div>
 
-      <div className="relative min-h-0 flex-1">
+      <div className="relative min-h-0 flex-1 overflow-hidden">
         {view ? (
           <svg
             key={`page-${pageIndex}`}
@@ -761,9 +755,9 @@ export default function Presentation({ doc, title, onExit, onSaveChanges, readOn
           >
             <button
               type="button"
-              onClick={() => setStepIndex(Math.max(0, stepIndex - 1))}
+              onClick={() => {if(stepIndex>0)setStepIndex(stepIndex-1);else if(pageIndex>0){setPageIndex(pageIndex-1);setStepIndex(0);}}}
               className="rounded-full p-1.5 text-white/70 hover:bg-white/10"
-              title="Étape précédente"
+              title="Étape précédente (← : diapositive précédente)"
             >
               <ChevronLeft className="h-4 w-4" />
             </button>
@@ -780,7 +774,7 @@ export default function Presentation({ doc, title, onExit, onSaveChanges, readOn
                 }
               }}
               className="rounded-full p-1.5 text-white/70 hover:bg-white/10"
-              title="Étape suivante"
+              title="Étape suivante (→ : diapositive suivante, espace : étape)"
             >
               <ChevronRight className="h-4 w-4" />
             </button>

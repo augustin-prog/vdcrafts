@@ -510,7 +510,7 @@
 @keyframes slide-slide {
   from {
     opacity: 0.2;
-    transform: translateX(14%);
+    transform: translateX(55%);
   }
   to {
     opacity: 1;
@@ -694,7 +694,7 @@ main[tabindex="-1"] { scroll-margin-top: 4.5rem; }
 
 /* Direction is meaningful only for the existing slide transition. */
 @keyframes slide-backward {
- from { opacity: .2; transform: translateX(-14%); }
+ from { opacity: .2; transform: translateX(-55%); }
  to { opacity: 1; transform: translateX(0); }
 }
 .page-transition-slide-backward { animation-name: slide-backward; }
@@ -721,3 +721,10 @@ main[tabindex="-1"] { scroll-margin-top: 4.5rem; }
  .quiz-question-enter,.quiz-feedback-enter,.quiz-result-enter,.quiz-score-fill {animation:none!important;transform:none!important;}
  .lesson-card-preview:hover {transform:none;}
 }
+
+/* Pricing: sliding pill and readable price change; no billing logic. */
+.pricing-toggle-thumb { transition: transform 360ms cubic-bezier(.2,.8,.25,1.15); }
+.pricing-price-enter { animation: pricing-price-enter 440ms cubic-bezier(.22,1,.36,1) both; }
+@keyframes pricing-price-enter { from { opacity:.15; transform:translateY(12px) scale(.9); } to { opacity:1; transform:none; } }
+.page-transition-slide,.page-transition-slide-backward { animation-duration:650ms; animation-timing-function:cubic-bezier(.25,.65,.25,1); }
+@media (prefers-reduced-motion: reduce) { .pricing-toggle-thumb {transition:none!important;} .pricing-price-enter {animation:none!important;} }
