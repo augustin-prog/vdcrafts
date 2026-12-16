@@ -8,6 +8,7 @@ import PlanCard from "@/components/billing/PlanCard";
 import SandboxCheckoutDialog from "@/components/billing/SandboxCheckoutDialog";
 import { getMyBilling, getPublicPlans } from "@/lib/billing-fns";
 import { DEFAULT_PLANS, formatPrice, isUnlimited } from "@/lib/billing/plans";
+import { annualPreview } from "@/lib/billing/pricing-preview.js";
 import { useAuth } from "@/lib/AuthContext";
 import { useLang } from "@/lib/i18n/LanguageContext";
 
@@ -34,6 +35,7 @@ function PricingPage() {
   const { isAuthenticated, user, navigateToLogin } = useAuth();
   const navigate = useNavigate();
   const [checkoutOpen, setCheckoutOpen] = useState(false);
+  const [period, setPeriod] = useState("monthly");
   // Offre réellement active : un abonné Pro ne se voit pas proposer de souscrire à nouveau.
   const [currentPlan, setCurrentPlan] = useState(null);
   const getBilling = useServerFn(getMyBilling);
@@ -61,6 +63,12 @@ function PricingPage() {
   // alors plus activable et n'accorde plus aucun droit.
   const sandboxOpen = data?.billing?.sandbox_checkout_enabled === true && isAuthenticated && user?.role === "admin";
   const plusPrice = formatPrice(plans.plus.price_cents, plans.plus.currency, lang);
+  const annual=annualPreview(plans.plus.price_cents,plans.plus.currency);
+  const yearly=Boolean(annual&&period==="annual");
+  const displayPrice=yearly?formatPrice(annual.monthlyEquivalentCents,plans.plus.currency,lang):plusPrice;
+  const annualTotal=annual?formatPrice(annual.annualCents,plans.plus.currency,lang):"";
+  const savings=annual?formatPrice(annual.savingsCents,plans.plus.currency,lang):"";
+  const priceDetail=yearly?L(`${annualTotal} par an · ${savings} économisés`,` ${annualTotal} per year · save ${savings}`):L("Facturation mensuelle prévue","Planned monthly billing");
   const n = (value) => (isUnlimited(value) ? L("sans quota", "no cap") : String(value));
 
   const guestPoints = [
@@ -180,6 +188,14 @@ function PricingPage() {
         </p>
       </div>
 
+      {annual&&<div className="mb-7 flex flex-col items-center gap-2 text-center">
+        <div role="group" aria-label={L("Périodicité de facturation","Billing period")} className="relative inline-flex rounded-full border border-border bg-muted p-1">
+          <span aria-hidden="true" className="pricing-toggle-thumb pointer-events-none absolute inset-y-1 left-1 w-[calc(50%-0.25rem)] rounded-full bg-primary shadow-sm" style={{transform:yearly?"translateX(100%)":"translateX(0)"}}/>
+          {[["monthly",L("Mensuel","Monthly")],["annual",L("Annuel","Yearly")]].map(([id,label])=><button key={id} type="button" aria-pressed={period===id} onClick={()=>setPeriod(id)} className={`relative z-10 min-w-28 rounded-full px-4 py-2.5 text-sm font-bold transition-colors ${period===id?"text-primary-foreground":"text-muted-foreground"}`}>{label}</button>)}
+        </div>
+        <p className="text-sm font-semibold text-brand-green-ink">{L(`Économisez ${savings} par an (environ ${annual.discountPercent} %) avec Pro annuel.`,`Save ${savings} per year (about ${annual.discountPercent}%) with yearly Pro.`)}</p>
+        <p className="text-xs text-muted-foreground">{L("Tarifs prévisionnels · aucun paiement réel disponible.","Planned pricing · no real payments available.")}</p>
+      </div>}
       <div className="grid gap-3 md:grid-cols-3">
         <PlanCard
           name={L("Invité", "Guest")}
@@ -211,23 +227,26 @@ function PricingPage() {
         <PlanCard
           name={L("Pro", "Pro")}
           tagline={L("Pour aller plus loin", "To go further")}
-          price={plusPrice}
+          price={displayPrice}
+          animatePrice
+          highlight
+          priceDetail={priceDetail}
           period={L("/ mois", "/ month")}
           badge={L("En préparation", "In preparation")}
-          disabled={!sandboxOpen}
+          disabled={!sandboxOpen||yearly}
           current={currentPlan === "plus"}
           currentLabel={L("Offre actuelle", "Current plan")}
           points={plusPoints}
           note={sandboxOpen ? L("Paiement simulé réservé aux administrateurs. Aucun débit réel.", "Simulated payment for administrators only. No real charge.") : L("Abonnement en préparation. Aucun paiement disponible pour le moment.", "Subscription in preparation. Payments are not available yet.")}
           cta={
-            !sandboxOpen
+            yearly ? L("Annuel en préparation","Yearly coming soon") : !sandboxOpen
               ? L("Bientôt disponible", "Coming soon")
               : isAuthenticated
                 ? L("Tester l'abonnement", "Test the subscription")
                 : L("Se connecter pour tester", "Sign in to test")
           }
           onChoose={() => {
-            if (!sandboxOpen) return;
+            if (!sandboxOpen||yearly) return;
             if (!isAuthenticated) {
               navigateToLogin();
               return;
