@@ -43,7 +43,7 @@ export default function RightPanel({
               title={t.label}
               aria-pressed={isActive}
               className={cn(
-                "relative z-10 flex min-w-0 flex-1 basis-0 items-center justify-center gap-1 overflow-hidden px-1 text-[10px] font-semibold transition-colors",
+                "ui-press relative z-10 flex min-w-0 flex-1 basis-0 items-center justify-center gap-1 overflow-hidden px-1 text-[10px] font-semibold transition-colors",
                 isActive ? "text-primary" : "text-muted-foreground hover:bg-muted/60 hover:text-foreground",
               )}
             >
