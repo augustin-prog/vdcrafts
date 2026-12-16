@@ -17,7 +17,7 @@ function NavGroup({ label, links }) {
   return (
     <DropdownMenu modal={false}>
       <DropdownMenuTrigger asChild>
-        <button type="button" className={cn(linkClass, "site-nav-trigger inline-flex items-center gap-1.5")}>
+        <button type="button" className={cn(linkClass, "ui-press site-nav-trigger inline-flex items-center gap-1.5")}>
           {label}<ChevronDown className="site-nav-chevron h-3.5 w-3.5" aria-hidden="true" />
         </button>
       </DropdownMenuTrigger>
@@ -85,13 +85,14 @@ export default function SiteHeader() {
           ) : (
             <button type="button" onClick={() => navigateToLogin()} className="hidden h-9 items-center rounded-lg px-3 text-sm font-medium hover:bg-accent sm:inline-flex">{t("nav.login")}</button>
           )}
-          <button ref={menuButton} type="button" onClick={() => setOpen(v => !v)} aria-label={open ? (en ? "Close menu" : "Fermer le menu") : t("nav.menu")} aria-expanded={open} aria-controls="site-menu" className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-border hover:bg-accent active:bg-muted">
+          <button ref={menuButton} type="button" onClick={() => setOpen(v => !v)} aria-label={open ? (en ? "Close menu" : "Fermer le menu") : t("nav.menu")} aria-expanded={open} aria-controls="site-menu" className="ui-press inline-flex h-9 w-9 items-center justify-center rounded-lg border border-border hover:bg-accent active:bg-muted">
             <span className="relative block h-4 w-4" aria-hidden="true"><Menu data-visible={!open} className="site-menu-icon h-4 w-4" /><X data-visible={open} className="site-menu-icon h-4 w-4" /></span>
           </button>
         </div>
       </div>
-      {open && (
-        <div id="site-menu" className="site-mobile-menu max-h-[calc(100dvh-4rem)] overflow-y-auto border-t border-border bg-background px-4 py-3">
+      <div id="site-menu" className="site-menu-collapse" data-open={open} aria-hidden={!open} inert={!open}>
+        <div className="min-h-0 overflow-hidden">
+        <div className="site-menu-inner max-h-[calc(100dvh-4rem)] overflow-y-auto border-t border-border bg-background px-4 py-3">
           <div className="mx-auto max-w-[1240px]">
             <nav className="grid gap-1 lg:hidden" aria-label={en ? "Mobile navigation" : "Navigation mobile"}>
               <Link to="/" onClick={close} className={mobileLink}>{en ? "Home" : "Accueil"}</Link>
@@ -123,7 +124,8 @@ export default function SiteHeader() {
             </div>
           </div>
         </div>
-      )}
+        </div>
+      </div>
       <CreateTypeDialog open={createOpen} onClose={() => setCreateOpen(false)} />
     </header>
   );
