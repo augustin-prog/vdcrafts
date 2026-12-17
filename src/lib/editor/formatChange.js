@@ -42,10 +42,12 @@ export function presetBounds(elements = []) {
   let maxX = -Infinity;
   let maxY = -Infinity;
   elements.forEach((el) => {
-    const x = Number(el.x) || 0;
-    const y = Number(el.y) || 0;
-    const w = Number(el.w) || 0;
-    const h = Number(el.h) || 0;
+    const baseW = Number(el.w) || 0, baseH = Number(el.h) || 0;
+    const angle = (Number(el.rotation) || 0) * Math.PI / 180;
+    const w = Math.abs(Math.cos(angle)) * baseW + Math.abs(Math.sin(angle)) * baseH;
+    const h = Math.abs(Math.sin(angle)) * baseW + Math.abs(Math.cos(angle)) * baseH;
+    const x = (Number(el.x) || 0) + (baseW - w) / 2;
+    const y = (Number(el.y) || 0) + (baseH - h) / 2;
     minX = Math.min(minX, x);
     minY = Math.min(minY, y);
     maxX = Math.max(maxX, x + w);
@@ -73,11 +75,8 @@ function scaleNode(node, k) {
 }
 
 function shiftNode(node, dx, dy) {
-  const next = { ...node, x: (Number(node.x) || 0) + dx, y: (Number(node.y) || 0) + dy };
-  if (Array.isArray(node.points)) {
-    next.points = node.points.map((p) => ({ ...p, x: (Number(p.x) || 0) + dx, y: (Number(p.y) || 0) + dy }));
-  }
-  return next;
+  // Path points are local coordinates; translating the object frame is sufficient.
+  return { ...node, x: (Number(node.x) || 0) + dx, y: (Number(node.y) || 0) + dy };
 }
 
 /**

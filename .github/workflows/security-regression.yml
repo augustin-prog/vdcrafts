@@ -19,7 +19,7 @@ jobs:
       - name: Install locked dependencies
         run: npm ci --no-audit --no-fund
       - name: Run existing automated tests
-        run: node --test tests/*.test.js
+        run: node --test tests/*.test.js tests/*.mjs
       - name: Check removed vulnerable dependencies
         run: node -e "const p=require('./package-lock.json').packages; if(Object.keys(p).some(k=>/(^|\\/)node_modules\\/(quill|react-quill-new)$/.test(k))) process.exit(1)"
       - name: Build application
