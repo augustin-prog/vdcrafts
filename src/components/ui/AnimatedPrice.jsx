@@ -1,5 +1,5 @@
 import {useEffect,useRef,useState} from "react";
-import {formatAnimatedMoney,nextPriceCent,priceFrame} from "@/lib/ui-price-motion.js";
+import {formatAnimatedMoney,priceFrame,PRICE_MOTION_DURATION_MS} from "@/lib/ui-price-motion.js";
 
 /** Only presentation is animated. The accessible value and billing stay exact. */
 export default function AnimatedPrice({cents,currency="EUR",lang="fr"}){
@@ -11,16 +11,18 @@ export default function AnimatedPrice({cents,currency="EUR",lang="fr"}){
   const show=n=>{current.current=n;setShown(n);};
   const finish=()=>{stopped=true;clearTimeout(timer);show(cents);};
   const from=current.current;
-  if(media.matches||!Number.isSafeInteger(cents)||!Number.isSafeInteger(from)||from===cents){finish();return;}
-  const start=performance.now(),small=Math.abs(cents-from)<=100;
+  if(media.matches||document.hidden||!Number.isSafeInteger(cents)||!Number.isSafeInteger(from)||from===cents){finish();return;}
+  // Base the animation on elapsed time, not the number of timer ticks.
+  const start=performance.now();
   const tick=()=>{
    if(stopped)return;
    if(media.matches||document.hidden){finish();return;}
-   const next=small?nextPriceCent(current.current,cents):priceFrame(from,cents,performance.now()-start);
-   show(next);
-   if(next!==cents)timer=window.setTimeout(tick,small?22:16);
+   const elapsed=performance.now()-start;
+   const next=priceFrame(from,cents,elapsed);
+   if(next!==current.current)show(next);
+   if(next!==cents)timer=window.setTimeout(tick,Math.min(16,Math.max(1,PRICE_MOTION_DURATION_MS-elapsed)));
   };
-  timer=window.setTimeout(tick,small?22:16);
+  timer=window.setTimeout(tick,16);
   const preferenceChanged=()=>{if(media.matches)finish();};
   const visibility=()=>{if(document.hidden)finish();};
   media.addEventListener?.("change",preferenceChanged);
