@@ -1,4 +1,5 @@
 import { jsPDF } from "jspdf";
+import { rasterKind, staticSvgText } from "./import-security.js";
 
 export function downloadBlob(blob, filename) {
   const url = URL.createObjectURL(blob);
@@ -20,9 +21,8 @@ export function slugify(value) {
     .toLowerCase();
 }
 
-export function serializeCanvas(svgEl, width, height) {
-  const clone = svgEl.cloneNode(true);
-  clone.querySelectorAll("[data-ui]").forEach((node) => node.remove());
+export async function serializeCanvas(svgEl, width, height) {
+  const clone = await exportableSvgClone(svgEl);
   clone.setAttribute("xmlns", "http://www.w3.org/2000/svg");
   clone.setAttribute("xmlns:xlink", "http://www.w3.org/1999/xlink");
   clone.setAttribute("width", String(width));
@@ -61,9 +61,8 @@ export function exportSizeCheck(width, height, scale) {
 }
 
 /** Sérialise un SVG en fixant séparément le cadre de dessin et la taille finale. */
-export function serializeSvg(svgEl, { viewWidth, viewHeight, width, height }) {
-  const clone = svgEl.cloneNode(true);
-  clone.querySelectorAll("[data-ui]").forEach((node) => node.remove());
+export async function serializeSvg(svgEl, { viewWidth, viewHeight, width, height }) {
+  const clone = await exportableSvgClone(svgEl);
   clone.setAttribute("xmlns", "http://www.w3.org/2000/svg");
   clone.setAttribute("xmlns:xlink", "http://www.w3.org/1999/xlink");
   clone.setAttribute("width", String(width));
@@ -106,7 +105,7 @@ export function rasterizeSvg(svgString, width, height, { background = "#ffffff" 
 }
 
 export async function exportRaster(svgEl, width, height, format = "png", scale = 2) {
-  const svgString = serializeCanvas(svgEl, width, height);
+  const svgString = await serializeCanvas(svgEl, width, height);
   const canvas = await rasterizeSvg(svgString, width * scale, height * scale, { background: "#ffffff" });
   const mime = format === "jpeg" ? "image/jpeg" : "image/png";
   return canvas.toDataURL(mime, 0.94);
@@ -120,8 +119,8 @@ export async function exportPDF(svgEl, width, height, filename) {
   pdf.save(`${filename}.pdf`);
 }
 
-export function exportSVG(svgEl, width, height, filename) {
-  const svgString = serializeCanvas(svgEl, width, height);
+export async function exportSVG(svgEl, width, height, filename) {
+  const svgString = await serializeCanvas(svgEl, width, height);
   downloadBlob(new Blob([svgString], { type: "image/svg+xml;charset=utf-8" }), `${filename}.svg`);
 }
 
@@ -171,4 +170,60 @@ export function parseCSV(text) {
   return body
     .map((row) => ({ label: row[0] || "", value: Number(String(row[1] ?? "").replace(",", ".")) || 0 }))
     .filter((d) => d.label);
+}
+
+// Export a self-contained snapshot. Never write temporary private signed URLs
+// into an SVG download; browser SVG-as-image rasterization also blocks external
+// image loads. Wait for signing instead of capturing an arbitrary timeout.
+async function exportableSvgClone(svgEl) {
+  const deadline = Date.now() + 15000;
+  const visibleImages = (root, state) => [...root.querySelectorAll(`[data-imported-image-state="${state}"]`)].filter(node => {
+    for (let ancestor = node; ancestor && ancestor !== root; ancestor = ancestor.parentElement) {
+      if (ancestor.hasAttribute("data-ui") || ancestor.getAttribute("opacity") === "0" || ancestor.getAttribute("display") === "none" || ancestor.getAttribute("visibility") === "hidden") return false;
+    }
+    return true;
+  });
+  while (visibleImages(svgEl, "pending").length) {
+    if (Date.now() >= deadline) throw new Error("Chargement des images trop long. Réessayez.");
+    await new Promise(resolve => setTimeout(resolve, 100));
+  }
+  if (visibleImages(svgEl, "error").length) throw new Error("Une image est indisponible. Rechargez le projet avant l’export.");
+  const clone = svgEl.cloneNode(true);
+  clone.querySelectorAll("[data-ui]").forEach(node => node.remove());
+  const embedded = new Map();
+  const ready = new Set(visibleImages(clone, "ready"));
+  for (const node of clone.querySelectorAll("[data-imported-image-state]")) {
+    if (!ready.has(node)) { node.remove(); continue; }
+    const image = node;
+    const href = image.getAttribute("href") || "";
+    if (!href.startsWith("data:")) {
+      if (!/^https?:\/\//i.test(href)) throw new Error("Source d’image non exportable.");
+      if (!embedded.has(href)) embedded.set(href, await fetchExportImage(href));
+      image.setAttribute("href", embedded.get(href));
+      image.removeAttributeNS("http://www.w3.org/1999/xlink", "href");
+    }
+    image.removeAttribute("data-imported-image-state");
+    image.removeAttribute("data-private-image");
+  }
+  return clone;
+}
+
+async function fetchExportImage(url) {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 15000);
+  try {
+    const res = await fetch(url, { credentials: "omit", referrerPolicy: "no-referrer", signal: controller.signal });
+    if (!res.ok) throw new Error("Unavailable");
+    const blob = await res.blob();
+    if (!blob.size || blob.size > 10000000) throw new Error("Invalid image size");
+    const mime = rasterKind(new Uint8Array(await blob.slice(0, 12).arrayBuffer()));
+    if (mime) return await readFileAsDataUrl(new Blob([blob], { type: mime }));
+    if (blob.type.split(";")[0] === "image/svg+xml" && blob.size <= 1000000) {
+      return "data:image/svg+xml;charset=utf-8," + encodeURIComponent(staticSvgText(await blob.text(), "fr"));
+    }
+    throw new Error("Invalid image format");
+  } catch {
+    // Don't expose the signed URL or its token in errors or exported documents.
+    throw new Error("Une image n’a pas pu être intégrée à l’export. Vérifiez son accès et réessayez.");
+  } finally { clearTimeout(timer); }
 }

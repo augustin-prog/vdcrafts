@@ -49,16 +49,22 @@ export default function ExportDialog({ doc, pageIndex = 0, title = "", format = 
       } catch {
         /* polices indisponibles : le rendu continue */
       }
-      await new Promise((resolve) => setTimeout(resolve, 420));
+      // Let the page mount; the serializer waits for image readiness.
       if (!alive) return;
       const node = hiddenRef.current;
-      const string = node
-        ? serializeSvg(node, { viewWidth: pageW, viewHeight: pageH, width: size.width, height: size.height })
-        : "";
-      const resolve = stageResolve.current;
-      stageResolve.current = null;
-      setStageIndex(null);
-      resolve?.(string);
+      try {
+        const string = node
+          ? await serializeSvg(node, { viewWidth: pageW, viewHeight: pageH, width: size.width, height: size.height })
+          : "";
+        if (alive) stageResolve.current?.resolve(string);
+      } catch (error) {
+        if (alive) stageResolve.current?.reject(error);
+      } finally {
+        if (alive) {
+          stageResolve.current = null;
+          setStageIndex(null);
+        }
+      }
     };
     finish();
     return () => {
@@ -67,8 +73,8 @@ export default function ExportDialog({ doc, pageIndex = 0, title = "", format = 
   }, [stageIndex, pageW, pageH, size.width, size.height]);
 
   const capture = (index) =>
-    new Promise((resolve) => {
-      stageResolve.current = resolve;
+    new Promise((resolve, reject) => {
+      stageResolve.current = { resolve, reject };
       setStageIndex(index);
     });
 
@@ -124,7 +130,7 @@ export default function ExportDialog({ doc, pageIndex = 0, title = "", format = 
               Exporter en {format === "jpeg" ? "JPEG" : "PNG"}
             </h2>
             <p className="mt-1 text-[11.5px] text-muted-foreground">
-              Le rendu est local : aucun envoi, aucune consommation de crédits.
+              Le rendu est local ; les images privées sont récupérées pour être intégrées au fichier.
             </p>
           </div>
           <button type="button" onClick={onClose} disabled={busy} aria-label="Fermer" className="rounded-md p-1 text-muted-foreground hover:bg-muted">

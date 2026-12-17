@@ -1,5 +1,7 @@
 import { dashArray } from "@/lib/editor/constants";
-import useFileUrl from "@/lib/editor/useFileUrl";
+import { useState } from "react";
+import { useFileImage } from "@/lib/editor/useFileUrl";
+import { useLang } from "@/lib/i18n/LanguageContext";
 import ShapeFigure from "./figures/ShapeFigure";
 import LineFigure from "./figures/LineFigure";
 import IconFigure from "./figures/IconFigure";
@@ -41,20 +43,30 @@ function TextBody({ el }) {
 }
 
 function ImageBody({ el }) {
-  const url = useFileUrl(el.fileUri, el.src);
-  if (!url) {
+  const { url, status, retryCount, retryImage } = useFileImage(el.fileUri, el.src);
+  const { lang } = useLang();
+  const [failedUrl, setFailedUrl] = useState("");
+  const failed = status === "error" || (!!url && failedUrl === url + ":" + retryCount);
+  if (!url || failed) {
     return (
-      <g>
+      <g data-imported-image-state={failed ? "error" : "pending"}>
         <rect width={el.w} height={el.h} rx={6} fill="#eef3fb" stroke="#c9d8e9" strokeDasharray="6 5" />
         <text x={el.w / 2} y={el.h / 2} textAnchor="middle" fontSize={Math.max(11, el.w / 24)} fill="#7f95b3" fontFamily="Manrope, sans-serif">
-          Image
+          {failed ? (lang === "en" ? "Image unavailable" : "Image indisponible") : (lang === "en" ? "Loading image…" : "Chargement…")}
         </text>
       </g>
     );
   }
   return (
     <image
+      key={url + ":" + retryCount}
       href={url}
+      data-imported-image-state="ready"
+      data-private-image={el.fileUri ? "true" : undefined}
+      onError={() => {
+        if (el.fileUri && retryCount === 0) retryImage?.();
+        else setFailedUrl(url + ":" + retryCount);
+      }}
       width={el.w}
       height={el.h}
       preserveAspectRatio={el.fit === "contain" ? "xMidYMid meet" : "xMidYMid slice"}

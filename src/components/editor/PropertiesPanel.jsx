@@ -43,7 +43,7 @@ export default function PropertiesPanel({ editor, territoryMode = "paint", onTer
   }
 
   const ids = selectedElements.map((e) => e.id);
-  const patch = (p) => updateElements(ids, p);
+  const patch = (p) => updateElements(ids, p, { pageId: page.id });
 
   // Un graphique lié relit les données du tableau à chaque rendu.
   const createLinkedChart = (table) => {

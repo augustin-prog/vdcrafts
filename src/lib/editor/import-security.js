@@ -20,7 +20,10 @@ export function rasterKind(bytes) {
 export async function assertRasterFile(file, lang) {
   checkImportSize(file, "image", lang);
   const detected = rasterKind(new Uint8Array(await file.slice(0,12).arrayBuffer()));
-  if (!detected || (file.type && file.type !== detected)) throw error("Image PNG, JPEG ou WebP invalide.", "Invalid PNG, JPEG or WebP image.", lang);
+  const declared = (file.type || "").toLowerCase();
+  const normalized = declared === "image/jpg" ? "image/jpeg" : declared;
+  if (!detected || (normalized && normalized !== "application/octet-stream" && normalized !== detected)) throw error("Image PNG, JPEG ou WebP invalide.", "Invalid PNG, JPEG or WebP image.", lang);
+  return detected;
 }
 
 // Static SVG image subset. Reject unsupported content rather than silently

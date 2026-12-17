@@ -78,7 +78,10 @@ export function useEditor({ initialDoc, onChange }) {
   const updatePage = useCallback(
     (updater, options = {}) => {
       const apply = (prev) => {
-        const idx = Math.min(pageIndexRef.current, prev.pages.length - 1);
+        const idx = options.pageId
+          ? prev.pages.findIndex(p => p.id === options.pageId)
+          : Math.min(pageIndexRef.current, prev.pages.length - 1);
+        if (idx < 0) return prev;
         return { ...prev, pages: prev.pages.map((p, i) => (i === idx ? updater(p) : p)) };
       };
       if (options.history === false) live(apply);
@@ -106,9 +109,20 @@ export function useEditor({ initialDoc, onChange }) {
   );
 
   const addElements = useCallback(
-    (elements) => {
-      updatePage((p) => ({ ...p, elements: [...p.elements, ...elements] }));
-      setSelection(elements.map((e) => e.id));
+    (elements, pageId) => {
+      if (pageId && !docRef.current.pages.some(p => p.id === pageId)) {
+        throw new Error("La page de destination a été supprimée / The destination page was deleted.");
+      }
+      updatePage(p => ({
+        ...p,
+        elements: [...p.elements, ...elements.map(el => ({
+          ...el,
+          layerId: p.layers.some(l => l.id === el.layerId) ? el.layerId : p.layers[p.layers.length - 1]?.id,
+        }))],
+      }), { pageId });
+      if (!pageId || docRef.current.pages[pageIndexRef.current]?.id === pageId) {
+        setSelection(elements.map(e => e.id));
+      }
     },
     [updatePage],
   );
@@ -116,6 +130,9 @@ export function useEditor({ initialDoc, onChange }) {
   const updateElements = useCallback(
     (ids, patch, options = {}) => {
       const idSet = new Set(ids);
+      if (options.pageId && !docRef.current.pages.some(p => p.id === options.pageId && p.elements.some(el => idSet.has(el.id)))) {
+        throw new Error("L’élément de destination a été supprimé / The destination element was deleted.");
+      }
       updatePage(
         (p) => ({
           ...p,

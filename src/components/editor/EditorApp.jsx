@@ -377,14 +377,14 @@ export default function EditorApp({ project, localMode = false, onSave, onBack, 
         await exportPDF(svg, width, height, name);
         toast.success("PDF exporté");
       } else if (format === "svg") {
-        exportSVG(svg, width, height, name);
+        await exportSVG(svg, width, height, name);
         toast.success("SVG exporté");
       } else if (format === "json") {
         exportProject({ title }, doc);
         toast.success("Projet exporté");
       }
-    } catch {
-      toast.error("Export impossible : vérifiez les images importées");
+    } catch (error) {
+      toast.error(error?.message || "Export impossible : vérifiez les images importées");
     }
   };
 

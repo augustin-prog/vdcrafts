@@ -1,6 +1,9 @@
+import { useRef, useState } from "react";
 import { Trash2, Plus, Upload } from "lucide-react";
 import { toast } from "sonner";
 import { base44 } from "@/api/base44Client";
+import { IMAGE_ACCEPT, SVG_ACCEPT, prepareImageImport } from "@/lib/editor/image-import";
+import { useLang } from "@/lib/i18n/LanguageContext";
 import {
   ColorField,
   NumberField,
@@ -234,39 +237,7 @@ export default function TypeProps({
   }
 
   if (el.type === "image") {
-    return (
-      <PanelSection title="Image">
-        <label className="flex w-full cursor-pointer items-center justify-center gap-2 rounded-md border border-dashed border-border py-2 text-[11px] font-semibold text-muted-foreground hover:bg-muted">
-          <Upload className="h-3.5 w-3.5" />
-          Remplacer l'image
-          <input
-            type="file"
-            accept="image/png,image/jpeg,image/svg+xml,image/webp"
-            className="hidden"
-            onChange={async (event) => {
-              const file = event.target.files?.[0];
-              if (!file) return;
-              try {
-                const res = await base44.integrations.Core.UploadPrivateFile({ file });
-                onChange({ fileUri: res.file_uri, src: "" });
-                toast.success("Image importée");
-              } catch {
-                toast.error("Import impossible");
-              }
-            }}
-          />
-        </label>
-        <SelectField
-          label="Cadrage"
-          value={el.fit || "cover"}
-          options={[
-            { value: "cover", label: "Remplir le cadre" },
-            { value: "contain", label: "Contenir l'image" },
-          ]}
-          onChange={(v) => onChange({ fit: v })}
-        />
-      </PanelSection>
-    );
+    return <ImageProps key={el.id} el={el} onChange={onChange} />;
   }
 
   if (el.type === "chart") {
@@ -402,4 +373,42 @@ export default function TypeProps({
   }
 
   return null;
+}
+function ImageProps({ el, onChange }) {
+  const { lang } = useLang();
+  const L = (fr, en) => lang === "en" ? en : fr;
+  const [busy, setBusy] = useState(false);
+  const active = useRef(false);
+  return (
+    <PanelSection title="Image">
+      <label className="flex w-full cursor-pointer items-center justify-center gap-2 rounded-md border border-dashed border-border py-2 text-[11px] font-semibold text-muted-foreground hover:bg-muted">
+        <Upload className="h-3.5 w-3.5" />
+        {busy ? L("Import en cours…", "Importing…") : L("Remplacer l'image", "Replace image")}
+        <input type="file" accept={IMAGE_ACCEPT + "," + SVG_ACCEPT} disabled={busy} className="hidden"
+          onChange={async event => {
+            const file = event.target.files?.[0];
+            event.target.value = "";
+            if (!file || active.current) return;
+            active.current = true;
+            setBusy(true);
+            try {
+              const { fileUri, src } = await prepareImageImport(file, {
+                svg: file.type === "image/svg+xml" || /\.svg$/i.test(file.name), lang,
+                upload: payload => base44.integrations.Core.UploadPrivateFile(payload),
+              });
+              // Preserve the existing frame, position, animations and interactions.
+              onChange({ fileUri, src });
+              toast.success(L("Image remplacée", "Image replaced"));
+            } catch (error) {
+              toast.error(error?.message || L("Import impossible", "Import failed"));
+            } finally { active.current = false; setBusy(false); }
+          }}
+        />
+      </label>
+      <SelectField label={L("Cadrage", "Fit")} value={el.fit || "cover"} options={[
+        { value: "cover", label: L("Remplir le cadre", "Fill frame") },
+        { value: "contain", label: L("Contenir l'image", "Contain image") },
+      ]} onChange={v => onChange({ fit: v })} />
+    </PanelSection>
+  );
 }
