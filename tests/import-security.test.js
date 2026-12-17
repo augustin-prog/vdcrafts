@@ -27,3 +27,17 @@ test("image insertion preserves portrait, landscape and small images", async () 
   assert.deepEqual(fitImageSize(100, 50), {w:100,h:50});
   assert.throws(() => fitImageSize(0, 100));
 });
+
+test("project import validates dimensions, unique ids, layers and element shape",()=>{
+ const valid={settings:{width:1280,height:720},pages:[{id:"p",layers:[{id:"l"}],elements:[{id:"e",type:"shape",x:0,y:0,w:10,h:10,layerId:"l",style:{}}],steps:[]}]};
+ assert.equal(readImportedJSON(JSON.stringify(valid),"project").pages.length,1);
+ for(const mutate of [
+  d=>d.settings.width=0,
+  d=>d.pages[0].layers=[],
+  d=>d.pages[0].elements[0].layerId="missing",
+  d=>d.pages[0].elements[0].style=null,
+  d=>d.pages[0].elements.push({...d.pages[0].elements[0]}),
+  d=>d.pages.push({...d.pages[0]}),
+  d=>d.pages[0].steps=[{}],
+ ]){const d=JSON.parse(JSON.stringify(valid));mutate(d);assert.throws(()=>readImportedJSON(JSON.stringify(d),"project"));}
+});

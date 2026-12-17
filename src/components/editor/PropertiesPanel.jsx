@@ -117,6 +117,7 @@ export default function PropertiesPanel({ editor, territoryMode = "paint", onTer
           {/* Données et paramètres du type d'abord, puis dimensions, position et apparence. */}
           <TypeProps
             el={el}
+            localMode={editor.localMode}
             pages={editor.doc.pages}
             onChange={patch}
             onStyle={(s) => patch({ style: { ...el.style, ...s } })}

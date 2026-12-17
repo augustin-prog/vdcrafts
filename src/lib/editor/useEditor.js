@@ -9,7 +9,7 @@ import {
   unionBounds,
 } from "./model";
 
-export function useEditor({ initialDoc, onChange }) {
+export function useEditor({ initialDoc, onChange, localMode = false }) {
   const [doc, setDoc] = useState(initialDoc);
   const docRef = useRef(doc);
   docRef.current = doc;
@@ -56,6 +56,8 @@ export function useEditor({ initialDoc, onChange }) {
     const previous = past.current.pop();
     future.current.push(deepClone(docRef.current));
     setDoc(previous);
+    setPageIndexState(current => Math.min(current, previous.pages.length - 1));
+    setStepIndex(-1);
     setSelection([]);
     setHistoryVersion((v) => v + 1);
   }, []);
@@ -65,12 +67,14 @@ export function useEditor({ initialDoc, onChange }) {
     const next = future.current.pop();
     past.current.push(deepClone(docRef.current));
     setDoc(next);
+    setPageIndexState(current => Math.min(current, next.pages.length - 1));
+    setStepIndex(-1);
     setSelection([]);
     setHistoryVersion((v) => v + 1);
   }, []);
 
   const setPageIndex = useCallback((index) => {
-    setPageIndexState(index);
+    setPageIndexState(Math.max(0, Math.min(index, docRef.current.pages.length - 1)));
     setSelection([]);
     setStepIndex(-1);
   }, []);
@@ -174,11 +178,12 @@ export function useEditor({ initialDoc, onChange }) {
   }, [page, selection]);
 
   const paste = useCallback(() => {
-    if (!clipboard.current.elements.length) return;
+    if (!clipboard.current.elements.length) return false;
     const copies = copyElements(clipboard.current.elements, { uid, offset: 32, targetLayers: page.layers, samePage: clipboard.current.pageId === page.id });
     updatePage(p => ({ ...p, elements: [...p.elements, ...copies] }));
     setSelection(copies.map(c => c.id));
     setTool("select");
+    return true;
   }, [page, updatePage]);
 
   const reorder = useCallback(
@@ -545,6 +550,7 @@ export function useEditor({ initialDoc, onChange }) {
 
   return {
     doc,
+    localMode,
     page,
     pageIndex,
     setPageIndex,

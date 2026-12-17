@@ -8,6 +8,7 @@ import { updateProjectMetadata } from "@/lib/project-fns";
 import { useEditor } from "@/lib/editor/useEditor";
 import { createShareToken } from "@/lib/shareToken";
 import { createDoc } from "@/lib/editor/model";
+import { checkImportSize, readImportedJSON } from "@/lib/editor/import-security";
 import { formatPresentationWithAI } from "@/lib/ai-presentation-fns";
 import { downloadBlob, exportPDF, exportProject, exportRaster, exportSVG, slugify } from "@/lib/editor/exporters";
 import EditorHeader from "./EditorHeader";
@@ -259,6 +260,7 @@ export default function EditorApp({ project, localMode = false, onSave, onBack, 
   const editor = useEditor({
     initialDoc: project?.content?.pages ? project.content : createDoc(),
     onChange: handleDocChange,
+    localMode,
   });
 
   const { doc, page, selection, setSelection, setTool, updateElements, deleteElements, duplicateElements, copySelection, paste, undo, redo, groupSelection, ungroupSelection, commit, pageIndex, setPageIndex, addPage, duplicatePage, deletePage, renamePage, captureStep, applyStep, deleteStep, stepIndex, saveStyle, deleteStyle } = editor;
@@ -270,9 +272,14 @@ export default function EditorApp({ project, localMode = false, onSave, onBack, 
     }
     setAiFormatting(true);
     try {
+      const original = doc;
       const result = await formatWithAI({ data: { projectId: project.id, content: doc, style, instructions } });
       if (result?.error) { toast.error(result.error); return; }
       if (!result?.content?.pages?.length) throw new Error("L'IA n'a pas renvoyé de mise en page.");
+      if (latestDoc.current !== original) {
+        toast.error("Le support a changé pendant le traitement. Vos modifications ont été conservées.");
+        return;
+      }
       commit(() => result.content);
       setAiFormatOpen(false);
       toast.success("Toute la présentation a été mise en forme", {
@@ -305,9 +312,10 @@ export default function EditorApp({ project, localMode = false, onSave, onBack, 
 
   useEffect(() => {
     const onKey = (event) => {
-      const tag = document.activeElement?.tagName;
-      if (tag === "INPUT" || tag === "TEXTAREA" || document.activeElement?.isContentEditable) return;
-      if (presenting) return;
+      const target = event.target;
+      if (event.defaultPrevented || event.isComposing || event.altKey || target?.isContentEditable ||
+          target?.closest?.("input,textarea,select,[role=slider],[role=combobox],[role=textbox],[role=listbox],[role=spinbutton],[role=dialog]")) return;
+      if (presenting || shareOpen || formatOpen || aiFormatOpen || exportDialog) return;
       const meta = event.ctrlKey || event.metaKey;
       const key = event.key.toLowerCase();
 
@@ -319,9 +327,12 @@ export default function EditorApp({ project, localMode = false, onSave, onBack, 
         event.preventDefault();
         redo();
       } else if (meta && key === "c") {
-        copySelection();
+        if (selection.length && !window.getSelection()?.toString()) {
+          event.preventDefault();
+          copySelection();
+        }
       } else if (meta && key === "v") {
-        paste();
+        if (paste()) event.preventDefault();
       } else if (meta && key === "d") {
         event.preventDefault();
         if (selection.length) duplicateElements(selection);
@@ -350,15 +361,15 @@ export default function EditorApp({ project, localMode = false, onSave, onBack, 
         const dy = event.key === "ArrowUp" ? -step : event.key === "ArrowDown" ? step : 0;
         const ids=movableSelection(page,selection).map(el=>el.id);
         if(ids.length)updateElements(ids, (el) => ({ x: el.x + dx, y: el.y + dy }));
-      } else if (key === "v") {
+      } else if (!meta && key === "v") {
         setTool("select");
-      } else if (key === "t") {
+      } else if (!meta && key === "t") {
         setTool("text");
       }
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [presenting, redo, undo, copySelection, paste, selection, duplicateElements, setSelection, page, groupSelection, ungroupSelection, deleteElements, updateElements, setTool, territory, hideTerritory]);
+  }, [presenting, shareOpen, formatOpen, aiFormatOpen, exportDialog, redo, undo, copySelection, paste, selection, duplicateElements, setSelection, page, groupSelection, ungroupSelection, deleteElements, updateElements, setTool, territory, hideTerritory]);
 
   /* -------------------------------- exports -------------------------------- */
 
@@ -431,18 +442,28 @@ export default function EditorApp({ project, localMode = false, onSave, onBack, 
     });
   };
 
+  const applyImportedProject = (content, importedTitle) => {
+    if (doc.pages.length > 1 || doc.pages.some(p => p.elements.length || p.steps?.length)) {
+      if (!window.confirm("Remplacer le contenu actuel par ce projet ? Vous pouvez d’abord exporter votre travail. / Replace the current project? Export your work first if needed.")) return false;
+    }
+    commit(() => content);
+    setPageIndex(0);
+    setTerritory(null);
+    setTool("select");
+    const nextTitle = typeof importedTitle === "string" ? importedTitle.trim().slice(0, 200) : "";
+    if (nextTitle) { titleRef.current = nextTitle; setTitle(nextTitle); }
+    setView(null);
+    toast.success("Projet importé");
+    return true;
+  };
+
   const handleImportProject = async (file) => {
     try {
-      const text = await file.text();
-      const parsed = JSON.parse(text);
-      const content = parsed.content || parsed;
-      if (!content.pages?.length) throw new Error();
-      commit(() => content);
-      if (parsed.title) setTitle(parsed.title);
-      setView(null);
-      toast.success("Projet importé");
-    } catch {
-      toast.error("Fichier projet invalide");
+      checkImportSize(file, "project", "fr");
+      const parsed = readImportedJSON(await file.text(), "project");
+      applyImportedProject(parsed.content || parsed, parsed.title);
+    } catch (error) {
+      toast.error(error?.message || "Fichier projet invalide");
     }
   };
 
@@ -572,11 +593,7 @@ export default function EditorApp({ project, localMode = false, onSave, onBack, 
                   setRightTab(nextTab);
                   openPanel("right", true);
                 }}
-                onImportProject={(content, importedTitle) => {
-                  commit(() => content);
-                  if (importedTitle) setTitle(importedTitle);
-                  setView(null);
-                }}
+                onImportProject={applyImportedProject}
               />
             </aside>
             <ResizeHandle

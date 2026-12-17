@@ -8,6 +8,7 @@ import { chartFromMatrix, parseMatrix } from "@/lib/editor/dataModel";
 import { readFileAsText } from "@/lib/editor/exporters";
 import { checkImportSize, readImportedJSON } from "@/lib/editor/import-security";
 import { IMAGE_ACCEPT, SVG_ACCEPT, prepareImageImport } from "@/lib/editor/image-import";
+import { buildMapData } from "@/lib/editor/maps";
 
 const KINDS = [
   { id: "image", fr: "Image PNG / JPEG / WebP", en: "PNG / JPEG / WebP image", accept: IMAGE_ACCEPT },
@@ -18,7 +19,7 @@ const KINDS = [
 ];
 
 /** Importation d'images, de fonds vectoriels et de données, stockés avec le support. */
-export default function InsertImportSection({ onInsert, onImportProject }) {
+export default function InsertImportSection({ onInsert, onImportProject, localMode = false }) {
   const { lang } = useLang();
   const L = (fr, en) => (lang === "en" ? en : fr);
   const [kind, setKind] = useState("image");
@@ -34,7 +35,7 @@ export default function InsertImportSection({ onInsert, onImportProject }) {
       checkImportSize(file, kind, lang);
       if (kind === "image" || kind === "svg") {
         const data = await prepareImageImport(file, {
-          svg: kind === "svg", lang,
+          svg: kind === "svg", lang, local: localMode,
           upload: (payload) => base44.integrations.Core.UploadPrivateFile(payload),
         });
         onInsert([createElement("image", { ...data, name: file.name, fit: "contain", lockRatio: true })]);
@@ -44,6 +45,9 @@ export default function InsertImportSection({ onInsert, onImportProject }) {
         if (!Array.isArray(geojson.features) || !geojson.features.length) {
           throw new Error(L("Ce fichier ne contient aucun territoire", "This file contains no territory"));
         }
+        // Validate geometry before it reaches the rendering component.
+        const preview = buildMapData(geojson);
+        if (!preview.features.length) throw new Error(L("Aucun polygone GeoJSON valide.", "No valid GeoJSON polygon."));
         const element = createElement("map", {
           mapId: "custom",
           w: 640,
@@ -74,7 +78,6 @@ export default function InsertImportSection({ onInsert, onImportProject }) {
         const content = parsed.content || parsed;
         if (!content.pages) throw new Error(L("Fichier projet invalide", "Invalid project file"));
         onImportProject(content, parsed.title);
-        toast.success(L("Projet importé", "Project imported"));
       }
     } catch (error) {
       toast.error(error?.message || L("Import impossible", "Import failed"));

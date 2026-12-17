@@ -31,6 +31,7 @@ import MathProps from "./MathProps";
 
 export default function TypeProps({
   el,
+  localMode = false,
   pages = [],
   onChange,
   onStyle,
@@ -237,7 +238,7 @@ export default function TypeProps({
   }
 
   if (el.type === "image") {
-    return <ImageProps key={el.id} el={el} onChange={onChange} />;
+    return <ImageProps key={el.id} el={el} onChange={onChange} localMode={localMode} />;
   }
 
   if (el.type === "chart") {
@@ -374,7 +375,7 @@ export default function TypeProps({
 
   return null;
 }
-function ImageProps({ el, onChange }) {
+function ImageProps({ el, onChange, localMode }) {
   const { lang } = useLang();
   const L = (fr, en) => lang === "en" ? en : fr;
   const [busy, setBusy] = useState(false);
@@ -393,7 +394,7 @@ function ImageProps({ el, onChange }) {
             setBusy(true);
             try {
               const { fileUri, src } = await prepareImageImport(file, {
-                svg: file.type === "image/svg+xml" || /\.svg$/i.test(file.name), lang,
+                svg: file.type === "image/svg+xml" || /\.svg$/i.test(file.name), lang, local: localMode,
                 upload: payload => base44.integrations.Core.UploadPrivateFile(payload),
               });
               // Preserve the existing frame, position, animations and interactions.
