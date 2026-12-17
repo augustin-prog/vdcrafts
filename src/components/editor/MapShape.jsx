@@ -46,7 +46,7 @@ export default function MapShape({ el, paintMode, territoryMode = "paint", onTer
 
   if (!source) {
     return (
-      <g>
+      <g data-export-map-state={unavailable ? "error" : "pending"}>
         <rect
           width={el.w}
           height={el.h}

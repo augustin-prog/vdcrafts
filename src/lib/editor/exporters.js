@@ -40,7 +40,7 @@ export const MAX_EXPORT_PIXELS = 40000000;
 export function exportSizeCheck(width, height, scale) {
   const w = Math.round((Number(width) || 0) * scale);
   const h = Math.round((Number(height) || 0) * scale);
-  if (!w || !h) return { ok: false, width: w, height: h, message: "Dimensions invalides." };
+  if (!Number.isFinite(w) || !Number.isFinite(h) || w <= 0 || h <= 0) return { ok: false, width: w, height: h, message: "Dimensions invalides." };
   if (w > MAX_EXPORT_SIDE || h > MAX_EXPORT_SIDE) {
     return {
       ok: false,
@@ -73,6 +73,8 @@ export async function serializeSvg(svgEl, { viewWidth, viewHeight, width, height
 
 /** Rasterise une chaîne SVG à sa taille finale. `background` null = transparent. */
 export function rasterizeSvg(svgString, width, height, { background = "#ffffff" } = {}) {
+  const size = exportSizeCheck(width, height, 1);
+  if (!size.ok) return Promise.reject(new Error(size.message));
   return new Promise((resolve, reject) => {
     const blob = new Blob([svgString], { type: "image/svg+xml;charset=utf-8" });
     const url = URL.createObjectURL(blob);
@@ -177,17 +179,17 @@ export function parseCSV(text) {
 // image loads. Wait for signing instead of capturing an arbitrary timeout.
 async function exportableSvgClone(svgEl) {
   const deadline = Date.now() + 15000;
-  const visibleImages = (root, state) => [...root.querySelectorAll(`[data-imported-image-state="${state}"]`)].filter(node => {
+  const visibleImages = (root, state, includeMaps = false) => [...root.querySelectorAll(`[data-imported-image-state="${state}"]${includeMaps ? ',[data-export-map-state="' + state + '"]' : ''}`)].filter(node => {
     for (let ancestor = node; ancestor && ancestor !== root; ancestor = ancestor.parentElement) {
       if (ancestor.hasAttribute("data-ui") || ancestor.getAttribute("opacity") === "0" || ancestor.getAttribute("display") === "none" || ancestor.getAttribute("visibility") === "hidden") return false;
     }
     return true;
   });
-  while (visibleImages(svgEl, "pending").length) {
-    if (Date.now() >= deadline) throw new Error("Chargement des images trop long. Réessayez.");
+  while (visibleImages(svgEl, "pending", true).length) {
+    if (Date.now() >= deadline) throw new Error("Chargement des images ou des cartes trop long. Réessayez.");
     await new Promise(resolve => setTimeout(resolve, 100));
   }
-  if (visibleImages(svgEl, "error").length) throw new Error("Une image est indisponible. Rechargez le projet avant l’export.");
+  if (visibleImages(svgEl, "error", true).length) throw new Error("Une image ou une carte est indisponible. Rechargez le projet avant l’export.");
   const clone = svgEl.cloneNode(true);
   clone.querySelectorAll("[data-ui]").forEach(node => node.remove());
   const embedded = new Map();

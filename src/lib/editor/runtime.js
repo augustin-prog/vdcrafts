@@ -1,5 +1,5 @@
 export function createRuntime() {
-  return { overrides: {}, layerHidden: {}, extra: [], popup: null };
+  return { overrides: {}, layerHidden: {}, layerOpacity: {}, extra: [], popup: null };
 }
 
 function setOverride(runtime, id, patch) {
@@ -31,6 +31,7 @@ export function runActions(runtime, actions, page) {
     ...runtime,
     overrides: { ...runtime.overrides },
     layerHidden: { ...runtime.layerHidden },
+    layerOpacity: { ...runtime.layerOpacity },
     extra: [...runtime.extra],
     // remis à zéro à chaque lot : une fenêtre fermée ne se rouvre pas au clic suivant
     popup: null,
@@ -98,6 +99,7 @@ export function runActions(runtime, actions, page) {
           title: el?.popup?.title || el?.text || el?.name || "Information",
           text: el?.popup?.text || "",
           image: el?.popup?.image || (el?.type === "image" ? el.src : ""),
+          fileUri: !el?.popup?.image && el?.type === "image" ? el.fileUri : undefined,
         };
         break;
       }
@@ -142,6 +144,7 @@ export function runtimeFromStep(step) {
   });
   (step.snapshot?.layers || []).forEach((layer) => {
     runtime.layerHidden[layer.id] = layer.visible === false;
+    if (Number.isFinite(layer.opacity)) runtime.layerOpacity[layer.id] = layer.opacity;
   });
   return runtime;
 }
@@ -186,4 +189,48 @@ export function animationStyleFor(animation, key) {
     // Origine du groupe animé : le centre de l'objet (voir ElementRenderer).
     transformOrigin: "0 0",
   };
+}
+
+// CSS animations are scheduled relative to a shared clock, with a stable order
+// for overlapping properties. Only the first animation gets backward fill;
+// later animations must not override earlier ones before their own delay.
+export function animationSequenceStyle(animations, { elapsed = 0, paused = false } = {}) {
+  const list = (Array.isArray(animations) ? animations : animations ? [animations] : [])
+    .filter(a => a && typeof a.kind === "string")
+    .map(a => ({ ...a, duration: Math.max(100, Number(a.duration) || 800), delay: Math.max(0, Number(a.delay) || 0) }))
+    .sort((a,b) => a.delay - b.delay);
+  if (!list.length) return undefined;
+  const join = fn => list.map(fn).join(", ");
+  const offset = Math.max(0, Number(elapsed) || 0);
+  return {
+    animationName: join(a => "ec-" + a.kind),
+    animationDuration: join(a => a.duration + "ms"),
+    animationDelay: join(a => (a.delay - offset) + "ms"),
+    animationTimingFunction: join(a => a.easing || "ease"),
+    animationIterationCount: join(a => a.repeat === "infinite" ? "infinite" : Math.max(1, Number(a.repeat) || 1)),
+    animationFillMode: join((a, i) => i === 0 ? "both" : "forwards"),
+    animationPlayState: paused ? "paused" : "running",
+    transformOrigin: "0 0",
+  };
+}
+export function animationEnd(animation) {
+  const repeat = animation.repeat === "infinite" ? 1 : Math.max(1, Number(animation.repeat) || 1);
+  return Math.max(0, Number(animation.delay) || 0) + Math.max(100, Number(animation.duration) || 800) * repeat;
+}
+
+// The same renderer state is saved as seen during presentation, including
+// text color and layer state. Annotations need a valid editable layer.
+export function saveRuntimePage(page, runtime, uid) {
+  const layers = page.layers.map(layer => ({
+    ...layer,
+    visible: runtime.layerHidden[layer.id] === undefined ? layer.visible : !runtime.layerHidden[layer.id],
+    opacity: runtime.layerOpacity?.[layer.id] ?? layer.opacity,
+  }));
+  const extra = runtime.extra || [];
+  let layerId = [...layers].reverse().find(l => l.visible !== false && !l.locked && (l.opacity ?? 1) > 0)?.id;
+  if (extra.length && !layerId) {
+    layerId = uid();
+    layers.push({ id: layerId, name: "Annotations", visible: true, locked: false, opacity: 1 });
+  }
+  return { ...page, layers, elements: [...resolveRuntimeElements(page,runtime), ...extra.map(el => ({ ...el, layerId }))] };
 }

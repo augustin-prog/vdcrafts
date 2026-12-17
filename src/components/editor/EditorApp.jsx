@@ -36,7 +36,8 @@ export default function EditorApp({ project, localMode = false, onSave, onBack, 
   const updateProjectFn = useServerFn(updateProjectMetadata);
   const [exportDialog, setExportDialog] = useState(null);
   const [level, setLevel] = useState("avance");
-  const [preview, setPreview] = useState(null);
+  const [preview, setPreview] = useState({});
+  const previewSerial = useRef(0);
   const [territoryMode, setTerritoryMode] = useState("paint");
   // Territoire cliqué sur une carte : nom + identifiant, pour le retirer d'un clic.
   const [territory, setTerritory] = useState(null);
@@ -264,6 +265,17 @@ export default function EditorApp({ project, localMode = false, onSave, onBack, 
   });
 
   const { doc, page, selection, setSelection, setTool, updateElements, deleteElements, duplicateElements, copySelection, paste, undo, redo, groupSelection, ungroupSelection, commit, pageIndex, setPageIndex, addPage, duplicatePage, deletePage, renamePage, captureStep, applyStep, deleteStep, stepIndex, saveStyle, deleteStyle } = editor;
+  useEffect(() => { setPreview({}); }, [page.id]);
+  const previewAnimations = (anim, id) => {
+    const key = ++previewSerial.current;
+    if (!anim) { setPreview({}); return; }
+    if (anim.type === "timeline") {
+      setPreview(Object.fromEntries(anim.tracks.map(track => [track.id, { animations: track.animations, elapsed: anim.elapsed, paused: anim.paused, key }])));
+    } else {
+      const target = id || selection[0];
+      if (target) setPreview({ [target]: { animations: [anim], key } });
+    }
+  };
 
   const handleAIFormat = async ({ style, instructions }) => {
     if (!project?.id || localMode) {
@@ -666,7 +678,7 @@ export default function EditorApp({ project, localMode = false, onSave, onBack, 
                 editor={editor}
                 height={bottomHeightUsed}
                 onClose={() => openPanel("bottom", false)}
-                onPreview={(anim, id) => setPreview({ id: id || selection[0], animation: anim, key: Date.now() })}
+                onPreview={previewAnimations}
               />
             </div>
           ) : null}
@@ -705,7 +717,7 @@ export default function EditorApp({ project, localMode = false, onSave, onBack, 
                 onClose={() => openPanel("right", false)}
                 onTerritoryModeChange={setTerritoryMode}
                 onTabChange={setRightTab}
-                onPreview={(anim, id) => setPreview({ id: id || selection[0], animation: anim, key: Date.now() })}
+                onPreview={previewAnimations}
               />
             </aside>
           </>
