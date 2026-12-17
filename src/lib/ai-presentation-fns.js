@@ -5,7 +5,7 @@ import { isTrashed } from "@/lib/trash";
 import { getOwnedProject } from "@/lib/project-access.server";
 import { boundedContentBytes } from "./project-security.js";
 import { loadConfig, aiDecision, recordAiGeneration } from "@/lib/billing/entitlements.server";
-import { parsePresentationReply, hasCompleteLayout, layoutResponseSchema } from "./ai-presentation-response.js";
+import { parsePresentationReply, hasCompleteLayout, layoutResponseSchema, isLayoutEditable, safeLayoutGeometry } from "./ai-presentation-response.js";
 
 const Input = z.object({
   projectId: z.string().min(1).max(80),
@@ -56,7 +56,7 @@ export const formatPresentationWithAI = createServerFn({ method: "POST" })
     const pages = data.content.pages;
     const elementsCount = pages.reduce((sum, page) => sum + page.elements.length, 0);
     if (elementsCount > 500) return { error: "Cette présentation contient trop d'éléments (maximum : 500)." };
-    if (!pages.some(page => page.elements.some(element => !element.locked && element.visible !== false))) return { error: "Ajoutez ou déverrouillez des éléments visibles avant de lancer la mise en forme." };
+    if (!pages.some(page => page.elements.some(element => isLayoutEditable(element, page)))) return { error: "Ajoutez ou déverrouillez des éléments visibles avant de lancer la mise en forme." };
     if (new Set(pages.map(page => page.id)).size !== pages.length || pages.some(page =>
       page.elements.some(element => typeof element.id !== "string" || !element.id) ||
       new Set(page.elements.map(element => element.id)).size !== page.elements.length
@@ -67,7 +67,7 @@ export const formatPresentationWithAI = createServerFn({ method: "POST" })
     const decision = await aiDecision(base44, { userId: context.user.id, config });
     if (!decision.allowed) {
       const messages = {
-        user_quota: `Vous avez utilisé vos ${decision.limit} générations IA ce mois-ci. Passez à Pro pour bénéficier de 50 générations par mois.`,
+        user_quota: `Vous avez utilisé vos ${decision.limit} générations IA ce mois-ci. Consultez les quotas des offres disponibles.`,
         no_quota: "La génération IA n'est pas incluse dans votre offre actuelle.",
         budget: "Le budget IA mensuel est momentanément épuisé. Réessayez plus tard.",
         rate: "Trop de demandes IA en peu de temps. Réessayez dans une minute.",
@@ -97,7 +97,7 @@ export const formatPresentationWithAI = createServerFn({ method: "POST" })
           text: typeof element.text === "string" ? element.text.slice(0, 500) : "",
           x: element.x, y: element.y, w: element.w, h: element.h,
           rotation: element.rotation || 0,
-          locked: Boolean(element.locked),
+          locked: !isLayoutEditable(element, page),
           visible: element.visible !== false,
           style: safeStyle(element.style, {}),
           dataTitle: element.chart?.title || element.table?.title || element.timeline?.title || "",
@@ -158,7 +158,7 @@ ${JSON.stringify(summary)}`;
       const suggestion = pageResults.get(page.id);
       if (!suggestion || !Array.isArray(suggestion.elements)) throw new Error("Une page est absente de la proposition IA.");
       const suggestions = new Map(suggestion.elements.map((element) => [element.id, element]));
-      const editable = page.elements.filter(element => !element.locked && element.visible !== false);
+      const editable = page.elements.filter(element => isLayoutEditable(element, page));
       if (suggestions.size !== editable.length || editable.some((element) => !suggestions.has(element.id))) {
         throw new Error("L'IA a modifié la liste des éléments. Aucun changement n'a été appliqué.");
       }
@@ -166,19 +166,10 @@ ${JSON.stringify(summary)}`;
       const height = data.content.settings.height;
       const elements = page.elements.map((element) => {
         const proposed = suggestions.get(element.id);
-        if (element.locked || element.visible === false) return element;
-        const x = validNumber(proposed.x) ? proposed.x : element.x;
-        const y = validNumber(proposed.y) ? proposed.y : element.y;
-        const w = validNumber(proposed.w) ? proposed.w : element.w;
-        const h = validNumber(proposed.h) ? proposed.h : element.h;
-        const nextW = clamp(w, 12, width);
-        const nextH = clamp(h, 12, height);
+        if (!isLayoutEditable(element, page)) return element;
         return {
           ...element,
-          x: clamp(x, 0, Math.max(0, width - nextW)),
-          y: clamp(y, 0, Math.max(0, height - nextH)),
-          w: nextW,
-          h: nextH,
+          ...safeLayoutGeometry(element, proposed, width, height),
           style: safeStyle(proposed.style, element.style || {}),
         };
       });

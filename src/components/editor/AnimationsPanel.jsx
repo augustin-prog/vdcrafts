@@ -28,6 +28,12 @@ export default function AnimationsPanel({ editor, onPreview }) {
   const previewRef = useRef(onPreview);
   previewRef.current = onPreview;
 
+  useEffect(() => {
+    timeRef.current = 0;
+    setTime(0);
+    setPlaying(false);
+  }, [page.id]);
+
   const seek = (value) => {
     setPlaying(false);
     timeRef.current = value;
@@ -47,7 +53,13 @@ export default function AnimationsPanel({ editor, onPreview }) {
       let t = now - started;
       if (t >= total) {
         if (repeat) { started = now; t = 0; preview(0); }
-        else { timeRef.current=total; setTime(total); setPlaying(false); return; }
+        else {
+          timeRef.current=total;
+          setTime(total);
+          setPlaying(false);
+          previewRef.current?.({ type:"timeline", tracks:tracksRef.current, elapsed:total, paused:true });
+          return;
+        }
       }
       timeRef.current=t;
       setTime(t);
