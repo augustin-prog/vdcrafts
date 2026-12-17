@@ -6,11 +6,12 @@ import { useLang } from "@/lib/i18n/LanguageContext";
 import { createElement } from "@/lib/editor/model";
 import { chartFromMatrix, parseMatrix } from "@/lib/editor/dataModel";
 import { readFileAsText } from "@/lib/editor/exporters";
-import { checkImportSize, assertRasterFile, staticSvgText, readImportedJSON } from "@/lib/editor/import-security";
+import { checkImportSize, readImportedJSON } from "@/lib/editor/import-security";
+import { IMAGE_ACCEPT, SVG_ACCEPT, prepareImageImport } from "@/lib/editor/image-import";
 
 const KINDS = [
-  { id: "image", fr: "Image PNG / JPEG", en: "PNG / JPEG image", accept: "image/png,image/jpeg,image/webp" },
-  { id: "svg", fr: "Fichier SVG", en: "SVG file", accept: "image/svg+xml" },
+  { id: "image", fr: "Image PNG / JPEG / WebP", en: "PNG / JPEG / WebP image", accept: IMAGE_ACCEPT },
+  { id: "svg", fr: "Fichier SVG", en: "SVG file", accept: SVG_ACCEPT },
   { id: "geojson", fr: "Fond de carte GeoJSON", en: "GeoJSON base map", accept: ".geojson,.json,application/json" },
   { id: "csv", fr: "Données CSV (graphique)", en: "CSV data (chart)", accept: ".csv,text/csv" },
   { id: "project", fr: "Projet VDCrafts (.json)", en: "VDCrafts project (.json)", accept: ".json,application/json" },
@@ -22,21 +23,22 @@ export default function InsertImportSection({ onInsert, onImportProject }) {
   const L = (fr, en) => (lang === "en" ? en : fr);
   const [kind, setKind] = useState("image");
   const fileRef = useRef(null);
+  const importing = useRef(false);
+  const [busy, setBusy] = useState(false);
 
   const handleFile = async (file) => {
-    if (!file) return;
+    if (!file || importing.current) return;
+    importing.current = true;
+    setBusy(true);
     try {
       checkImportSize(file, kind, lang);
-      if (kind === "image") {
-        await assertRasterFile(file, lang);
-        const { file_uri } = await base44.integrations.Core.UploadPrivateFile({ file });
-        onInsert([createElement("image", { fileUri: file_uri, w: 360, h: 260 })]);
-        toast.success(L("Image importée (stockée privément)", "Image imported (stored privately)"));
-      } else if (kind === "svg") {
-        const text = staticSvgText(await readFileAsText(file), lang);
-        const src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(text)}`;
-        onInsert([createElement("image", { src, w: 400, h: 400, fit: "contain" })]);
-        toast.success(L("SVG importé", "SVG imported"));
+      if (kind === "image" || kind === "svg") {
+        const data = await prepareImageImport(file, {
+          svg: kind === "svg", lang,
+          upload: (payload) => base44.integrations.Core.UploadPrivateFile(payload),
+        });
+        onInsert([createElement("image", { ...data, name: file.name, fit: "contain", lockRatio: true })]);
+        toast.success(L("Image importée", "Image imported"));
       } else if (kind === "geojson") {
         const geojson = readImportedJSON(await readFileAsText(file), "geojson");
         if (!Array.isArray(geojson.features) || !geojson.features.length) {
@@ -76,6 +78,9 @@ export default function InsertImportSection({ onInsert, onImportProject }) {
       }
     } catch (error) {
       toast.error(error?.message || L("Import impossible", "Import failed"));
+    } finally {
+      importing.current = false;
+      setBusy(false);
     }
   };
 
@@ -86,6 +91,7 @@ export default function InsertImportSection({ onInsert, onImportProject }) {
       </p>
       <select
         value={kind}
+        disabled={busy}
         onChange={(event) => setKind(event.target.value)}
         aria-label={L("Type de fichier", "File type")}
         className="mb-1 h-7 w-full rounded-md border border-border bg-background px-1.5 text-[10.5px] text-foreground outline-none focus:border-primary"
@@ -99,14 +105,17 @@ export default function InsertImportSection({ onInsert, onImportProject }) {
       <button
         type="button"
         onClick={() => fileRef.current?.click()}
+        disabled={busy}
+        aria-busy={busy}
         className="flex w-full items-center justify-center gap-1.5 rounded-md border border-dashed border-border py-2 text-[10.5px] font-semibold text-muted-foreground transition-colors hover:border-primary/40 hover:bg-accent hover:text-foreground"
       >
         <Upload className="h-3.5 w-3.5" />
-        {L("Choisir un fichier", "Choose a file")}
+        {busy ? L("Import en cours…", "Importing…") : L("Choisir un fichier", "Choose a file")}
       </button>
       <input
         ref={fileRef}
         type="file"
+        disabled={busy}
         className="hidden"
         accept={KINDS.find((item) => item.id === kind)?.accept}
         onChange={(event) => {
