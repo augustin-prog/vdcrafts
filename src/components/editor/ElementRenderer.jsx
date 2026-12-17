@@ -43,10 +43,10 @@ function TextBody({ el }) {
 }
 
 function ImageBody({ el }) {
-  const { url, status } = useFileImage(el.fileUri, el.src);
+  const { url, status, retryCount, retryImage } = useFileImage(el.fileUri, el.src);
   const { lang } = useLang();
   const [failedUrl, setFailedUrl] = useState("");
-  const failed = status === "error" || (!!url && failedUrl === url);
+  const failed = status === "error" || (!!url && failedUrl === url + ":" + retryCount);
   if (!url || failed) {
     return (
       <g data-imported-image-state={failed ? "error" : "pending"}>
@@ -59,10 +59,14 @@ function ImageBody({ el }) {
   }
   return (
     <image
+      key={url + ":" + retryCount}
       href={url}
       data-imported-image-state="ready"
       data-private-image={el.fileUri ? "true" : undefined}
-      onError={() => setFailedUrl(url)}
+      onError={() => {
+        if (el.fileUri && retryCount === 0) retryImage?.();
+        else setFailedUrl(url + ":" + retryCount);
+      }}
       width={el.w}
       height={el.h}
       preserveAspectRatio={el.fit === "contain" ? "xMidYMid meet" : "xMidYMid slice"}

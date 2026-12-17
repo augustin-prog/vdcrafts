@@ -32,6 +32,7 @@ export default function InsertPanel({ editor, onImportProject, initialCategory =
         x: Math.max(8, Math.round(width / 2 - element.w / 2) + offset),
         y: Math.max(8, Math.round(height / 2 - element.h / 2) + offset),
       })),
+      page.id,
     );
   };
 

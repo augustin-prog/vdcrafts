@@ -177,15 +177,24 @@ export function parseCSV(text) {
 // image loads. Wait for signing instead of capturing an arbitrary timeout.
 async function exportableSvgClone(svgEl) {
   const deadline = Date.now() + 15000;
-  while (svgEl.querySelector('[data-imported-image-state="pending"]')) {
+  const visibleImages = (root, state) => [...root.querySelectorAll(`[data-imported-image-state="${state}"]`)].filter(node => {
+    for (let ancestor = node; ancestor && ancestor !== root; ancestor = ancestor.parentElement) {
+      if (ancestor.hasAttribute("data-ui") || ancestor.getAttribute("opacity") === "0" || ancestor.getAttribute("display") === "none" || ancestor.getAttribute("visibility") === "hidden") return false;
+    }
+    return true;
+  });
+  while (visibleImages(svgEl, "pending").length) {
     if (Date.now() >= deadline) throw new Error("Chargement des images trop long. Réessayez.");
     await new Promise(resolve => setTimeout(resolve, 100));
   }
-  if (svgEl.querySelector('[data-imported-image-state="error"]')) throw new Error("Une image est indisponible. Rechargez le projet avant l’export.");
+  if (visibleImages(svgEl, "error").length) throw new Error("Une image est indisponible. Rechargez le projet avant l’export.");
   const clone = svgEl.cloneNode(true);
   clone.querySelectorAll("[data-ui]").forEach(node => node.remove());
   const embedded = new Map();
-  for (const image of clone.querySelectorAll('image[data-imported-image-state="ready"]')) {
+  const ready = new Set(visibleImages(clone, "ready"));
+  for (const node of clone.querySelectorAll("[data-imported-image-state]")) {
+    if (!ready.has(node)) { node.remove(); continue; }
+    const image = node;
     const href = image.getAttribute("href") || "";
     if (!href.startsWith("data:")) {
       if (!/^https?:\/\//i.test(href)) throw new Error("Source d’image non exportable.");
