@@ -11,6 +11,7 @@ export default function PlanCard({
   period,
   priceDetail,
   priceCents,
+  approximate = false,
   currency = "EUR",
   lang = "fr",
   points = [],
@@ -43,7 +44,7 @@ export default function PlanCard({
       </div>
 
       <p className="mt-3 flex flex-wrap items-baseline gap-1">
-        <span className={cn("inline-block text-[26px] font-extrabold leading-none tracking-[-0.03em] text-foreground",Number.isSafeInteger(priceCents)&&"text-[34px] text-primary")}>{Number.isSafeInteger(priceCents)?<AnimatedPrice cents={priceCents} currency={currency} lang={lang}/>:price}</span>
+        <span className={cn("inline-block text-[26px] font-extrabold leading-none tracking-[-0.03em] text-foreground",Number.isSafeInteger(priceCents)&&"text-[34px] text-primary")}>{Number.isSafeInteger(priceCents)?<>{approximate&&<span aria-label={lang==="en"?"approximately":"environ"}>≈ </span>}<AnimatedPrice cents={priceCents} currency={currency} lang={lang}/></>:price}</span>
         {period ? <span className="text-[11.5px] text-muted-foreground">{period}</span> : null}
       </p>
       {priceDetail?<p aria-live="polite" className="mt-2 text-xs font-semibold text-muted-foreground">{priceDetail}</p>:null}

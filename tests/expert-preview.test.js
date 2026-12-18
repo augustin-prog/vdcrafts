@@ -1,29 +1,28 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { expertPricePreview, EXPERT_DRAFT_QUOTAS } from "../src/lib/billing/expert-preview.js";
-import { DEFAULT_PLANS, PLAN_IDS, effectiveLimit } from "../src/lib/billing/plans.js";
+import { PREMIUM_POLICY } from "../src/lib/billing/expert-preview.js";
+import { DEFAULT_PLANS, PLAN_IDS } from "../src/lib/billing/plans.js";
+import { approvedPeriodPrice } from "../src/lib/billing/pricing-preview.js";
 import { priceFrame, PRICE_MOTION_DURATION_MS } from "../src/lib/ui-price-motion.js";
 
-test("Expert preview preserves approved prices, exact totals and savings", () => {
-  assert.deepEqual(expertPricePreview("monthly"), { months: 1, totalCents: 799, monthlyEquivalentCents: 799, savingsCents: 0, discountPercent: 0 });
-  assert.deepEqual(expertPricePreview("semiannual"), { months: 6, totalCents: 4494, monthlyEquivalentCents: 749, savingsCents: 300, discountPercent: 6 });
-  assert.deepEqual(expertPricePreview("annual"), { months: 12, totalCents: 8388, monthlyEquivalentCents: 699, savingsCents: 1200, discountPercent: 13 });
-  assert.equal(expertPricePreview("invalid"), null);
-  assert.equal(expertPricePreview("__proto__"), null);
+test("Premium is a planned offer, not an actual entitlement; credits and quotas are pending",()=>{
+ assert.equal(PREMIUM_POLICY.name,"Premium");
+ assert.equal(PREMIUM_POLICY.quotas,null);
+ assert.deepEqual(PLAN_IDS,["guest","free","plus"]);
+ assert.equal(DEFAULT_PLANS.premium,undefined);
+ assert.equal(PREMIUM_POLICY.creditPolicy.rolloverCapsByPlan,null);
+ assert.ok(PREMIUM_POLICY.creditPolicy.separateAIAndVideo&&PREMIUM_POLICY.creditPolicy.separatePurchasedBalance);
+ assert.equal(PREMIUM_POLICY.creditPolicy.automaticPurchase,false);
+ assert.ok(PREMIUM_POLICY.downgrade.preserveProjects&&PREMIUM_POLICY.downgrade.allowFreeEditing);
 });
-
-test("Expert targets remain drafts, without changing actual subscription IDs", () => {
-  assert.deepEqual(PLAN_IDS, ["guest", "free", "plus"]);
-  assert.equal(DEFAULT_PLANS.expert, undefined);
-  for (const [key, draft] of Object.entries(EXPERT_DRAFT_QUOTAS)) assert.ok(draft > effectiveLimit(DEFAULT_PLANS.plus, key));
-});
-
-test("every pair of Expert periods animates both directions to the exact price", () => {
-  const prices = ["monthly", "semiannual", "annual"].map(p => expertPricePreview(p).monthlyEquivalentCents);
-  for (const from of prices) for (const to of prices) {
-    if (from === to) continue;
-    assert.equal(priceFrame(from, to, 0), from);
-    assert.notEqual(priceFrame(from, to, PRICE_MOTION_DURATION_MS - 1), to);
-    assert.equal(priceFrame(from, to, PRICE_MOTION_DURATION_MS), to);
+test("every approved period animates both directions to rounded display cents",()=>{
+ for(const tier of ["pro","premium"]){
+  const values=["monthly","semiannual","annual"].map(p=>approvedPeriodPrice(tier,p).monthlyEquivalentCents);
+  for(const a of values)for(const b of values){
+   if(a===b)continue;
+   assert.equal(priceFrame(a,b,0),a);
+   assert.notEqual(priceFrame(a,b,PRICE_MOTION_DURATION_MS-1),b);
+   assert.equal(priceFrame(a,b,PRICE_MOTION_DURATION_MS),b);
   }
+ }
 });

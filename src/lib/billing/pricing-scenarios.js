@@ -1,27 +1,4 @@
-/** Draft product proposals only. Never use these for entitlements or charges. */
-export const DRAFT_PERIODS = Object.freeze({ monthly: 1, semiannual: 6, annual: 12 });
-
-const scenario = (id, fr, en, pro, expert) => Object.freeze({
-  id, fr, en, pro: Object.freeze(pro), expert: Object.freeze(expert),
-});
-export const PRICING_SCENARIOS = Object.freeze([
-  scenario("balanced", "Équilibrée", "Balanced", [299, 279, 249], [699, 649, 599]),
-  scenario("accessible", "Très accessible", "Very affordable", [299, 279, 249], [599, 549, 499]),
-  scenario("higher", "Plus haut de gamme", "Higher-end", [399, 349, 299], [899, 799, 699]),
-  scenario("round", "Prix ronds", "Round prices", [300, 275, 250], [700, 650, 600]),
-]);
-
-export function draftPrice(scenarioId, tier, period) {
-  const s = PRICING_SCENARIOS.find(option => option.id === scenarioId);
-  if (!s || (tier !== "pro" && tier !== "expert") || !Object.hasOwn(DRAFT_PERIODS, period)) return null;
-  const months = DRAFT_PERIODS[period];
-  const cents = s[tier][months === 1 ? 0 : months === 6 ? 1 : 2];
-  const full = s[tier][0] * months;
-  const totalCents = cents * months;
-  return { months, monthlyEquivalentCents: cents, totalCents, savingsCents: full - totalCents, discountPercent: Math.round((1 - totalCents / full) * 100) };
-}
-
-// Each row describes incremental future scope, never removes currently free features.
+// Each row describes validated target allocation, with implementation still pending, never removes currently free features.
 // The roadmap's Connect innovation was explicitly abandoned and is excluded.
 const innovation = (id, fr, en, state, free, pro, expert) => Object.freeze({id, fr, en, state, levels: Object.freeze([Object.freeze(free), Object.freeze(pro), Object.freeze(expert)])});
 export const DRAFT_INNOVATIONS = Object.freeze([
@@ -29,13 +6,13 @@ export const DRAFT_INNOVATIONS = Object.freeze([
   innovation("check","Check — diagnostic","Check — diagnostics","v1",["Diagnostic local de cohérence","Local consistency checks"],["Contrôles avancés et rapports","Advanced checks and reports"],["Contrôles par lots (sans certification)","Batch checks (no certification)"]),
   innovation("quiz","Quiz — exercices","Quiz — exercises","v1",["Création, lecture et correction de base","Basic authoring, playback and correction"],["Modèles et réglages avancés","Advanced templates and settings"],["Génération IA par lots, sous quota","Batched AI generation, quota-limited"]),
   innovation("learn","Learn — révisions","Learn — revision","v1",["Cours, fiches et quiz manuels","Lessons, notes and manual quizzes"],["Imports et générations IA, sous quota","Imports and AI generation, quota-limited"],["Documents complexes et traitement par lots","Complex documents and batch processing"]),
-  innovation("transform","Transform — conversions","Transform — conversions","future",["Conversions simples sans IA","Simple non-AI conversions"],["Conversions complexes et assistées","Complex and assisted conversions"],["Conversions par lots","Batch conversions"]),
-  innovation("zoom","Zoom — exploration","Zoom — exploration","future",["Navigation et niveaux simples","Basic navigation and levels"],["Parcours à niveaux multiples","Multilevel journeys"],["Idem Pro","Same as Pro"]),
-  innovation("replay","Replay — reconstruction","Replay — reconstruction","future",["Lecture et étapes simples","Playback and basic steps"],["Historique avancé et réglages","Advanced history and settings"],["Reconstruction et synchronisation avancées","Advanced reconstruction and synchronization"]),
-  innovation("time","Time — évolution","Time — change over time","future",["États temporels simples","Basic time states"],["Transitions et réglages avancés","Advanced transitions and settings"],["Synchronisation multipiste et images clés","Multitrack and keyframe synchronization"]),
-  innovation("story","Story — narration","Story — storytelling","future",["Histoires et présentations simples","Basic stories and presentations"],["Narrations et modèles avancés","Advanced narratives and templates"],["Exports de plusieurs formats par lots","Batch multi-format exports"]),
+  innovation("transform","Transform — conversions","Transform — conversions","future",["Conversions hors IA gratuites","Non-AI conversions free"],["Traitements IA sous crédits","AI processing under credits"],["Traitements IA sous crédits","AI processing under credits"]),
+  innovation("zoom","Zoom — exploration","Zoom — exploration","future",["Exploration par niveaux gratuite hors IA","Free multilevel exploration except AI"],["Idem Free ; IA sous crédits","Same as Free; AI under credits"],["Idem Free ; IA sous crédits","Same as Free; AI under credits"]),
+  innovation("replay","Replay — reconstruction","Replay — reconstruction","future",["Rejeu pédagogique gratuit hors IA","Free educational replay except AI"],["Timeline de production distincte","Separate production timeline"],["Automatisation de production distincte","Separate production automation"]),
+  innovation("time","Time — évolution","Time — change over time","future",["États temporels pédagogiques gratuits hors IA","Free educational time states except AI"],["Timeline de production distincte","Separate production timeline"],["Automatisation de production distincte","Separate production automation"]),
+  innovation("story","Story — narration","Story — storytelling","future",["Narration gratuite hors IA","Free storytelling except AI"],["IA sous crédits ; exports HD distincts","AI under credits; separate HD exports"],["IA sous crédits ; exports par lots distincts","AI under credits; separate batch exports"]),
   innovation("rules","Rules — interactions","Rules — interactions","future",["Boutons, étapes, interactions existantes","Existing buttons, steps and interactions"],["Conditions et actions avancées","Advanced conditions and actions"],["Automatisation complexe, bornée","Bounded complex automation"]),
   innovation("lab","Lab — simulations","Lab — simulations","future",["Simulations pédagogiques essentielles","Essential educational simulations"],["Simulations personnalisées bornées","Bounded custom simulations"],["Modèles plus complexes, sous limites","More complex models, with limits"]),
-  innovation("video","Video — création vidéo","Video — video creation","future",["Aperçu, export découverte à étudier","Preview; trial export to explore"],["Montage simple et quota de rendu à définir","Simple editing and rendering quota TBD"],["Montage multipiste, exports avancés, crédits","Multitrack editing, advanced exports, credits"]),
+  innovation("video","Video — création vidéo","Video — video creation","future",["Découverte, export jusqu’à 720p si viable","Preview, export up to 720p if viable"],["Multipiste limité, export 1080p sous crédits","Limited multitrack, 1080p export under credits"],["Toutes fonctions vidéo, jusqu’à 4K si viable","All video features, up to 4K if viable"]),
   innovation("reverse","Reverse — images modifiables","Reverse — editable images","future",["Import et édition manuelle","Import and manual editing"],["Vectorisation assistée, sous quota si IA","Assisted vectorization, quota-limited if AI"],["Traitements complexes et par lots","Complex and batch processing"]),
 ]);
