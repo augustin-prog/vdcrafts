@@ -8,9 +8,10 @@ export function nextPriceCent(from,to){
  if(!Number.isSafeInteger(from)||!Number.isSafeInteger(to))return to;
  return from===to?to:from+Math.sign(to-from);
 }
-export function formatAnimatedMoney(cents,currency="EUR",lang="fr"){
- try{return new Intl.NumberFormat(lang==="en"?"en-GB":"fr-FR",{style:"currency",currency,minimumFractionDigits:2,maximumFractionDigits:2}).format(cents/100);}
- catch{return (cents/100).toFixed(2)+" "+currency;}
+export function formatAnimatedMoney(cents,currency="EUR",lang="fr",compactWhole=false){
+ const decimals=compactWhole&&cents%100===0?0:2;
+ try{return new Intl.NumberFormat(lang==="en"?"en-GB":"fr-FR",{style:"currency",currency,minimumFractionDigits:decimals,maximumFractionDigits:decimals}).format(cents/100);}
+ catch{return (cents/100).toFixed(decimals)+" "+currency;}
 }
 export function magneticOffset(x,y,width,height,max=10){
  if(![x,y,width,height,max].every(Number.isFinite)||width<=0||height<=0)return {x:0,y:0};

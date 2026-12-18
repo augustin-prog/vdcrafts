@@ -11,7 +11,7 @@ import SlidingTabs from "@/components/ui/SlidingTabs";
 import SandboxCheckoutDialog from "@/components/billing/SandboxCheckoutDialog";
 import { getMyBilling, getPublicPlans } from "@/lib/billing-fns";
 import { DEFAULT_PLANS, formatPrice, isUnlimited, effectiveLimit } from "@/lib/billing/plans";
-import { approvedPeriodPrice } from "@/lib/billing/pricing-preview.js";
+import { approvedPeriodPrice, displayPeriodPrice } from "@/lib/billing/pricing-preview.js";
 import { useAuth } from "@/lib/AuthContext";
 import { useLang } from "@/lib/i18n/LanguageContext";
 
@@ -68,11 +68,14 @@ function PricingPage() {
   const plusPrice = formatPrice(plans.plus.price_cents, plans.plus.currency, lang);
   const proPrice=approvedPeriodPrice("pro",period,plans.plus.price_cents,plans.plus.currency);
   const premiumPrice=approvedPeriodPrice("premium",period);
+  const proDisplay=displayPeriodPrice(proPrice),premiumDisplay=displayPeriodPrice(premiumPrice);
+  const periodLabel=display=>display?.unit==="sixMonths"?L("pour 6 mois","for 6 months"):L("/ mois","/ month");
   const periodDetail=(price,currency)=>{
     if(!price)return L("Tarif de cette période à confirmer","Price for this period to be confirmed");
     const total=formatPrice(price.totalCents,currency,lang);
     const savings=formatPrice(price.savingsCents,currency,lang);
     if(price.months===1)return L(`${total} par mois`,`${total} per month`);
+    if(price.months===6)return L(`${savings} économisés (env. ${price.discountPercent} %)`,`Save ${savings} (about ${price.discountPercent}%)`);
     return L(`${total} ${price.months===6?"pour 6 mois":"par an"} · ${savings} économisés (env. ${price.discountPercent} %)`,`${total} ${price.months===6?"for 6 months":"per year"} · save ${savings} (about ${price.discountPercent}%)`);
   };
   const n = (value) => (isUnlimited(value) ? L("sans quota", "no cap") : String(value));
@@ -210,7 +213,7 @@ function PricingPage() {
 
       <div className="mb-7 flex flex-col items-center gap-2 text-center">
         <SlidingTabs items={[["monthly",L("Mensuel","Monthly")],["semiannual",L("6 mois","6 months")],["annual",L("Annuel","Yearly")]]} value={period} onChange={setPeriod} label={L("Périodicité de facturation","Billing period")} className="w-full max-w-[390px]"/>
-        <p className="text-xs text-muted-foreground">{L("Tarifs prévisionnels · paiement non disponible. Le total de la période est indiqué sous chaque prix.","Planned pricing · payments not available. The total for each period is shown beneath each price.")}</p>
+        <p className="text-xs text-muted-foreground">{L("Tarifs prévisionnels · paiement non disponible. Le tarif semestriel correspond au montant total pour six mois.","Planned pricing · payments not available. The six-month price is the total for six months.")}</p>
       </div>
       <div className="grid gap-3 md:grid-cols-3">
         <PlanCard
@@ -230,13 +233,13 @@ function PricingPage() {
         <PlanCard
           name={L("Pro", "Pro")}
           tagline={L("Pour aller plus loin", "To go further")}
-          priceCents={proPrice?.monthlyEquivalentCents}
+          priceCents={proDisplay?.cents}
           price={L("À confirmer","To be confirmed")}
-          approximate={proPrice?.approximate}
+          compactWhole={proDisplay?.compactWhole}
           currency={plans.plus.currency}
           lang={lang}
           priceDetail={periodDetail(proPrice,plans.plus.currency)}
-          period={proPrice?L("/ mois", "/ month"):""}
+          period={proDisplay?periodLabel(proDisplay):""}
           badge={L("En préparation", "In preparation")}
           disabled={!sandboxOpen||period!=="monthly"}
           current={currentPlan === "plus"}
@@ -262,11 +265,12 @@ function PricingPage() {
         <PlanCard
           name="Premium"
           tagline={L("Production avancée", "Advanced production")}
-          priceCents={premiumPrice.monthlyEquivalentCents}
+          priceCents={premiumDisplay.cents}
+          compactWhole={premiumDisplay.compactWhole}
           currency="EUR"
           lang={lang}
           priceDetail={periodDetail(premiumPrice,"EUR")}
-          period={L("/ mois", "/ month")}
+          period={periodLabel(premiumDisplay)}
           badge={L("En préparation", "In preparation")}
           points={premiumPoints}
           note={L("Fonctions, crédits et quotas à valider avant ouverture. Aucun abonnement disponible.", "Features, credits and quotas to be validated before launch. No subscription available.")}

@@ -2,7 +2,7 @@ import {useEffect,useRef,useState} from "react";
 import {formatAnimatedMoney,priceFrame,PRICE_MOTION_DURATION_MS} from "@/lib/ui-price-motion.js";
 
 /** Only presentation is animated. The accessible value and billing stay exact. */
-export default function AnimatedPrice({cents,currency="EUR",lang="fr"}){
+export default function AnimatedPrice({cents,currency="EUR",lang="fr",compactWhole=false}){
  const [shown,setShown]=useState(cents);
  const current=useRef(cents);
  useEffect(()=>{
@@ -29,6 +29,6 @@ export default function AnimatedPrice({cents,currency="EUR",lang="fr"}){
   document.addEventListener("visibilitychange",visibility);
   return()=>{stopped=true;clearTimeout(timer);media.removeEventListener?.("change",preferenceChanged);document.removeEventListener("visibilitychange",visibility);};
  },[cents]);
- const format=n=>formatAnimatedMoney(n,currency,lang);
+ const format=n=>formatAnimatedMoney(n,currency,lang,compactWhole);
  return <span className="inline-block whitespace-nowrap tabular-nums"><span className="sr-only">{format(cents)}</span><span aria-hidden="true" className="motion-reduce:hidden">{format(shown)}</span><span aria-hidden="true" className="hidden motion-reduce:inline">{format(cents)}</span></span>;
 }
