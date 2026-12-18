@@ -7,9 +7,9 @@ test("EUR prices move exactly one cent in both directions and finish at the targ
 });
 test("magnetic movement is centered and clamped without affecting the hit target",()=>{assert.deepEqual(magneticOffset(50,20,100,40),{x:0,y:0});assert.deepEqual(magneticOffset(100,40,100,40),{x:10,y:6.5});assert.deepEqual(magneticOffset(-200,200,100,40),{x:-10,y:6.5});});
 
-test("every nonzero price transition targets exactly 1.25 seconds, in either direction",()=>{
+test("every nonzero price transition targets exactly 1 second, in either direction",()=>{
  const duration=PRICE_MOTION_DURATION_MS;
- assert.equal(duration,1250);
+ assert.equal(duration,1000);
  for(const [a,b] of [[299,298],[299,249],[799,699],[799,749],[0,299],[0,799]]){
   for(const [from,to] of [[a,b],[b,a]]){
    assert.equal(priceFrame(from,to,0),from);

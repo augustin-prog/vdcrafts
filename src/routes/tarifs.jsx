@@ -4,7 +4,7 @@ import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { AlertTriangle, Info } from "lucide-react";
 import { toast } from "sonner";
 import PageShell from "@/components/site/PageShell";
-import PlanCard from "@/components/billing/PlanCard";
+import PlanCard, { SixMonthRate } from "@/components/billing/PlanCard";
 import PricingNeeds from "@/components/billing/PricingNeeds";
 import ExpertOfferPreview from "@/components/billing/ExpertOfferPreview";
 import SlidingTabs from "@/components/ui/SlidingTabs";
@@ -209,9 +209,15 @@ function PricingPage() {
         </p>
       </div>
 
+      <section id="six-month-options" aria-labelledby="six-month-option-title" className="mb-6 scroll-mt-24 rounded-xl border border-primary/25 bg-primary/5 p-3 sm:p-4">
+        <h2 id="six-month-option-title" className="mb-3 text-base font-extrabold">{L("Forfaits 6 mois","Six-month plans")}</h2>
+        <div className="grid grid-cols-2 gap-3">
+          <SixMonthRate name="Pro" price={proSixMonthPrice} currency={plans.plus.currency} lang={lang}/>
+          <SixMonthRate name="Premium" price={premiumSixMonthPrice} currency="EUR" lang={lang}/>
+        </div>
+      </section>
       <div className="mb-5 flex flex-col items-center gap-2 text-center">
         <SlidingTabs items={PRIMARY_BILLING_PERIODS.map(id=>[id,id==="monthly"?L("Mensuel","Monthly"):L("Annuel","Yearly")])} value={period} onChange={setPeriod} label={L("Périodicité de facturation","Billing period")} className="w-full max-w-[390px]"/>
-        <p className="text-xs text-muted-foreground">{L("Les forfaits 6 mois sont affichés séparément dans chaque offre payante.","Six-month options are shown separately in each paid plan.")}</p>
       </div>
       <div className="grid gap-4 md:grid-cols-3">
         <PlanCard
@@ -232,7 +238,6 @@ function PricingPage() {
           name={L("Pro", "Pro")}
           tagline={L("Pour aller plus loin", "To go further")}
           priceCents={proPrice?.monthlyEquivalentCents}
-          sixMonthPrice={proSixMonthPrice}
           price={L("À confirmer","To be confirmed")}
           currency={plans.plus.currency}
           lang={lang}
@@ -264,7 +269,6 @@ function PricingPage() {
           name="Premium"
           tagline={L("Production avancée", "Advanced production")}
           priceCents={premiumPrice?.monthlyEquivalentCents}
-          sixMonthPrice={premiumSixMonthPrice}
           currency="EUR"
           lang={lang}
           priceDetail={periodDetail(premiumPrice,"EUR")}

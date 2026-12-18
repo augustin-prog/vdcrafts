@@ -1,5 +1,5 @@
 // Money is always represented in integer cents. The animated value is decorative.
-export const PRICE_MOTION_DURATION_MS=1250;
+export const PRICE_MOTION_DURATION_MS=1000;
 export function priceFrame(from,to,elapsed,duration=PRICE_MOTION_DURATION_MS){
  if(!Number.isSafeInteger(from)||from<0||!Number.isSafeInteger(to)||to<0||!Number.isFinite(elapsed)||elapsed>=duration)return to;
  return from+Math.sign(to-from)*Math.floor(Math.abs(to-from)*Math.max(0,elapsed)/duration);

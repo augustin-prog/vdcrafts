@@ -5,15 +5,15 @@ import MagneticButton from "@/components/ui/MagneticButton";
 import { cn } from "@/lib/utils";
 
 /** A six-month total is intentionally independent of the animated monthly rate. */
-export function SixMonthRate({price,currency="EUR",lang="fr",compact=false}){
+export function SixMonthRate({name,price,currency="EUR",lang="fr"}){
   const L=(fr,en)=>lang==="en"?en:fr;
   return (
-    <div className={cn("rounded-xl border border-primary/25 bg-primary/5",compact?"mt-3 p-3":"mt-4 p-3 sm:p-4")}>
-      <p className="text-xs font-semibold text-foreground">{L("Option semestrielle","Six-month option")}</p>
+    <div className="min-w-0 rounded-lg border border-border bg-background p-3 sm:p-4">
+      <h3 className="text-sm font-bold text-foreground">{name}</h3>
       {price?(
         <>
           <p className="mt-1 flex flex-wrap items-baseline gap-x-1.5 gap-y-0.5">
-            <span className={cn("font-extrabold leading-tight tracking-tight tabular-nums text-foreground",compact?"text-xl":"text-[28px] sm:text-[30px]")}>{formatPrice(price.totalCents,currency,lang)}</span>
+            <span className="text-[27px] font-extrabold leading-tight tracking-tight tabular-nums text-foreground sm:text-[30px]">{formatPrice(price.totalCents,currency,lang)}</span>
             <span className="text-xs font-medium text-foreground/80">{L("pour 6 mois","for 6 months")}</span>
           </p>
           <p className="mt-1 text-[11px] leading-snug text-muted-foreground">{L(`${formatPrice(price.savingsCents,currency,lang)} économisés par rapport au tarif mensuel`,`Save ${formatPrice(price.savingsCents,currency,lang)} vs monthly billing`)}</p>
@@ -31,7 +31,6 @@ export default function PlanCard({
   period,
   priceDetail,
   priceCents,
-  sixMonthPrice,
   currency = "EUR",
   lang = "fr",
   points = [],
@@ -68,8 +67,6 @@ export default function PlanCard({
         {period ? <span className="text-[11.5px] text-muted-foreground">{period}</span> : null}
       </p>
       {priceDetail?<p aria-live="polite" className="mt-2 text-xs font-semibold text-muted-foreground">{priceDetail}</p>:null}
-
-      {sixMonthPrice!==undefined&&<SixMonthRate price={sixMonthPrice} currency={currency} lang={lang}/>}
 
       <ul className="mt-5 flex-1 space-y-2 border-t border-border pt-4">
         {points.map((point) => (
