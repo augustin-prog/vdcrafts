@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import { copyPage, copyElements, preservePageLinks, preserveStepLinks } from "./document-edits.js";
 import {
-  cloneElement,
   createElement,
   createLayer,
   createPage,
@@ -9,7 +9,7 @@ import {
   unionBounds,
 } from "./model";
 
-export function useEditor({ initialDoc, onChange }) {
+export function useEditor({ initialDoc, onChange, localMode = false }) {
   const [doc, setDoc] = useState(initialDoc);
   const docRef = useRef(doc);
   docRef.current = doc;
@@ -24,7 +24,7 @@ export function useEditor({ initialDoc, onChange }) {
   const [selection, setSelection] = useState([]);
   const [stepIndex, setStepIndex] = useState(-1);
   const [tool, setTool] = useState("select");
-  const clipboard = useRef([]);
+  const clipboard = useRef({ elements: [], pageId: null });
 
   const page = doc.pages[Math.min(pageIndex, doc.pages.length - 1)] || doc.pages[0];
 
@@ -56,6 +56,8 @@ export function useEditor({ initialDoc, onChange }) {
     const previous = past.current.pop();
     future.current.push(deepClone(docRef.current));
     setDoc(previous);
+    setPageIndexState(current => Math.min(current, previous.pages.length - 1));
+    setStepIndex(-1);
     setSelection([]);
     setHistoryVersion((v) => v + 1);
   }, []);
@@ -65,12 +67,14 @@ export function useEditor({ initialDoc, onChange }) {
     const next = future.current.pop();
     past.current.push(deepClone(docRef.current));
     setDoc(next);
+    setPageIndexState(current => Math.min(current, next.pages.length - 1));
+    setStepIndex(-1);
     setSelection([]);
     setHistoryVersion((v) => v + 1);
   }, []);
 
   const setPageIndex = useCallback((index) => {
-    setPageIndexState(index);
+    setPageIndexState(Math.max(0, Math.min(index, docRef.current.pages.length - 1)));
     setSelection([]);
     setStepIndex(-1);
   }, []);
@@ -160,7 +164,7 @@ export function useEditor({ initialDoc, onChange }) {
   const duplicateElements = useCallback(
     (ids, offset = 24) => {
       const idSet = new Set(ids);
-      const copies = page.elements.filter((el) => idSet.has(el.id)).map((el) => cloneElement(el, offset));
+      const copies = copyElements(page.elements.filter(el => idSet.has(el.id)), { uid, offset, targetLayers: page.layers });
       if (!copies.length) return;
       updatePage((p) => ({ ...p, elements: [...p.elements, ...copies] }));
       setSelection(copies.map((c) => c.id));
@@ -170,15 +174,17 @@ export function useEditor({ initialDoc, onChange }) {
 
   const copySelection = useCallback(() => {
     const idSet = new Set(selection);
-    clipboard.current = page.elements.filter((el) => idSet.has(el.id)).map((el) => deepClone(el));
+    if (idSet.size) clipboard.current = { pageId: page.id, elements: page.elements.filter(el => idSet.has(el.id)).map(el => deepClone(el)) };
   }, [page, selection]);
 
   const paste = useCallback(() => {
-    if (!clipboard.current.length) return;
-    const copies = clipboard.current.map((el) => cloneElement(el, 32));
-    updatePage((p) => ({ ...p, elements: [...p.elements, ...copies] }));
-    setSelection(copies.map((c) => c.id));
-  }, [updatePage]);
+    if (!clipboard.current.elements.length) return false;
+    const copies = copyElements(clipboard.current.elements, { uid, offset: 32, targetLayers: page.layers, samePage: clipboard.current.pageId === page.id });
+    updatePage(p => ({ ...p, elements: [...p.elements, ...copies] }));
+    setSelection(copies.map(c => c.id));
+    setTool("select");
+    return true;
+  }, [page, updatePage]);
 
   const reorder = useCallback(
     (ids, mode) => {
@@ -216,7 +222,7 @@ export function useEditor({ initialDoc, onChange }) {
     (ids, mode) => {
       const idSet = new Set(ids);
       const selected = page.elements.filter((el) => idSet.has(el.id));
-      if (selected.length < 2) return;
+      if (!selected.length || (selected.length < 2 && mode !== "page-center" && mode !== "page-middle")) return;
       const box = unionBounds(selected);
       const pageW = doc.settings.width;
       const pageH = doc.settings.height;
@@ -343,9 +349,8 @@ export function useEditor({ initialDoc, onChange }) {
           visible: source.visible,
           opacity: source.opacity,
         });
-        const copies = p.elements
-          .filter((el) => el.layerId === id)
-          .map((el) => ({ ...cloneElement(el, 0), layerId: layer.id }));
+        const copies = copyElements(p.elements.filter(el => el.layerId === id), { uid, targetLayers: [layer] })
+          .map(el => ({ ...el, layerId: layer.id }));
         return { ...p, layers: [...p.layers, layer], elements: [...p.elements, ...copies] };
       });
     },
@@ -389,31 +394,23 @@ export function useEditor({ initialDoc, onChange }) {
     (index) => {
       const source = docRef.current.pages[index];
       if (!source) return;
-      const copy = {
-        ...deepClone(source),
-        id: uid(),
-        name: `${source.name} (copie)`,
-        layers: source.layers.map((l) => ({ ...l, id: uid() })),
-      };
-      const idMap = new Map(source.layers.map((l, i) => [l.id, copy.layers[i].id]));
-      copy.elements = copy.elements.map((el) => ({
-        ...el,
-        id: uid(),
-        layerId: idMap.get(el.layerId) || copy.layers[0].id,
-      }));
-      copy.steps = (copy.steps || []).map((s) => ({ ...s, id: uid() }));
+      const copy = copyPage(source, uid);
       commit((prev) => ({ ...prev, pages: [...prev.pages, copy] }));
       setPageIndexState(docRef.current.pages.length);
+      setSelection([]);
+      setStepIndex(-1);
     },
     [commit],
   );
 
   const deletePage = useCallback(
     (index) => {
-      if (docRef.current.pages.length <= 1) return;
-      commit((prev) => ({ ...prev, pages: prev.pages.filter((_, i) => i !== index) }));
-      setPageIndexState((current) => Math.max(0, Math.min(current, docRef.current.pages.length - 2)));
+      if (docRef.current.pages.length <= 1 || index < 0 || index >= docRef.current.pages.length) return;
+      const count = docRef.current.pages.length;
+      commit(prev => ({ ...prev, pages: preservePageLinks(prev.pages, prev.pages.filter((_, i) => i !== index)) }));
+      setPageIndexState(current => Math.max(0, Math.min(current > index ? current - 1 : current, count - 2)));
       setSelection([]);
+      setStepIndex(-1);
     },
     [commit],
   );
@@ -436,9 +433,11 @@ export function useEditor({ initialDoc, onChange }) {
       commit((prev) => {
         const pages = [...prev.pages];
         [pages[index], pages[target]] = [pages[target], pages[index]];
-        return { ...prev, pages };
+        return { ...prev, pages: preservePageLinks(prev.pages, pages) };
       });
       setPageIndexState(target);
+      setSelection([]);
+      setStepIndex(-1);
     },
     [commit],
   );
@@ -495,7 +494,7 @@ export function useEditor({ initialDoc, onChange }) {
             : {
                 ...p,
                 layers: p.layers.map((l) =>
-                  layerMap.has(l.id) ? { ...l, visible: layerMap.get(l.id).visible } : l,
+                  layerMap.has(l.id) ? { ...l, visible: layerMap.get(l.id).visible ?? l.visible, opacity: layerMap.get(l.id).opacity ?? l.opacity } : l,
                 ),
                 elements: p.elements.map((el) => {
                   const snap = map.get(el.id);
@@ -523,7 +522,7 @@ export function useEditor({ initialDoc, onChange }) {
 
   const deleteStep = useCallback(
     (index) => {
-      updatePage((p) => ({ ...p, steps: (p.steps || []).filter((_, i) => i !== index) }));
+      updatePage(p => preserveStepLinks(p, index));
       setStepIndex(-1);
     },
     [updatePage],
@@ -551,6 +550,7 @@ export function useEditor({ initialDoc, onChange }) {
 
   return {
     doc,
+    localMode,
     page,
     pageIndex,
     setPageIndex,

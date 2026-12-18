@@ -2,7 +2,7 @@ import { selectableElement, marqueeSelection, movableSelection } from "@/lib/edi
 import { useCallback, useEffect, useRef, useState } from "react";
 import { createElement, rotatePoint, unionBounds } from "@/lib/editor/model";
 import { resolveChartElement } from "@/lib/editor/dataModel";
-import { animationStyleFor } from "@/lib/editor/runtime";
+import { animationSequenceStyle } from "@/lib/editor/runtime";
 import ElementRenderer from "./ElementRenderer";
 import CanvasScrollbars from "./CanvasScrollbars";
 
@@ -860,11 +860,8 @@ const h = r.height / scale;
                     onDoubleClick={handleDoubleClick}
                     graphApi={el.type === "graph" ? graphApiFor(el) : undefined}
                     geometryApi={el.type === "geometry" ? geometryApiFor(el) : undefined}
-                    animationStyle={
-                      animation && animation.id === el.id && el.animations?.length
-                        ? animationStyleFor(animation.animation, animation.key)
-                        : undefined
-                    }
+                    animationKey={animation?.[el.id]?.key}
+                    animationStyle={animationSequenceStyle(animation?.[el.id]?.animations, animation?.[el.id])}
                   />
                 ))}
             </g>

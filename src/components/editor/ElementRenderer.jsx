@@ -83,6 +83,7 @@ export default function ElementRenderer({
   onPointerDown,
   onDoubleClick,
   animationStyle,
+  animationKey,
   graphApi,
   geometryApi,
 }) {
@@ -317,7 +318,7 @@ export default function ElementRenderer({
       onDoubleClick={onDoubleClick ? (event) => onDoubleClick(event, el) : undefined}
     >
       {defs}
-      <g style={animationStyle}>
+      <g key={animationKey} style={animationStyle}>
         <g transform={`translate(${-cx} ${-cy})`}>
           {hit}
           {body}

@@ -18,6 +18,36 @@ export function parsePresentationReply(result) {
   return null;
 }
 
+// Match the editor's effective visibility and locking, including parent layers.
+export function isLayoutEditable(element, page) {
+  const layer = Array.isArray(page.layers) ? page.layers.find(l => l?.id === element.layerId) : undefined;
+  return !element.locked && element.visible !== false && !layer?.locked && layer?.visible !== false;
+}
+
+// Fit the actual rotated rectangle rather than just its unrotated frame.
+export function safeLayoutGeometry(element, proposed, width, height) {
+  const clamp = (v, min, max) => Math.min(max, Math.max(min, v));
+  const ow = Number(element.w), oh = Number(element.h);
+  let w = clamp(proposed.w, 12, width), h = clamp(proposed.h, 12, height);
+  if ((element.lockRatio || ["image", "line", "draw"].includes(element.type)) && ow > 0 && oh > 0 && Number.isFinite(ow) && Number.isFinite(oh)) {
+    const k = Math.min(w / ow, h / oh);
+    w = ow * k;
+    h = oh * k;
+  }
+  const theta = ((Number(element.rotation) || 0) % 360) * Math.PI / 180;
+  const c = Math.abs(Math.cos(theta)), s = Math.abs(Math.sin(theta));
+  const k = Math.min(1, width / (w*c+h*s), height / (w*s+h*c));
+  w *= k; h *= k;
+  const hw = (w*c+h*s)/2, hh = (w*s+h*c)/2;
+  const x = clamp(proposed.x + w/2, hw, Math.max(hw,width-hw))-w/2;
+  const y = clamp(proposed.y + h/2, hh, Math.max(hh,height-hh))-h/2;
+  const geometry = {x,y,w,h};
+  if (["line","draw"].includes(element.type) && Array.isArray(element.points) && ow > 0 && oh > 0 && Number.isFinite(ow) && Number.isFinite(oh)) {
+    geometry.points = element.points.map(p => ({...p,x:p.x*w/ow,y:p.y*h/oh}));
+  }
+  return geometry;
+}
+
 export function hasCompleteLayout(generated, pages) {
   if (!generated || !Array.isArray(generated.pages) || generated.pages.length !== pages.length) return false;
   const pageResults = new Map();
@@ -27,7 +57,7 @@ export function hasCompleteLayout(generated, pages) {
   }
   for (const page of pages) {
     const proposed = pageResults.get(page.id);
-    const editable = page.elements.filter(element => !element.locked && element.visible !== false);
+    const editable = page.elements.filter(element => isLayoutEditable(element, page));
     if (!proposed || proposed.elements.length !== editable.length) return false;
     const ids = new Set();
     for (const element of proposed.elements) {

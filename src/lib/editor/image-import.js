@@ -34,7 +34,7 @@ async function dimensions(blob, lang) {
 
 // Raster files stay private; only the permanent URI is saved, never a signed URL.
 // SVGs use the same strict static subset on import and replacement.
-export async function prepareImageImport(file, { svg = false, lang = "fr", upload }) {
+export async function prepareImageImport(file, { svg = false, lang = "fr", upload, local = false }) {
   if (svg) {
     checkImportSize(file, "svg", lang);
     const text = staticSvgText(await file.text(), lang);
@@ -43,7 +43,18 @@ export async function prepareImageImport(file, { svg = false, lang = "fr", uploa
   }
   const mime = await assertRasterFile(file, lang);
   const normalized = file.type === mime ? file : new File([file], file.name, { type: mime, lastModified: file.lastModified });
+  if (local && normalized.size > 2000000) throw new Error(message(lang, "En mode invité, choisissez une image de 2 Mo maximum.", "In guest mode, choose an image up to 2 MB."));
   const { width, height } = await dimensions(normalized, lang);
+  if (local) {
+    // Guest projects never upload files or depend on an authenticated session.
+    const src = await new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => resolve(String(reader.result));
+      reader.onerror = () => reject(new Error(message(lang, "Lecture de l’image impossible.", "Could not read the image.")));
+      reader.readAsDataURL(normalized);
+    });
+    return { fileUri: "", src, ...fitImageSize(width, height) };
+  }
   const result = await upload({ file: normalized });
   if (typeof result?.file_uri !== "string" || !result.file_uri.trim()) {
     throw new Error(message(lang, "Le stockage privé n’a pas confirmé l’envoi. Réessayez.", "Private storage did not confirm the upload. Try again."));

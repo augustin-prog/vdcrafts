@@ -22,10 +22,11 @@ import {
   Maximize,
   Minimize,
 } from "lucide-react";
-import { createElement, rotatePoint } from "@/lib/editor/model";
+import { createElement, rotatePoint, uid } from "@/lib/editor/model";
 import QuizPlayer from "./quiz/QuizPlayer";
 import { resolveChartElement } from "@/lib/editor/dataModel";
-import { animationStyleFor, createRuntime, resolveRuntimeElements, runActions, runtimeFromStep } from "@/lib/editor/runtime";
+import { animationSequenceStyle, createRuntime, resolveRuntimeElements, runActions, runtimeFromStep, saveRuntimePage } from "@/lib/editor/runtime";
+import useFileUrl from "@/lib/editor/useFileUrl";
 import ElementRenderer from "./ElementRenderer";
 import { cn } from "@/lib/utils";
 
@@ -78,12 +79,14 @@ export default function Presentation({ doc, title, onExit, onSaveChanges, readOn
   const [view, setView] = useState(null);
   const [rect, setRect] = useState({ width: 1200, height: 700 });
   const [popup, setPopup] = useState(null);
+  const popupUrl = useFileUrl(popup?.fileUri, popup?.image);
   const [tool, setTool] = useState("select");
   const [color, setColor] = useState("#c8433f");
   const [showToolbar, setShowToolbar] = useState(true);
   const [dirty, setDirty] = useState(false);
   const [animationTick, setAnimationTick] = useState(0);
-  const [animating, setAnimating] = useState(null);
+  const [manualAnimations, setManualAnimations] = useState({});
+  const animationSerial = useRef(0);
   const [showLayers, setShowLayers] = useState(false);
   const [chrome, setChrome] = useState(true);
   // Mode sans interface : uniquement la création, pour une démonstration ou un enregistrement.
@@ -222,11 +225,12 @@ export default function Presentation({ doc, title, onExit, onSaveChanges, readOn
 
   const triggerAnimation = useCallback((elementId) => {
     const el = page.elements.find((e) => e.id === elementId);
-    const anim = el?.animations?.[0];
-    if (!anim) return;
-    setAnimating({ id: elementId, animation: anim, key: Date.now() });
-    setAnimationTick((t) => t + 1);
-    setTimeout(() => setAnimating(null), (anim.delay || 0) + (anim.duration || 800) + 60);
+    const all = el?.animations || [];
+    const manual = all.filter(a => a.trigger === "manual");
+    const animations = manual.length ? manual : all;
+    if (!animations.length) return;
+    const key = ++animationSerial.current;
+    setManualAnimations(prev => ({ ...prev, [elementId]: { animations, key } }));
   }, [page.elements]);
 
   const applyNav = useCallback(
@@ -267,6 +271,7 @@ export default function Presentation({ doc, title, onExit, onSaveChanges, readOn
     commitRuntime(base);
     setPopup(null);
     setAnimationTick((t) => t + 1);
+    setManualAnimations({});
 
     const onStep = [];
     const delayed = [];
@@ -402,7 +407,7 @@ export default function Presentation({ doc, title, onExit, onSaveChanges, readOn
 
   const elementDown = (event, el) => {
     movedRef.current = false;
-    if (tool !== "select") return;
+    if (tool !== "select" || el.locked || page.layers.find(l => l.id === el.layerId)?.locked) return;
     event.stopPropagation();
     const start = toWorld(event.clientX, event.clientY);
     const startClient = { x: event.clientX, y: event.clientY };
@@ -466,30 +471,7 @@ export default function Presentation({ doc, title, onExit, onSaveChanges, readOn
 
   const saveChanges = () => {
     if(readOnly||!onSaveChanges)return;
-    const pages = doc.pages.map((p, i) => {
-      if (i !== pageIndex) return p;
-      return {
-        ...p,
-        elements: p.elements
-          .map((el) => {
-            const o = runtime.overrides[el.id];
-            if (!o) return el;
-            return {
-              ...el,
-              visible: o.visible === undefined ? el.visible : o.visible,
-              x: o.x === undefined ? el.x : o.x,
-              y: o.y === undefined ? el.y : o.y,
-              w: o.w === undefined ? el.w : o.w,
-              h: o.h === undefined ? el.h : o.h,
-              rotation: o.rotation === undefined ? el.rotation : o.rotation,
-              opacity: o.opacity === undefined ? el.opacity : o.opacity,
-              text: o.text === undefined ? el.text : o.text,
-              style: o.fill === undefined ? el.style : { ...el.style, fill: o.fill },
-            };
-          })
-          .concat(runtime.extra),
-      };
-    });
+    const pages = doc.pages.map((p, i) => i === pageIndex ? saveRuntimePage(p, runtimeRef.current, uid) : p);
     onSaveChanges?.({ ...doc, pages });
     setDirty(false);
   };
@@ -513,7 +495,7 @@ export default function Presentation({ doc, title, onExit, onSaveChanges, readOn
   // Un seul rendu par élément : mêmes déclencheurs pour tous, quel que soit le calque.
   const renderElement = (el) => (
     <g
-      key={`${el.id}-${animationTick}`}
+      key={el.id}
       onClick={() => {
         if (movedRef.current) return;
         const fired = fire(el.interactions, "click");
@@ -526,14 +508,8 @@ export default function Presentation({ doc, title, onExit, onSaveChanges, readOn
     >
       <ElementRenderer
         el={el}
-        animationStyle={
-          animating?.id === el.id
-            ? animationStyleFor(animating.animation)
-            : el.animations?.length
-              ? animationStyleFor(
-                  el.animations.find((anim) => anim.trigger !== "manual") || null, `${stepIndex}-${animationTick}`)
-              : undefined
-        }
+        animationKey={`${animationTick}-${manualAnimations[el.id]?.key || 0}`}
+        animationStyle={animationSequenceStyle(manualAnimations[el.id]?.animations || (el.animations || []).filter(anim => anim.trigger !== "manual"))}
       />
     </g>
   );
@@ -640,7 +616,7 @@ export default function Presentation({ doc, title, onExit, onSaveChanges, readOn
               rx={4}
             />
             {visibleLayers.map((layer) => (
-              <g key={layer.id} opacity={layer.opacity ?? 1}>
+              <g key={layer.id} opacity={runtime.layerOpacity?.[layer.id] ?? layer.opacity ?? 1}>
                 {elements
                   .filter((el) => el.layerId === layer.id && el.visible !== false && el.type !== "quiz")
                   .map(renderElement)}
@@ -729,7 +705,7 @@ export default function Presentation({ doc, title, onExit, onSaveChanges, readOn
                   <X className="h-4 w-4" />
                 </button>
               </div>
-              {popup.image ? <img src={popup.image} alt="" className="mt-3 max-h-64 w-full rounded-lg object-cover" /> : null}
+              {popupUrl ? <img src={popupUrl} alt="" className="mt-3 max-h-64 w-full rounded-lg object-contain" /> : popup.fileUri ? <p className="mt-2 text-xs text-muted-foreground">Chargement de l’image…</p> : null}
               {popup.text ? <p className="mt-3 whitespace-pre-wrap text-sm leading-relaxed text-muted-foreground">{popup.text}</p> : null}
             </div>
           </div>

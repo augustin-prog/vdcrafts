@@ -1,4 +1,5 @@
 import { parseSafeJSON } from "../document-security.js";
+import { boundedContentBytes } from "../project-security.js";
 
 const limits = { image: 10_000_000, svg: 1_000_000, geojson: 2_000_000, csv: 1_000_000, project: 10_000_000 };
 const error = (fr, en, lang) => new Error(lang === "en" ? en : fr);
@@ -71,7 +72,42 @@ export function readImportedJSON(text, kind) {
   if (kind === "geojson" && (value?.type !== "FeatureCollection" || !Array.isArray(value.features) || !value.features.length)) throw new Error("GeoJSON invalide.");
   if (kind === "project") {
     const doc = value?.content || value;
-    if (!doc || !Array.isArray(doc.pages) || !doc.pages.length || !doc.settings || !doc.pages.every(p=>p && Array.isArray(p.layers) && Array.isArray(p.elements))) throw new Error("Fichier projet invalide.");
+    validateImportedProject(doc);
   }
   return value;
+}
+
+const object = value => value !== null && typeof value === "object" && !Array.isArray(value);
+const validId = value => typeof value === "string" && value.length > 0 && value.length <= 200;
+const knownTypes = new Set("shape text line draw map image chart legend table timeline button icon graph quiz science geometry sim formula math".split(" "));
+const required = { map:"map", chart:"chart", legend:"legend", table:"table", timeline:"timeline", graph:"graph", quiz:"quiz", geometry:"geometry", sim:"sim", formula:"formula", math:"math" };
+export function validateImportedProject(doc) {
+  const invalid = () => { throw new Error("Fichier projet invalide ou incompatible."); };
+  if (!object(doc) || !object(doc.settings) || ![doc.settings.width, doc.settings.height].every(n => Number.isFinite(n) && n > 0 && n <= 10000) || !Array.isArray(doc.pages) || !doc.pages.length || doc.pages.length > 2000) invalid();
+  boundedContentBytes(doc);
+  const pages = new Set();
+  for (const p of doc.pages) {
+    if (!object(p) || !validId(p.id) || pages.has(p.id) || !Array.isArray(p.layers) || !p.layers.length || !Array.isArray(p.elements) || (p.steps != null && !Array.isArray(p.steps))) invalid();
+    pages.add(p.id);
+    const layers = new Set();
+    for (const layer of p.layers) {
+      if (!object(layer) || !validId(layer.id) || layers.has(layer.id)) invalid();
+      layers.add(layer.id);
+    }
+    const ids = new Set();
+    for (const e of p.elements) {
+      if (!object(e) || !validId(e.id) || ids.has(e.id) || !knownTypes.has(e.type) || !object(e.style) ||
+          !layers.has(e.layerId) || ![e.x,e.y,e.w,e.h,e.rotation ?? 0].every(Number.isFinite) || e.w < 0 || e.h < 0 ||
+          (required[e.type] && !object(e[required[e.type]])) ||
+          (e.interactions != null && !Array.isArray(e.interactions)) ||
+          (e.animations != null && !Array.isArray(e.animations))) invalid();
+      if (e.interactions?.some(it => !object(it) || !Array.isArray(it.actions) || it.actions.some(a => !object(a)))) invalid();
+      ids.add(e.id);
+    }
+    for (const step of p.steps || []) {
+      if (!object(step) || !object(step.snapshot) || !Array.isArray(step.snapshot.elements) || (step.snapshot.layers != null && !Array.isArray(step.snapshot.layers))) invalid();
+    }
+  }
+  if (doc.styles != null && !Array.isArray(doc.styles)) invalid();
+  return doc;
 }

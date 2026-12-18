@@ -4,6 +4,7 @@ import { PanelSection, SelectField, NumberField, SmallButton, Row } from "./cont
 import { ANIMATIONS, ANIMATION_TRIGGERS, EASINGS } from "@/lib/editor/constants";
 import { elementLabel, uid } from "@/lib/editor/model";
 import { cn } from "@/lib/utils";
+import { animationEnd } from "@/lib/editor/runtime";
 
 const labelOf = (kind) => ANIMATIONS.find((a) => a.value === kind)?.label || kind;
 
@@ -13,55 +14,60 @@ export default function AnimationsPanel({ editor, onPreview }) {
   const [playing, setPlaying] = useState(false);
   const [time, setTime] = useState(0);
   const [repeat, setRepeat] = useState(false);
-  const firedRef = useRef(new Set());
-  const startRef = useRef(0);
+  const timeRef = useRef(0);
 
   const tracks = page.elements
     .filter((element) => (element.animations || []).length)
     .map((element) => ({ id: element.id, label: elementLabel(element), animations: element.animations }));
   const total = Math.max(
     1000,
-    ...tracks.flatMap((track) => track.animations.map((a) => (a.delay || 0) + (a.duration || 800))),
+    ...tracks.flatMap(track => track.animations.map(animationEnd)),
   );
   const tracksRef = useRef(tracks);
   tracksRef.current = tracks;
   const previewRef = useRef(onPreview);
   previewRef.current = onPreview;
 
-  // Lecture de la séquence : chaque animation part à son délai, sur son propre objet.
+  useEffect(() => {
+    timeRef.current = 0;
+    setTime(0);
+    setPlaying(false);
+  }, [page.id]);
+
+  const seek = (value) => {
+    setPlaying(false);
+    timeRef.current = value;
+    setTime(value);
+    previewRef.current?.({ type:"timeline", tracks:tracksRef.current, elapsed:value, paused:true });
+  };
+  // All tracks share one clock. CSS handles each delay once, rather than
+  // firing a delayed CSS animation after waiting for its delay in JavaScript.
   useEffect(() => {
     if (!playing) return undefined;
-    startRef.current = performance.now();
-    firedRef.current = new Set();
+    let offset = timeRef.current >= total ? 0 : timeRef.current;
+    let started = performance.now() - offset;
     let raf = 0;
+    const preview = (elapsed) => previewRef.current?.({ type:"timeline", tracks:tracksRef.current, elapsed, paused:false });
+    preview(offset);
     const loop = (now) => {
-      let t = now - startRef.current;
+      let t = now - started;
       if (t >= total) {
-        if (repeat) {
-          startRef.current = now;
-          firedRef.current = new Set();
-          t = 0;
-        } else {
+        if (repeat) { started = now; t = 0; preview(0); }
+        else {
+          timeRef.current=total;
           setTime(total);
           setPlaying(false);
+          previewRef.current?.({ type:"timeline", tracks:tracksRef.current, elapsed:total, paused:true });
           return;
         }
       }
+      timeRef.current=t;
       setTime(t);
-      tracksRef.current.forEach((track) => {
-        track.animations.forEach((anim) => {
-          const key = `${track.id}-${anim.id}`;
-          if (!firedRef.current.has(key) && t >= (anim.delay || 0)) {
-            firedRef.current.add(key);
-            previewRef.current?.(anim, track.id);
-          }
-        });
-      });
       raf = requestAnimationFrame(loop);
     };
     raf = requestAnimationFrame(loop);
     return () => cancelAnimationFrame(raf);
-  }, [playing, total, repeat]);
+  }, [playing,total,repeat]);
 
   const animations = el?.animations || [];
   const setAnimations = (list) => el && updateElements([el.id], { animations: list });
@@ -185,10 +191,7 @@ export default function AnimationsPanel({ editor, onPreview }) {
               <div className="mb-2 flex items-center gap-1.5">
                 <button
                   type="button"
-                  onClick={() => {
-                    setTime(0);
-                    setPlaying(true);
-                  }}
+                  onClick={() => setPlaying(true)}
                   className="rounded-md bg-primary p-1.5 text-primary-foreground hover:opacity-90"
                   title="Lire la séquence"
                 >
@@ -196,7 +199,7 @@ export default function AnimationsPanel({ editor, onPreview }) {
                 </button>
                 <button
                   type="button"
-                  onClick={() => setPlaying(false)}
+                  onClick={() => seek(timeRef.current)}
                   className="rounded-md border border-border p-1.5 text-muted-foreground hover:bg-muted"
                   title="Pause"
                 >
@@ -204,10 +207,7 @@ export default function AnimationsPanel({ editor, onPreview }) {
                 </button>
                 <button
                   type="button"
-                  onClick={() => {
-                    setPlaying(false);
-                    setTime(0);
-                  }}
+                  onClick={() => seek(0)}
                   className="rounded-md border border-border p-1.5 text-muted-foreground hover:bg-muted"
                   title="Revenir au début"
                 >
@@ -235,10 +235,7 @@ export default function AnimationsPanel({ editor, onPreview }) {
                 max={total}
                 step={10}
                 value={Math.min(time, total)}
-                onChange={(e) => {
-                  setPlaying(false);
-                  setTime(Number(e.target.value));
-                }}
+                onChange={(e) => seek(Number(e.target.value))}
                 aria-label="Position dans la séquence"
                 className="mb-2 w-full"
               />
@@ -263,7 +260,7 @@ export default function AnimationsPanel({ editor, onPreview }) {
                     <div className="relative h-5 rounded bg-background">
                       {track.animations.map((anim) => {
                         const left = Math.min(100, ((anim.delay || 0) / total) * 100);
-                        const width = Math.max(4, Math.min(100 - left, ((anim.duration || 800) / total) * 100));
+                        const width = Math.max(4, Math.min(100 - left, ((animationEnd(anim) - (Number(anim.delay) || 0)) / total) * 100));
                         return (
                           <button
                             key={anim.id}

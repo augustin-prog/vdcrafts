@@ -16,10 +16,15 @@ export default function MapShape({ el, paintMode, territoryMode = "paint", onTer
   const [data, setData] = useState(null);
   const [failed, setFailed] = useState(false);
 
-  const custom = useMemo(() => (el.customGeo ? buildMapData(el.customGeo) : null), [el.customGeo]);
+  const customResult = useMemo(() => {
+    if (!el.customGeo) return { data: null, error: false };
+    try { return { data: buildMapData(el.customGeo), error: false }; }
+    catch { return { data: null, error: true }; }
+  }, [el.customGeo]);
+  const custom = customResult.data;
 
   useEffect(() => {
-    if (custom) return undefined;
+    if (custom || customResult.error) return undefined;
     let alive = true;
     setFailed(false);
     setData(null);
@@ -34,19 +39,20 @@ export default function MapShape({ el, paintMode, territoryMode = "paint", onTer
     return () => {
       alive = false;
     };
-  }, [mapId, custom, geoKey]);
+  }, [mapId, custom, customResult.error, geoKey]);
 
-  const source = custom || data;
+  const source = customResult.error ? null : custom || data;
+  const unavailable = customResult.error || failed;
 
   if (!source) {
     return (
-      <g>
+      <g data-export-map-state={unavailable ? "error" : "pending"}>
         <rect
           width={el.w}
           height={el.h}
           rx={8}
-          fill={failed ? "#fdf1e0" : "#f2f6fb"}
-          stroke={failed ? "#e8863c" : "#dbe3ee"}
+          fill={unavailable ? "#fdf1e0" : "#f2f6fb"}
+          stroke={unavailable ? "#e8863c" : "#dbe3ee"}
           strokeDasharray="6 5"
         />
         <text
@@ -54,10 +60,10 @@ export default function MapShape({ el, paintMode, territoryMode = "paint", onTer
           y={el.h / 2}
           textAnchor="middle"
           fontSize={Math.max(11, el.w / 45)}
-          fill={failed ? "#8a5a1a" : "#5f7189"}
+          fill={unavailable ? "#8a5a1a" : "#5f7189"}
           fontFamily="Manrope, sans-serif"
         >
-          {failed ? "Fond de carte indisponible (connexion)" : "Chargement du fond de carte…"}
+          {customResult.error ? "Fond GeoJSON invalide" : failed ? "Fond de carte indisponible (connexion)" : "Chargement du fond de carte…"}
         </text>
       </g>
     );

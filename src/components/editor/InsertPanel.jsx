@@ -180,7 +180,7 @@ export default function InsertPanel({ editor, onImportProject, initialCategory =
       {(category==="all"||category==="visuals")&&<InsertSymbolsSection scope="visuals" outerQuery={query} onInsert={insertElements}/>}
       {show("maps") ? <InsertHistoricalSection onInsert={insertElements} /> : null}
 
-      <InsertImportSection onInsert={insertElements} onImportProject={onImportProject} />
+      <InsertImportSection onInsert={insertElements} onImportProject={onImportProject} localMode={editor.localMode} />
 
       <p className="mt-2 px-1 text-[9.5px] leading-relaxed text-muted-foreground">
         {L(
