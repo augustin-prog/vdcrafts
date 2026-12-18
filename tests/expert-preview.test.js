@@ -23,16 +23,16 @@ test("six month totals hide insignificant zero decimals in French and English",(
  assert.equal(formatPrice(299,"EUR","fr"),"2,99\u00a0€");
 });
 
-test("monthly and annual headlines animate for 1.25s; six-month totals stay independent",()=>{
- assert.equal(PRICE_MOTION_DURATION_MS,1250);
+test("monthly and annual headlines animate for 1 second; six-month totals stay independent",()=>{
+ assert.equal(PRICE_MOTION_DURATION_MS,1000);
  for(const [tier,start,end,total] of [["pro",299,249,1600],["premium",699,599,3900]]){
   const monthly=primaryPeriodPrice(tier,"monthly").monthlyEquivalentCents;
   const annual=primaryPeriodPrice(tier,"annual").monthlyEquivalentCents;
   assert.equal(monthly,start);assert.equal(annual,end);
   for(const [from,to] of [[monthly,annual],[annual,monthly]]){
    assert.equal(priceFrame(from,to,0),from);
-   assert.notEqual(priceFrame(from,to,1249),to);
-   assert.equal(priceFrame(from,to,1250),to);
+   assert.notEqual(priceFrame(from,to,999),to);
+   assert.equal(priceFrame(from,to,1000),to);
   }
   assert.equal(primaryPeriodPrice(tier,"semiannual"),null);
   assert.equal(approvedPeriodPrice(tier,"semiannual").totalCents,total);
