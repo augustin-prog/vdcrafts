@@ -11,7 +11,7 @@ import SlidingTabs from "@/components/ui/SlidingTabs";
 import SandboxCheckoutDialog from "@/components/billing/SandboxCheckoutDialog";
 import { getMyBilling, getPublicPlans } from "@/lib/billing-fns";
 import { DEFAULT_PLANS, formatPrice, isUnlimited, effectiveLimit } from "@/lib/billing/plans";
-import { approvedPeriodPrice, displayPeriodPrice } from "@/lib/billing/pricing-preview.js";
+import { approvedPeriodPrice, primaryPeriodPrice, PRIMARY_BILLING_PERIODS } from "@/lib/billing/pricing-preview.js";
 import { useAuth } from "@/lib/AuthContext";
 import { useLang } from "@/lib/i18n/LanguageContext";
 
@@ -66,17 +66,18 @@ function PricingPage() {
   // alors plus activable et n'accorde plus aucun droit.
   const sandboxOpen = data?.billing?.sandbox_checkout_enabled === true && isAuthenticated && user?.role === "admin";
   const plusPrice = formatPrice(plans.plus.price_cents, plans.plus.currency, lang);
-  const proPrice=approvedPeriodPrice("pro",period,plans.plus.price_cents,plans.plus.currency);
-  const premiumPrice=approvedPeriodPrice("premium",period);
-  const proDisplay=displayPeriodPrice(proPrice),premiumDisplay=displayPeriodPrice(premiumPrice);
-  const periodLabel=display=>display?.unit==="sixMonths"?L("pour 6 mois","for 6 months"):L("/ mois","/ month");
+  const proPrice=primaryPeriodPrice("pro",period,plans.plus.price_cents,plans.plus.currency);
+  const premiumPrice=primaryPeriodPrice("premium",period);
+  const sixMonthOffers=[
+    {name:"Pro",price:approvedPeriodPrice("pro","semiannual",plans.plus.price_cents,plans.plus.currency),currency:plans.plus.currency},
+    {name:"Premium",price:approvedPeriodPrice("premium","semiannual"),currency:"EUR"},
+  ];
   const periodDetail=(price,currency)=>{
     if(!price)return L("Tarif de cette période à confirmer","Price for this period to be confirmed");
     const total=formatPrice(price.totalCents,currency,lang);
     const savings=formatPrice(price.savingsCents,currency,lang);
     if(price.months===1)return L(`${total} par mois`,`${total} per month`);
-    if(price.months===6)return L(`${savings} économisés (env. ${price.discountPercent} %)`,`Save ${savings} (about ${price.discountPercent}%)`);
-    return L(`${total} ${price.months===6?"pour 6 mois":"par an"} · ${savings} économisés (env. ${price.discountPercent} %)`,`${total} ${price.months===6?"for 6 months":"per year"} · save ${savings} (about ${price.discountPercent}%)`);
+    return L(`${total} par an · ${savings} économisés (env. ${price.discountPercent} %)`,`${total} per year · save ${savings} (about ${price.discountPercent}%)`);
   };
   const n = (value) => (isUnlimited(value) ? L("sans quota", "no cap") : String(value));
 
@@ -212,8 +213,8 @@ function PricingPage() {
       </div>
 
       <div className="mb-7 flex flex-col items-center gap-2 text-center">
-        <SlidingTabs items={[["monthly",L("Mensuel","Monthly")],["semiannual",L("6 mois","6 months")],["annual",L("Annuel","Yearly")]]} value={period} onChange={setPeriod} label={L("Périodicité de facturation","Billing period")} className="w-full max-w-[390px]"/>
-        <p className="text-xs text-muted-foreground">{L("Tarifs prévisionnels · paiement non disponible. Le tarif semestriel correspond au montant total pour six mois.","Planned pricing · payments not available. The six-month price is the total for six months.")}</p>
+        <SlidingTabs items={PRIMARY_BILLING_PERIODS.map(id=>[id,id==="monthly"?L("Mensuel","Monthly"):L("Annuel","Yearly")])} value={period} onChange={setPeriod} label={L("Périodicité de facturation","Billing period")} className="w-full max-w-[390px]"/>
+        <p className="text-xs text-muted-foreground">{L("Tarifs prévisionnels · paiement non disponible.","Planned pricing · payments not available.")}</p>
       </div>
       <div className="grid gap-3 md:grid-cols-3">
         <PlanCard
@@ -233,13 +234,12 @@ function PricingPage() {
         <PlanCard
           name={L("Pro", "Pro")}
           tagline={L("Pour aller plus loin", "To go further")}
-          priceCents={proDisplay?.cents}
+          priceCents={proPrice?.monthlyEquivalentCents}
           price={L("À confirmer","To be confirmed")}
-          compactWhole={proDisplay?.compactWhole}
           currency={plans.plus.currency}
           lang={lang}
           priceDetail={periodDetail(proPrice,plans.plus.currency)}
-          period={proDisplay?periodLabel(proDisplay):""}
+          period={proPrice?L("/ mois","/ month"):""}
           badge={L("En préparation", "In preparation")}
           disabled={!sandboxOpen||period!=="monthly"}
           current={currentPlan === "plus"}
@@ -265,12 +265,11 @@ function PricingPage() {
         <PlanCard
           name="Premium"
           tagline={L("Production avancée", "Advanced production")}
-          priceCents={premiumDisplay.cents}
-          compactWhole={premiumDisplay.compactWhole}
+          priceCents={premiumPrice.monthlyEquivalentCents}
           currency="EUR"
           lang={lang}
           priceDetail={periodDetail(premiumPrice,"EUR")}
-          period={periodLabel(premiumDisplay)}
+          period={L("/ mois","/ month")}
           badge={L("En préparation", "In preparation")}
           points={premiumPoints}
           note={L("Fonctions, crédits et quotas à valider avant ouverture. Aucun abonnement disponible.", "Features, credits and quotas to be validated before launch. No subscription available.")}
@@ -278,6 +277,19 @@ function PricingPage() {
           disabled
         />
       </div>
+      <section aria-labelledby="six-month-options" className="mt-5 rounded-xl border border-border bg-card p-4 sm:p-5">
+        <h2 id="six-month-options" className="text-sm font-bold">{L("Option 6 mois","6-month option")}</h2>
+        <div className="mt-3 grid gap-3 sm:grid-cols-2">
+          {sixMonthOffers.map(({name,price,currency})=>(
+            <article key={name} className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 rounded-lg border border-border bg-background p-3">
+              <h3 className="text-sm font-semibold">{name}</h3>
+              <p className="flex flex-wrap items-baseline gap-1">
+                {price?<><span className="text-xl font-extrabold tabular-nums">{formatPrice(price.totalCents,currency,lang)}</span><span className="text-xs text-muted-foreground">{L("pour 6 mois","for 6 months")}</span></>:<span className="text-xs text-muted-foreground">{L("Tarif à confirmer","Price pending")}</span>}
+              </p>
+            </article>
+          ))}
+        </div>
+      </section>
       <section className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-card p-4">
         <div className="min-w-0 flex-1">
           <h2 className="text-sm font-bold">{L("Essayer sans compte", "Try without an account")}</h2>
