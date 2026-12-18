@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
-import { Activity, ArrowLeft, Inbox, Loader2, ShieldCheck, SlidersHorizontal, Users } from "lucide-react";
+import { Activity, ArrowLeft, Download, Inbox, Loader2, ShieldCheck, SlidersHorizontal, Users } from "lucide-react";
 import { toast } from "sonner";
 import Logo from "@/components/brand/Logo";
 import ThemeToggle from "@/components/ui/theme-toggle";
@@ -13,6 +13,7 @@ import ContactMessages from "@/components/admin/ContactMessages";
 import { adminGetOverview, adminSetUserPlan, adminUpdateConfig } from "@/lib/billing-fns";
 import { adminListMessages, adminSetMessageStatus } from "@/lib/admin-messages-fns";
 import { useLang } from "@/lib/i18n/LanguageContext";
+import { buildLegacyIdentityExport } from "@/lib/migration-user-export";
 
 export const Route = createFileRoute("/_authed/admin")({
   head: () => ({ meta: [{ title: "Administration — VDCrafts" }] }),
@@ -120,6 +121,26 @@ function AdminPage() {
       toast.error(err?.message || L("Modification impossible", "Update failed"));
     } finally {
       setMessageBusy("");
+    }
+  };
+
+  const exportLegacyIds = () => {
+    if (!isAdmin || loading || error || !data?.users?.length) return;
+    try {
+      const payload = buildLegacyIdentityExport(data.users);
+      const url = URL.createObjectURL(new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" }));
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = "VDCrafts-identifiants-migration.json";
+      document.body.appendChild(link);
+      try {
+        link.click();
+      } finally {
+        link.remove();
+        window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+      }
+    } catch {
+      toast.error(L("Export impossible : vérifiez les identifiants des comptes.", "Export failed: check account identities."));
     }
   };
 
@@ -263,6 +284,20 @@ function AdminPage() {
                   "Changing an account's plan never changes its app role, and the reverse holds too.",
                 )}
               </p>
+              <div className="mt-3 flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  onClick={exportLegacyIds}
+                  disabled={!data.users?.length}
+                  className="inline-flex h-8 items-center gap-1.5 rounded-md border border-border px-2.5 text-[11px] font-semibold hover:bg-muted disabled:opacity-50"
+                >
+                  <Download className="h-3.5 w-3.5" />
+                  {L("Exporter les identifiants (JSON)", "Export account IDs (JSON)")}
+                </button>
+                <span className="text-[10.5px] text-muted-foreground">
+                  {L(`${data.users?.length || 0} comptes chargés · fichier privé, à comparer au total Base44`, `${data.users?.length || 0} loaded accounts · private file, compare with the Base44 total`)}
+                </span>
+              </div>
               <div className="mt-3">
                 <UsersTable
                   users={data.users}
