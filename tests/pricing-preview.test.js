@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {annualPreview,planLimit,recommendPlan,approvedPeriodPrice,displayPeriodPrice,compatibilityByPlan} from "../src/lib/billing/pricing-preview.js";
+import {annualPreview,planLimit,recommendPlan,approvedPeriodPrice,displayPeriodPrice,compatibilityByPlan,primaryPeriodPrice,PRIMARY_BILLING_PERIODS} from "../src/lib/billing/pricing-preview.js";
 test("approved yearly preview uses exact cents and rejects changed price or currency",()=>{assert.deepEqual(annualPreview(299,"EUR"),{annualCents:2988,monthlyEquivalentCents:249,savingsCents:600,discountPercent:17});assert.equal(annualPreview(399,"EUR"),null);assert.equal(annualPreview(299,"USD"),null);});
 
 test("needs simulator uses configured quotas and never invents an extra price",()=>{const plans={free:{quotas:{projects:10,ai_generations_per_month:5}},plus:{quotas:{projects:-1,ai_generations_per_month:50},technical:{projects:500}}};assert.equal(planLimit(plans.plus,"projects"),500);assert.equal(recommendPlan(plans,{projects:10,ai:5,premium:false}),"free");assert.equal(recommendPlan(plans,{projects:11,ai:5,premium:false}),"plus");assert.equal(recommendPlan(plans,{projects:1,ai:0,premium:true}),"plus");assert.equal(recommendPlan(plans,{projects:501,ai:5,premium:false}),null);});
@@ -36,4 +36,15 @@ test("six-month headline uses the exact total and the six-month unit",()=>{
  }
  assert.deepEqual(displayPeriodPrice(approvedPeriodPrice("pro","annual")),{cents:249,unit:"month",compactWhole:false});
  assert.equal(displayPeriodPrice(null),null);
+});
+
+test("main selector compares monthly and annual rates only; six-month totals remain separate",()=>{
+ assert.deepEqual(PRIMARY_BILLING_PERIODS,["monthly","annual"]);
+ for(const [tier,monthly,annual,six] of [["pro",299,249,1600],["premium",699,599,3900]]){
+  assert.equal(primaryPeriodPrice(tier,"monthly").monthlyEquivalentCents,monthly);
+  assert.equal(primaryPeriodPrice(tier,"annual").monthlyEquivalentCents,annual);
+  assert.equal(primaryPeriodPrice(tier,"semiannual"),null);
+  assert.equal(approvedPeriodPrice(tier,"semiannual").totalCents,six);
+ }
+ assert.equal(primaryPeriodPrice("pro","annual",399,"EUR"),null);
 });

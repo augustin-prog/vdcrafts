@@ -1,6 +1,5 @@
 import { useState, useId } from "react";
-import AnimatedPrice from "@/components/ui/AnimatedPrice";
-import { approvedPeriodPrice, displayPeriodPrice, planLimit, compatibilityByPlan } from "@/lib/billing/pricing-preview.js";
+import { primaryPeriodPrice, planLimit, compatibilityByPlan } from "@/lib/billing/pricing-preview.js";
 import { formatPrice } from "@/lib/billing/plans";
 
 function UsageSlider({label,value,onChange,max,freeLimit,lang}){
@@ -23,8 +22,8 @@ export default function PricingNeeds({plans,period="monthly",lang}){
  const currency=plans?.plus?.currency||"EUR";
  const items=[
   {id:"free",name:"Free",price:{monthlyEquivalentCents:0,totalCents:0,months:1},currency:"EUR"},
-  {id:"plus",name:"Pro",price:approvedPeriodPrice("pro",period,plans?.plus?.price_cents,currency),currency},
-  {id:"premium",name:"Premium",price:approvedPeriodPrice("premium",period),currency:"EUR"},
+  {id:"plus",name:"Pro",price:primaryPeriodPrice("pro",period,plans?.plus?.price_cents,currency),currency},
+  {id:"premium",name:"Premium",price:primaryPeriodPrice("premium",period),currency:"EUR"},
  ];
  const videoId=useId();
  return <section className="mt-8 rounded-2xl border border-border bg-card p-4 sm:p-6">
@@ -41,12 +40,12 @@ export default function PricingNeeds({plans,period="monthly",lang}){
    </div>
    <div className="grid gap-3" aria-live="polite">
     {items.map(item=>{
-      const state=result[item.id],price=item.price,display=displayPeriodPrice(price);
+      const state=result[item.id],price=item.price;
       const label=state==="yes"?L("Compatible selon les limites actuelles","Fits current reference limits"):state==="no"?L("Ne couvre pas ces besoins","Does not cover these needs"):L("Compatibilité à confirmer","Compatibility pending");
       return <article key={item.id} className="rounded-xl border border-border bg-background p-4">
         <div className="flex flex-wrap items-center justify-between gap-2"><h3 className="font-bold">{item.name}</h3><span className="text-xs font-semibold">{label}</span></div>
-        <p className="mt-2 text-lg font-bold tabular-nums">{display?<><AnimatedPrice cents={display.cents} lang={lang} currency={item.currency} compactWhole={display.compactWhole}/><span className="ml-1 text-xs font-normal text-muted-foreground">{display.unit==="sixMonths"?L("pour 6 mois","for 6 months"):L("/ mois","/ month")}</span></>:L("Tarif à confirmer","Price pending")}</p>
-        {price&&item.id!=="free"&&<p className="mt-1 text-xs text-muted-foreground">{price.months!==6&&<>{formatPrice(price.totalCents,item.currency,lang)} {price.months===12?L("par an","per year"):L("par mois","per month")} · </>}{L("En préparation","In preparation")}</p>}
+        <p className="mt-2 text-lg font-bold tabular-nums">{price?<>{formatPrice(price.monthlyEquivalentCents,item.currency,lang)}<span className="ml-1 text-xs font-normal text-muted-foreground">{L("/ mois","/ month")}</span></>:L("Tarif à confirmer","Price pending")}</p>
+        {price&&item.id!=="free"&&<p className="mt-1 text-xs text-muted-foreground">{formatPrice(price.totalCents,item.currency,lang)} {price.months===12?L("par an","per year"):L("par mois","per month")} · {L("En préparation","In preparation")}</p>}
         {item.id==="premium"&&<p className="mt-1 text-xs text-muted-foreground">{L("Offre future : aucun plafond chiffré n’est encore validé.","Future plan: numerical limits are not yet approved.")}</p>}
       </article>;
     })}

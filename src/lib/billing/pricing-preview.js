@@ -18,6 +18,11 @@ export function approvedPeriodPrice(tier, period, monthlyCents=299, currency="EU
   approximate:totalCents%months!==0,savingsCents,
   discountPercent:reference>0?Math.round(savingsCents*100/(reference*months)):0};
 }
+// Only comparable monthly rates belong in the main selector. Six-month totals are separate.
+export const PRIMARY_BILLING_PERIODS=Object.freeze(["monthly","annual"]);
+export function primaryPeriodPrice(tier,period,monthlyCents=299,currency="EUR"){
+ return PRIMARY_BILLING_PERIODS.includes(period)?approvedPeriodPrice(tier,period,monthlyCents,currency):null;
+}
 // The six-month offer is displayed as its exact total, never as a monthly equivalent.
 export function displayPeriodPrice(price){
  if(!price)return null;
