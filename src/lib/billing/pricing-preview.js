@@ -2,7 +2,7 @@
 const PERIOD_MONTHS = Object.freeze({ monthly: 1, semiannual: 6, annual: 12 });
 const TOTALS = Object.freeze({
   pro: Object.freeze({ monthly: 299, semiannual: 1600, annual: 2988 }),
-  premium: Object.freeze({ monthly: 699, semiannual: 3894, annual: 7188 }),
+  premium: Object.freeze({ monthly: 699, semiannual: 3900, annual: 7188 }),
 });
 
 export function approvedPeriodPrice(tier, period, monthlyCents=299, currency="EUR"){
@@ -17,6 +17,12 @@ export function approvedPeriodPrice(tier, period, monthlyCents=299, currency="EU
  return {months,totalCents,monthlyEquivalentCents:Math.round(totalCents/months),
   approximate:totalCents%months!==0,savingsCents,
   discountPercent:reference>0?Math.round(savingsCents*100/(reference*months)):0};
+}
+// The six-month offer is displayed as its exact total, never as a monthly equivalent.
+export function displayPeriodPrice(price){
+ if(!price)return null;
+ const isSixMonths=price.months===6;
+ return {cents:isSixMonths?price.totalCents:price.monthlyEquivalentCents,unit:isSixMonths?"sixMonths":"month",compactWhole:isSixMonths};
 }
 export function annualPreview(monthlyCents,currency){
  const p=approvedPeriodPrice("pro","annual",monthlyCents,currency);
