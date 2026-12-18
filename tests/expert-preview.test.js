@@ -2,6 +2,8 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { PREMIUM_POLICY } from "../src/lib/billing/expert-preview.js";
 import { DEFAULT_PLANS, PLAN_IDS, formatPrice } from "../src/lib/billing/plans.js";
+import { primaryPeriodPrice, approvedPeriodPrice } from "../src/lib/billing/pricing-preview.js";
+import { priceFrame, PRICE_MOTION_DURATION_MS } from "../src/lib/ui-price-motion.js";
 
 test("Premium is a planned offer, not an actual entitlement; credits and quotas are pending",()=>{
  assert.equal(PREMIUM_POLICY.name,"Premium");
@@ -19,4 +21,20 @@ test("six month totals hide insignificant zero decimals in French and English",(
  assert.equal(formatPrice(3900,"EUR","fr"),"39\u00a0€");
  assert.equal(formatPrice(3900,"EUR","en"),"€39");
  assert.equal(formatPrice(299,"EUR","fr"),"2,99\u00a0€");
+});
+
+test("monthly and annual headlines animate for 1.25s; six-month totals stay independent",()=>{
+ assert.equal(PRICE_MOTION_DURATION_MS,1250);
+ for(const [tier,start,end,total] of [["pro",299,249,1600],["premium",699,599,3900]]){
+  const monthly=primaryPeriodPrice(tier,"monthly").monthlyEquivalentCents;
+  const annual=primaryPeriodPrice(tier,"annual").monthlyEquivalentCents;
+  assert.equal(monthly,start);assert.equal(annual,end);
+  for(const [from,to] of [[monthly,annual],[annual,monthly]]){
+   assert.equal(priceFrame(from,to,0),from);
+   assert.notEqual(priceFrame(from,to,1249),to);
+   assert.equal(priceFrame(from,to,1250),to);
+  }
+  assert.equal(primaryPeriodPrice(tier,"semiannual"),null);
+  assert.equal(approvedPeriodPrice(tier,"semiannual").totalCents,total);
+ }
 });

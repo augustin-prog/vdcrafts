@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
-import { AlertTriangle, ArrowRight, Info } from "lucide-react";
+import { AlertTriangle, Info } from "lucide-react";
 import { toast } from "sonner";
 import PageShell from "@/components/site/PageShell";
 import PlanCard from "@/components/billing/PlanCard";
@@ -68,15 +68,13 @@ function PricingPage() {
   const plusPrice = formatPrice(plans.plus.price_cents, plans.plus.currency, lang);
   const proPrice=primaryPeriodPrice("pro",period,plans.plus.price_cents,plans.plus.currency);
   const premiumPrice=primaryPeriodPrice("premium",period);
-  const sixMonthOffers=[
-    {name:"Pro",price:approvedPeriodPrice("pro","semiannual",plans.plus.price_cents,plans.plus.currency),currency:plans.plus.currency},
-    {name:"Premium",price:approvedPeriodPrice("premium","semiannual"),currency:"EUR"},
-  ];
+  const proSixMonthPrice=approvedPeriodPrice("pro","semiannual",plans.plus.price_cents,plans.plus.currency);
+  const premiumSixMonthPrice=approvedPeriodPrice("premium","semiannual");
   const periodDetail=(price,currency)=>{
     if(!price)return L("Tarif de cette période à confirmer","Price for this period to be confirmed");
     const total=formatPrice(price.totalCents,currency,lang);
     const savings=formatPrice(price.savingsCents,currency,lang);
-    if(price.months===1)return L(`${total} par mois`,`${total} per month`);
+    if(price.months===1)return L("Facturation mensuelle","Billed monthly");
     return L(`${total} par an · ${savings} économisés (env. ${price.discountPercent} %)`,`${total} per year · save ${savings} (about ${price.discountPercent}%)`);
   };
   const n = (value) => (isUnlimited(value) ? L("sans quota", "no cap") : String(value));
@@ -194,11 +192,10 @@ function PricingPage() {
 
   return (
     <PageShell
-      eyebrow={L("Offres", "Plans")}
-      title={L("Créez librement, payez seulement si vous en avez besoin.", "Create freely, pay only if you need to.")}
+      title={L("Offres et tarifs", "Plans and pricing")}
       intro={L(
-        "Créez gratuitement, avec ou sans compte. L'offre Free permet de conserver vos supports en ligne. Les offres Pro et Premium sont en préparation et resteront facultatives.",
-        "Create for free, with or without an account. The Free plan lets you keep projects online. The upcoming Pro and Premium plans will be optional.",
+        "Créez gratuitement, avec ou sans compte. Comparez les fonctionnalités et les durées des offres.",
+        "Create for free, with or without an account. Compare plan features and billing options.",
       )}
       wide
     >
@@ -212,11 +209,11 @@ function PricingPage() {
         </p>
       </div>
 
-      <div className="mb-7 flex flex-col items-center gap-2 text-center">
+      <div className="mb-5 flex flex-col items-center gap-2 text-center">
         <SlidingTabs items={PRIMARY_BILLING_PERIODS.map(id=>[id,id==="monthly"?L("Mensuel","Monthly"):L("Annuel","Yearly")])} value={period} onChange={setPeriod} label={L("Périodicité de facturation","Billing period")} className="w-full max-w-[390px]"/>
-        <p className="text-xs text-muted-foreground">{L("Tarifs prévisionnels · paiement non disponible.","Planned pricing · payments not available.")}</p>
+        <p className="text-xs text-muted-foreground">{L("Les forfaits 6 mois sont affichés séparément dans chaque offre payante.","Six-month options are shown separately in each paid plan.")}</p>
       </div>
-      <div className="grid gap-3 md:grid-cols-3">
+      <div className="grid gap-4 md:grid-cols-3">
         <PlanCard
           name={L("Free", "Free")}
           tagline={L("Pour conserver et partager", "To keep and share")}
@@ -235,6 +232,7 @@ function PricingPage() {
           name={L("Pro", "Pro")}
           tagline={L("Pour aller plus loin", "To go further")}
           priceCents={proPrice?.monthlyEquivalentCents}
+          sixMonthPrice={proSixMonthPrice}
           price={L("À confirmer","To be confirmed")}
           currency={plans.plus.currency}
           lang={lang}
@@ -265,7 +263,8 @@ function PricingPage() {
         <PlanCard
           name="Premium"
           tagline={L("Production avancée", "Advanced production")}
-          priceCents={premiumPrice.monthlyEquivalentCents}
+          priceCents={premiumPrice?.monthlyEquivalentCents}
+          sixMonthPrice={premiumSixMonthPrice}
           currency="EUR"
           lang={lang}
           priceDetail={periodDetail(premiumPrice,"EUR")}
@@ -277,19 +276,6 @@ function PricingPage() {
           disabled
         />
       </div>
-      <section aria-labelledby="six-month-options" className="mt-5 rounded-xl border border-border bg-card p-4 sm:p-5">
-        <h2 id="six-month-options" className="text-sm font-bold">{L("Option 6 mois","6-month option")}</h2>
-        <div className="mt-3 grid gap-3 sm:grid-cols-2">
-          {sixMonthOffers.map(({name,price,currency})=>(
-            <article key={name} className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 rounded-lg border border-border bg-background p-3">
-              <h3 className="text-sm font-semibold">{name}</h3>
-              <p className="flex flex-wrap items-baseline gap-1">
-                {price?<><span className="text-xl font-extrabold tabular-nums">{formatPrice(price.totalCents,currency,lang)}</span><span className="text-xs text-muted-foreground">{L("pour 6 mois","for 6 months")}</span></>:<span className="text-xs text-muted-foreground">{L("Tarif à confirmer","Price pending")}</span>}
-              </p>
-            </article>
-          ))}
-        </div>
-      </section>
       <section className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-card p-4">
         <div className="min-w-0 flex-1">
           <h2 className="text-sm font-bold">{L("Essayer sans compte", "Try without an account")}</h2>
@@ -298,8 +284,6 @@ function PricingPage() {
         <button type="button" className="rounded-lg border border-border px-3 py-2 text-sm font-semibold hover:bg-accent" onClick={()=>navigate({to:isAuthenticated?"/dashboard":"/demo"})}>{L("Commencer","Get started")}</button>
       </section>
 
-      <PricingNeeds plans={plans} period={period} lang={lang}/>
-      {isAuthenticated && user?.role === "admin" && <ExpertOfferPreview plans={plans} lang={lang}/>}
       <section className="mt-8 overflow-hidden rounded-xl border border-border bg-card">
         <div className="border-b border-border px-4 py-3">
           <h2 className="text-[13.5px] font-bold text-foreground">{L("Comparer les offres", "Compare plans")}</h2>
@@ -329,6 +313,9 @@ function PricingPage() {
           </table>
         </div>
       </section>
+
+      <PricingNeeds plans={plans} period={period} lang={lang}/>
+      {isAuthenticated && user?.role === "admin" && <ExpertOfferPreview plans={plans} lang={lang}/>}
 
       <section className="mt-6 rounded-xl border border-border bg-card p-4">
         <h2 className="flex items-center gap-1.5 text-[13.5px] font-bold text-foreground">
@@ -366,22 +353,6 @@ function PricingPage() {
           </p>
         </div>
       </section>
-
-      <div className="mt-7 flex flex-wrap items-center gap-3 rounded-xl border border-border bg-card p-4">
-        <p className="min-w-0 flex-1 text-[12px] text-muted-foreground">
-          {L(
-            "Vous pouvez commencer sans compte. Exportez votre support avant de quitter l'éditeur pour en conserver une copie. Créer un compte Free permet d'enregistrer vos futurs supports en ligne.",
-            "You can start without an account. Export your project before leaving the editor to keep a copy. A Free account lets you save future projects online.",
-          )}
-        </p>
-        <button
-          type="button"
-          onClick={() => navigate({ to: isAuthenticated?"/dashboard":"/demo" })}
-          className="inline-flex h-9 items-center gap-1.5 rounded-md bg-primary px-3.5 text-[12px] font-semibold text-primary-foreground"
-        >
-          {L("Créer maintenant", "Create now")} <ArrowRight className="h-3.5 w-3.5" />
-        </button>
-      </div>
 
       <SandboxCheckoutDialog
         open={checkoutOpen}
