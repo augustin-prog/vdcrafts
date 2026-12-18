@@ -209,15 +209,9 @@ function PricingPage() {
         </p>
       </div>
 
-      <section id="six-month-options" aria-labelledby="six-month-option-title" className="mb-6 scroll-mt-24 rounded-xl border border-primary/25 bg-primary/5 p-3 sm:p-4">
-        <h2 id="six-month-option-title" className="mb-3 text-base font-extrabold">{L("Forfaits 6 mois","Six-month plans")}</h2>
-        <div className="grid grid-cols-2 gap-3">
-          <SixMonthRate name="Pro" price={proSixMonthPrice} currency={plans.plus.currency} lang={lang}/>
-          <SixMonthRate name="Premium" price={premiumSixMonthPrice} currency="EUR" lang={lang}/>
-        </div>
-      </section>
       <div className="mb-5 flex flex-col items-center gap-2 text-center">
         <SlidingTabs items={PRIMARY_BILLING_PERIODS.map(id=>[id,id==="monthly"?L("Mensuel","Monthly"):L("Annuel","Yearly")])} value={period} onChange={setPeriod} label={L("Périodicité de facturation","Billing period")} className="w-full max-w-[390px]"/>
+        <a href="#six-month-options" className="inline-flex min-h-9 items-center rounded-md px-2 text-sm font-semibold text-primary underline-offset-4 hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary">{L("Voir les forfaits 6 mois","View six-month plans")}</a>
       </div>
       <div className="grid gap-4 md:grid-cols-3">
         <PlanCard
@@ -280,6 +274,13 @@ function PricingPage() {
           disabled
         />
       </div>
+      <section id="six-month-options" aria-labelledby="six-month-option-title" className="mt-4 scroll-mt-24 rounded-2xl border-2 border-primary/35 bg-primary/5 p-4 shadow-card sm:p-5">
+        <h2 id="six-month-option-title" className="mb-3 text-lg font-extrabold sm:text-xl">{L("Forfaits 6 mois","Six-month plans")}</h2>
+        <div className="grid grid-cols-2 gap-3">
+          <SixMonthRate name="Pro" price={proSixMonthPrice} currency={plans.plus.currency} lang={lang}/>
+          <SixMonthRate name="Premium" price={premiumSixMonthPrice} currency="EUR" lang={lang}/>
+        </div>
+      </section>
       <section className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-card p-4">
         <div className="min-w-0 flex-1">
           <h2 className="text-sm font-bold">{L("Essayer sans compte", "Try without an account")}</h2>
