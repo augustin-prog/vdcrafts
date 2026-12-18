@@ -6,6 +6,7 @@ import { toast } from "sonner";
 import PageShell from "@/components/site/PageShell";
 import PlanCard from "@/components/billing/PlanCard";
 import PricingNeeds from "@/components/billing/PricingNeeds";
+import ExpertOfferPreview from "@/components/billing/ExpertOfferPreview";
 import SlidingTabs from "@/components/ui/SlidingTabs";
 import SandboxCheckoutDialog from "@/components/billing/SandboxCheckoutDialog";
 import { getMyBilling, getPublicPlans } from "@/lib/billing-fns";
@@ -257,6 +258,7 @@ function PricingPage() {
       </div>
 
       <PricingNeeds plans={plans} yearly={yearly} annual={annual} lang={lang}/>
+      {isAuthenticated && user?.role === "admin" && <ExpertOfferPreview plans={plans} lang={lang}/>}
       <section className="mt-8 overflow-hidden rounded-xl border border-border bg-card">
         <div className="border-b border-border px-4 py-3">
           <h2 className="text-[13.5px] font-bold text-foreground">{L("Comparer les offres", "Compare plans")}</h2>
