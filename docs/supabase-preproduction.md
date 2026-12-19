@@ -22,10 +22,14 @@ Le 19 décembre 2026, l'opérateur a exécuté le script de création dans la pr
 - Bucket privé créé via SQL, configuration relue et conforme; aucune politique sur storage.objects. Le script reproductible est `supabase/setup/private-project-files.sql`.
 - Les deux migrations Auth/privilèges ont été appliquées dans Supabase (versions 20261219010350 et 20261219010602). Le trigger Auth crée uniquement un profil user, sans lire les métadonnées fournies par le client. Le trigger automatique RLS est conservé, son exécution directe par les clients est révoquée.
 - `supabase/tests/auth-storage-access.sql` a réussi sur la base de préproduction. L'analyse Supabase (seuil warning) a terminé ses trois vérifications sans remontée.
-- Aucun compte Auth réel ni projet importé. Tester la création de deux identités fictives depuis Authentication > Users, puis la correspondance profils/Auth et l'isolation des accès avec le backend. Vérifier également l'activation automatique de RLS lors d'une nouvelle migration. Ne pas considérer les tests structurels comme une validation de connexion ou de stockage.
+- Les deux comptes Auth fictifs ont été créés et confirmés dans le tableau de bord. Le trigger a produit deux profils user sans privilèges administratifs. Aucun compte réel, projet ou fichier importé. Les tests de véritable connexion HTTP, d'isolation via le backend et de fichiers restent à faire. Vérifier également l'activation automatique de RLS lors d'une nouvelle migration.
 - Avant la migration finale, récupérer et vérifier les octets de chaque fichier référencé, puis réconcilier le journal de migrations avec le schéma effectivement présent. Ne jamais copier d'informations privées ou de secrets dans ce dépôt public.
 
 Le test SQL supplémentaire `supabase/tests/client-role-read-denial.sql` a été exécuté avec succès : les deux rôles de base de données anon/authenticated ne peuvent lire aucune des 14 tables. Ce contrôle utilise SET LOCAL ROLE sans simuler une connexion HTTP ni créer un compte.
+
+Après la création des comptes fictifs, `supabase/tests/fictitious-auth-account-access.sql` a également réussi : insertion temporaire de deux projets, lecture par le service côté serveur, refus de lecture et de modification directe par les clients, et refus d'auto-promotion. La transaction a été annulée; aucun projet de test persistant. Les claims JWT sont simulés par SQL, pas reçus d'une connexion Auth réelle.
+
+Le nouvel audit après création des comptes signale uniquement la protection contre les mots de passe compromis désactivée. Cette fonctionnalité nécessite le plan Supabase Pro : conserver Free pour le test, exiger des mots de passe forts et uniques, puis réévaluer la protection avant ouverture publique. [Documentation](https://supabase.com/docs/guides/auth/password-security#password-strength-and-leaked-password-protection).
 
 ## Répétition de conversion hors ligne
 
