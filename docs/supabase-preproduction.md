@@ -4,9 +4,19 @@ Proposition issue des schémas `base44/entities`. Aucun transfert de données ni
 
 ## Préparer le projet
 1. Créer un projet Supabase de préproduction vide au nom de VDCrafts, avec une région précise dans l'UE (Paris si proposée, sinon Francfort). Conserver le mot de passe de base de données dans un gestionnaire de mots de passe; ne partager aucune clé secrète.
-2. Appliquer `supabase/migrations/20261218000100_initial_schema.sql` seulement dans ce projet isolé. Le script crée les 12 tables métier et le profil applicatif lié à Supabase Auth. Il ne contient pas de données réelles.
+2. Appliquer `supabase/migrations/20261218000100_initial_schema.sql` seulement dans ce projet isolé. Le script crée les 13 tables métier et le profil applicatif lié à Supabase Auth. Il ne contient pas de données réelles.
 3. Exécuter `supabase/tests/initial_schema_access.sql` dans le même projet (SQL Editor). Il doit réussir sans exception. Tester séparément la connexion avec les deux rôles côté API avant le portage.
 4. Utiliser uniquement des comptes fictifs pour les premiers tests. Ne pas importer les vraies données à cette étape.
+
+## Validation de la structure
+Le 19 décembre 2026, l'opérateur a exécuté le script de création dans la préproduction Supabase et vérifié la présence des 14 tables. Le script SQL de contrôle des privilèges et de RLS a terminé sans exception (« Success. No rows returned »). Les tests par appels API, l'authentification, les fichiers et les vérifications fonctionnelles restent à faire.
+
+## Authentification et stockage (préproduction)
+- Authentification e-mail activée, confirmation d'e-mail activée. Désactiver temporairement l'inscription publique, la connexion anonyme et la liaison manuelle de comptes. Aucun compte réel importé avant validation des parcours sur des identités de test.
+- Renseigner les URLs de redirection exactes une fois le domaine de test Cloudflare disponible; ne pas autoriser de redirections ouvertes. Google OAuth et MFA feront l'objet d'un portage et de tests spécifiques.
+- Créer un bucket privé `project-files` dans Storage. Limite d'image : 10 Mo; types PNG, JPEG, WebP, conformément à l'éditeur existant. Les SVG statiques restent traités par le code de validation, pas par ce bucket.
+- Ne pas créer de politique publique sur les objets; le futur backend devra vérifier la propriété et les droits de partage avant chaque accès ou URL signée. Tester l'accès de deux comptes distincts et d'un visiteur anonyme.
+- Les nouveaux utilisateurs doivent recevoir des profils avec le rôle user par défaut; la promotion d'un rôle est une action administrative explicite. Aucun secret serveur ni mot de passe dans le dépôt ou le navigateur.
 
 ## Choix de modèle
 - Identifiants de projets et autres objets = anciens IDs texte, pour préserver les références. Les nouveaux objets reçoivent un UUID stocké comme texte.
@@ -34,3 +44,8 @@ Le contrôle des fichiers référencés ne suffit pas à en garantir la sauvegar
 - [Supabase — RLS](https://supabase.com/docs/guides/database/postgres/row-level-security)
 - [Supabase — API grants et RLS](https://supabase.com/docs/guides/api/securing-your-api)
 - [Supabase — régions](https://supabase.com/docs/guides/platform/regions)
+
+- [Supabase — réglages Auth](https://supabase.com/docs/guides/auth/general-configuration)
+- [Supabase — redirections Auth](https://supabase.com/docs/guides/auth/redirect-urls)
+- [Supabase — création de buckets](https://supabase.com/docs/guides/storage/buckets/creating-buckets)
+- [Supabase — sécurité des fichiers](https://supabase.com/docs/guides/storage/security/access-control)
