@@ -9,14 +9,21 @@ Proposition issue des schémas `base44/entities`. Aucun transfert de données ni
 4. Utiliser uniquement des comptes fictifs pour les premiers tests. Ne pas importer les vraies données à cette étape.
 
 ## Validation de la structure
-Le 19 décembre 2026, l'opérateur a exécuté le script de création dans la préproduction Supabase et vérifié la présence des 14 tables. Le script SQL de contrôle des privilèges et de RLS a terminé sans exception (« Success. No rows returned »). Les tests par appels API, l'authentification, les fichiers et les vérifications fonctionnelles restent à faire.
+Le 19 décembre 2026, l'opérateur a exécuté le script de création dans la préproduction Supabase et vérifié la présence des 14 tables. Le script SQL de contrôle des privilèges et de RLS a terminé sans exception (« Success. No rows returned »). L'authentification par API, les opérations sur les fichiers et les vérifications fonctionnelles restent à faire. Le schéma initial a été appliqué manuellement : ne pas le rejouer sur ce projet, ni lancer un reset. Les migrations Auth et privilèges ont ensuite été enregistrées par Supabase.
 
 ## Authentification et stockage (préproduction)
-- Authentification e-mail activée, confirmation d'e-mail activée. Désactiver temporairement l'inscription publique, la connexion anonyme et la liaison manuelle de comptes. Aucun compte réel importé avant validation des parcours sur des identités de test.
+- Vérifier dans Authentication > Sign In / Providers que le fournisseur e-mail et la confirmation d'e-mail sont activés. Désactiver temporairement l'inscription publique, la connexion anonyme et la liaison manuelle de comptes. L'état final de ces réglages n'a pas été vérifié via le connecteur. Aucun compte réel importé avant validation des parcours sur des identités de test.
 - Renseigner les URLs de redirection exactes une fois le domaine de test Cloudflare disponible; ne pas autoriser de redirections ouvertes. Google OAuth et MFA feront l'objet d'un portage et de tests spécifiques.
 - Créer un bucket privé `project-files` dans Storage. Limite d'image : 10 Mo; types PNG, JPEG, WebP, conformément à l'éditeur existant. Les SVG statiques restent traités par le code de validation, pas par ce bucket.
 - Ne pas créer de politique publique sur les objets; le futur backend devra vérifier la propriété et les droits de partage avant chaque accès ou URL signée. Tester l'accès de deux comptes distincts et d'un visiteur anonyme.
 - Les nouveaux utilisateurs doivent recevoir des profils avec le rôle user par défaut; la promotion d'un rôle est une action administrative explicite. Aucun secret serveur ni mot de passe dans le dépôt ou le navigateur.
+
+### État vérifié le 19 décembre 2026
+- Bucket privé créé via SQL, configuration relue et conforme; aucune politique sur storage.objects. Le script reproductible est `supabase/setup/private-project-files.sql`.
+- Les deux migrations Auth/privilèges ont été appliquées dans Supabase (versions 20261219010350 et 20261219010602). Le trigger Auth crée uniquement un profil user, sans lire les métadonnées fournies par le client. Le trigger automatique RLS est conservé, son exécution directe par les clients est révoquée.
+- `supabase/tests/auth-storage-access.sql` a réussi sur la base de préproduction. L'analyse Supabase (seuil warning) a terminé ses trois vérifications sans remontée.
+- Aucun compte Auth réel ni projet importé. Tester la création de deux identités fictives depuis Authentication > Users, puis la correspondance profils/Auth et l'isolation des accès avec le backend. Vérifier également l'activation automatique de RLS lors d'une nouvelle migration. Ne pas considérer les tests structurels comme une validation de connexion ou de stockage.
+- Avant la migration finale, récupérer et vérifier les octets de chaque fichier référencé, puis réconcilier le journal de migrations avec le schéma effectivement présent. Ne jamais copier d'informations privées ou de secrets dans ce dépôt public.
 
 ## Choix de modèle
 - Identifiants de projets et autres objets = anciens IDs texte, pour préserver les références. Les nouveaux objets reçoivent un UUID stocké comme texte.
