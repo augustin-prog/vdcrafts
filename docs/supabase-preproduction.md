@@ -84,3 +84,14 @@ Le contrôle des fichiers référencés ne suffit pas à en garantir la sauvegar
 - [Supabase — redirections Auth](https://supabase.com/docs/guides/auth/redirect-urls)
 - [Supabase — création de buckets](https://supabase.com/docs/guides/storage/buckets/creating-buckets)
 - [Supabase — sécurité des fichiers](https://supabase.com/docs/guides/storage/security/access-control)
+
+## Validation HTTP Cloudflare (19 décembre 2026)
+
+- Le Worker isolé est déployé via GitHub sur la branche de préproduction; `/health` a répondu `{"ok":true,"supabaseConfigured":true}`. Les deux variables publiques sont gérées dans Cloudflare; le fichier Wrangler conserve les variables de tableau de bord (`keep_vars`).
+- L'opérateur a testé les comptes fictifs A et B depuis la page de diagnostic. Les deux connexions et identités, les six refus d'accès direct aux trois tables testées pour chaque compte, puis les deux déconnexions ont tous réussi (18 contrôles sur 18). Les deux captures reçues ne contenaient pas de mot de passe.
+- Contrôle SQL après les tests : 2 utilisateurs Auth, 2 profils, 0 projet, 0 fichier dans le bucket privé, 14 tables publiques avec RLS active, aucune politique sur storage.objects. Aucun compte réel importé.
+- Les tests HTTP des fichiers (lecture, écriture, accès signé et séparation des utilisateurs) et les parcours métier restent à réaliser. Conserver Base44, le DNS actuel et les deux comptes fictifs jusqu'à leur validation.
+
+## Portage serveur : première brique d'identité
+
+`src/lib/supabase-auth.server.js` vérifie un bearer auprès de Supabase Auth avec la clé publiable; il ne décode pas les claims non vérifiés, ne fait pas confiance aux métadonnées pour les rôles, et distingue les refus d'authentification des pannes. Aucun secret serveur n'est ajouté. Huit tests synthétiques dédiés couvrent les identités valides, invalides, anonymes, les configurations incorrectes et les erreurs réseau. Le module n'est pas encore raccordé à l'application : l'autorisation via profiles, le middleware, l'adaptateur de données, les quotas, le stockage et tous les parcours réels restent à porter et valider.

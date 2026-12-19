@@ -22,3 +22,7 @@ Les tests locaux utilisent exclusivement un environnement synthétique et des r�
 Ce test n'est pas un backend de production : aucune autorisation serveur métier, aucun accès fichier, aucune récupération de mot de passe, aucune gestion de rôle réel, aucun paiement. Il ne faut pas y saisir des identifiants réels. Après validation, retirer le Worker de diagnostic et les comptes de test de façon contrôlée. Pas de changement DNS ni de suppression Base44 avant les vérifications complètes.
 
 Documentation : [Workers Builds](https://developers.cloudflare.com/workers/ci-cd/builds/configuration/), [Supabase API keys](https://supabase.com/docs/guides/getting-started/api-keys).
+
+## Résultat de la vérification du 19 décembre 2026
+
+Le Worker a répondu sur `/health` avec la configuration Supabase reconnue. Les deux comptes fictifs ont réussi les 18 contrôles observés dans les captures de l'opérateur. Ce résultat valide les connexions HTTP, les refus d'accès direct aux trois tables testées et la déconnexion, pas les fonctionnalités métier ni les accès fichiers. Conserver le Worker et les comptes jusqu'à la fin des tests de migration. La configuration Wrangler préserve les variables de tableau de bord avec `keep_vars: true`.
