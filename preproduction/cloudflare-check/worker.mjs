@@ -1,0 +1,147 @@
+// Isolated smoke-test Worker. Do not mount on vdcrafts.com.
+// The test password goes directly from the browser to the configured Supabase project.
+export function publicConfig(env = {}) {
+  const url = env.SUPABASE_URL;
+  const key = env.SUPABASE_PUBLISHABLE_KEY;
+  if (typeof url !== "string" || !/^https:\/\/[a-z0-9]+\.supabase\.co$/.test(url) ||
+      typeof key !== "string" || !/^sb_publishable_[a-zA-Z0-9_-]{16,}$/.test(key)) return null;
+  return { url, key };
+}
+
+const PAGE = `<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>VDCrafts — Préproduction</title>
+<style>
+:root{color-scheme:light dark;font:16px/1.5 system-ui,sans-serif}
+body{max-width:640px;margin:6vh auto;padding:24px}
+h1{font-size:26px;margin:0 0 16px}
+form{display:grid;gap:12px;border:1px solid #8886;border-radius:12px;padding:20px}
+input,select,button{font:inherit;padding:10px;border-radius:8px;border:1px solid #8888}
+button{background:#3869e8;color:white;border:0;cursor:pointer}
+button:disabled{opacity:.55;cursor:default}
+pre{white-space:pre-wrap;overflow-wrap:anywhere;padding:16px;border:1px solid #8886;border-radius:8px}
+small{display:block;color:inherit;opacity:.8}
+</style></head>
+<body><main><h1>VDCrafts — test de préproduction</h1>
+<p>Deux comptes fictifs uniquement. N’utilise aucun mot de passe réel. Ce test n’enregistre aucune session et ne modifie aucun projet.</p>
+<form id="check">
+<label for="account">Compte de test</label>
+<select id="account"><option value="test-a@example.com">test-a@example.com</option><option value="test-b@example.com">test-b@example.com</option></select>
+<label for="password">Mot de passe fictif</label>
+<input id="password" type="password" required autocomplete="off">
+<button id="run" type="submit" disabled>Tester la connexion</button>
+<small>Le mot de passe est transmis directement à Supabase, jamais au Worker.</small>
+</form>
+<pre id="result" aria-live="polite">Vérification de la configuration…</pre>
+<small>Aucun résultat n’est envoyé automatiquement. Une capture du statut suffit.</small>
+</main><script src="/check.js" defer></script></body></html>`;
+
+const CLIENT = String.raw`
+const form=document.getElementById("check");
+const run=document.getElementById("run");
+const result=document.getElementById("result");
+const passwordInput=document.getElementById("password");
+let config=null;
+const show=(lines)=>{result.textContent=lines.join("\n")};
+const safeFetch=(url,options={})=>fetch(url,{...options,cache:"no-store",credentials:"omit",redirect:"error"});
+async function init(){
+  try{
+    const response=await safeFetch("/config");
+    if(!response.ok) throw new Error();
+    config=await response.json();
+    run.disabled=false;
+    show(["Configuration chargée. Sélectionne un compte fictif."]);
+  }catch{show(["Configuration manquante ou invalide. Vérifie les variables du Worker."])}
+}
+async function request(path,token,options={}){
+  const headers={apikey:config.key,...options.headers};
+  if(token) headers.Authorization="Bearer "+token;
+  return safeFetch(config.url+path,{...options,headers});
+}
+function denial(response){
+  return response.status===401 || response.status===403 ? "OK — accès refusé"
+    : response.ok ? "ÉCHEC — accès direct ouvert"
+    : "À vérifier — HTTP "+response.status;
+}
+form.addEventListener("submit",async event=>{
+  event.preventDefault();
+  if(!config || run.disabled) return;
+  const email=document.getElementById("account").value;
+  if(!["test-a@example.com","test-b@example.com"].includes(email)) return;
+  let password=passwordInput.value;
+  passwordInput.value="";
+  run.disabled=true;
+  const lines=["Compte : "+email];
+  show([...lines,"Vérification en cours…"]);
+  let accessToken=null;
+  try{
+    const signedIn=await request("/auth/v1/token?grant_type=password",null,{
+      method:"POST",headers:{"Content-Type":"application/json"},
+      body:JSON.stringify({email,password})
+    });
+    password="";
+    if(!signedIn.ok){lines.push("Connexion : échec (HTTP "+signedIn.status+")");return;}
+    const session=await signedIn.json();
+    if(typeof session.access_token!=="string" || !session.access_token){
+      lines.push("Connexion : réponse invalide");return;
+    }
+    accessToken=session.access_token;
+    lines.push("Connexion : OK");
+    const me=await request("/auth/v1/user",accessToken);
+    if(!me.ok){lines.push("Identité : échec (HTTP "+me.status+")");return;}
+    const identity=await me.json();
+    const verified=identity.email===email && !!identity.email_confirmed_at &&
+      identity.is_anonymous!==true && typeof identity.id==="string";
+    lines.push("Identité confirmée : "+(verified?"OK":"ÉCHEC"));
+    if(!verified) return;
+    const tables=["profiles","projects","subscriptions"];
+    for(const table of tables){
+      const guest=await request("/rest/v1/"+table+"?select=id&limit=1",null);
+      lines.push(table+" / visiteur : "+denial(guest));
+      const auth=await request("/rest/v1/"+table+"?select=id&limit=1",accessToken);
+      lines.push(table+" / connecté : "+denial(auth));
+    }
+  }catch{lines.push("Test interrompu : erreur réseau ou réponse invalide.")}
+  finally{
+    password="";
+    if(accessToken){
+      try{
+        const out=await request("/auth/v1/logout?scope=local",accessToken,{method:"POST"});
+        lines.push("Fin de session : "+(out.ok?"OK":"À vérifier"));
+      }catch{lines.push("Fin de session : à vérifier")}
+      accessToken=null;
+    }
+    run.disabled=false;
+    show(lines);
+  }
+});
+init();
+`;
+
+function headers(config, type) {
+  return {
+    "Content-Type": type,
+    "Cache-Control": "no-store",
+    "X-Content-Type-Options": "nosniff",
+    "X-Frame-Options": "DENY",
+    "X-Robots-Tag": "noindex, nofollow",
+    "Referrer-Policy": "no-referrer",
+    "Content-Security-Policy": "default-src 'none'; script-src 'self'; style-src 'unsafe-inline'; connect-src 'self'" +
+      (config ? " "+config.url : "")+"; base-uri 'none'; form-action 'none'; frame-ancestors 'none'",
+  };
+}
+
+export default {
+  async fetch(request, env) {
+    const config = publicConfig(env);
+    const path = new URL(request.url).pathname;
+    const reply = (body, type, status = 200) =>
+      new Response(body,{status,headers:headers(config,type)});
+    if (request.method !== "GET") return reply("Method Not Allowed","text/plain",405);
+    if (path === "/health") return reply(JSON.stringify({ok:true,supabaseConfigured:!!config}),"application/json");
+    if (path === "/config") return reply(JSON.stringify(config ?? {error:"Not configured"}),"application/json",config ? 200 : 503);
+    if (path === "/check.js") return reply(CLIENT,"text/javascript; charset=utf-8");
+    if (path === "/") return reply(PAGE,"text/html; charset=utf-8");
+    return reply("Not Found","text/plain",404);
+  },
+};
