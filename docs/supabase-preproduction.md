@@ -12,7 +12,7 @@ Proposition issue des schémas `base44/entities`. Aucun transfert de données ni
 Le 19 décembre 2026, l'opérateur a exécuté le script de création dans la préproduction Supabase et vérifié la présence des 14 tables. Le script SQL de contrôle des privilèges et de RLS a terminé sans exception (« Success. No rows returned »). L'authentification par API, les opérations sur les fichiers et les vérifications fonctionnelles restent à faire. Le schéma initial a été appliqué manuellement : ne pas le rejouer sur ce projet, ni lancer un reset. Les migrations Auth et privilèges ont ensuite été enregistrées par Supabase.
 
 ## Authentification et stockage (préproduction)
-- Vérifier dans Authentication > Sign In / Providers que le fournisseur e-mail et la confirmation d'e-mail sont activés. Désactiver temporairement l'inscription publique, la connexion anonyme et la liaison manuelle de comptes. L'état final de ces réglages n'a pas été vérifié via le connecteur. Aucun compte réel importé avant validation des parcours sur des identités de test.
+- Vérifier dans Authentication > Sign In / Providers que le fournisseur e-mail et la confirmation d'e-mail sont activés. Désactiver temporairement l'inscription publique, la connexion anonyme et la liaison manuelle de comptes. L'opérateur a confirmé avoir désactivé l'inscription publique. L'état final du tableau Auth n'a pas été vérifié indépendamment via le connecteur. Aucun compte réel importé avant validation des parcours sur des identités de test.
 - Renseigner les URLs de redirection exactes une fois le domaine de test Cloudflare disponible; ne pas autoriser de redirections ouvertes. Google OAuth et MFA feront l'objet d'un portage et de tests spécifiques.
 - Créer un bucket privé `project-files` dans Storage. Limite d'image : 10 Mo; types PNG, JPEG, WebP, conformément à l'éditeur existant. Les SVG statiques restent traités par le code de validation, pas par ce bucket.
 - Ne pas créer de politique publique sur les objets; le futur backend devra vérifier la propriété et les droits de partage avant chaque accès ou URL signée. Tester l'accès de deux comptes distincts et d'un visiteur anonyme.
@@ -24,6 +24,30 @@ Le 19 décembre 2026, l'opérateur a exécuté le script de création dans la pr
 - `supabase/tests/auth-storage-access.sql` a réussi sur la base de préproduction. L'analyse Supabase (seuil warning) a terminé ses trois vérifications sans remontée.
 - Aucun compte Auth réel ni projet importé. Tester la création de deux identités fictives depuis Authentication > Users, puis la correspondance profils/Auth et l'isolation des accès avec le backend. Vérifier également l'activation automatique de RLS lors d'une nouvelle migration. Ne pas considérer les tests structurels comme une validation de connexion ou de stockage.
 - Avant la migration finale, récupérer et vérifier les octets de chaque fichier référencé, puis réconcilier le journal de migrations avec le schéma effectivement présent. Ne jamais copier d'informations privées ou de secrets dans ce dépôt public.
+
+Le test SQL supplémentaire `supabase/tests/client-role-read-denial.sql` a été exécuté avec succès : les deux rôles de base de données anon/authenticated ne peuvent lire aucune des 14 tables. Ce contrôle utilise SET LOCAL ROLE sans simuler une connexion HTTP ni créer un compte.
+
+## Répétition de conversion hors ligne
+
+`scripts/rehearse-base44-conversion.py` convertit les champs des exports selon les types du schéma initial, vérifie les clés uniques et les références, et utilise uniquement des UUID fictifs en mémoire. Aucun import, aucun fichier de données généré, aucune connexion réseau. Les tests synthétiques s'exécutent avec :
+
+```bash
+python3 -m unittest discover -s tests -p test_rehearse_base44_conversion.py
+```
+
+La répétition stricte doit échouer en présence de dates sans fuseau ou de clés uniques dupliquées. En préproduction seulement, on peut explorer les hypothèses suivantes :
+
+```bash
+python3 scripts/rehearse-base44-conversion.py /chemin/prive/backup \
+  --confirmed-empty CommunityProfile --confirmed-empty CommunityReaction \
+  --confirmed-empty CommunityTemplate --assume-naive-utc \
+  --coalesce-identical-learning-progress
+```
+
+- Les dates sans fuseau sont testées sous hypothèse UTC, jamais corrigées silencieusement. La concordance avec les dates encodées dans les anciens identifiants est un indice, pas une preuve : confirmer le fuseau de l'export source avant l'import réel.
+- Le regroupement de LearningProgress ne concerne que des doublons de contenu strictement identique; conserve l'identifiant et la création les plus anciens, ainsi que la dernière date de mise à jour. Tout conflit métier est bloquant. La sauvegarde brute et la traçabilité des doublons doivent rester privées et conservées.
+- Les relevés sandbox sont préservés pour l'audit et la validation; ils ne doivent jamais attribuer un abonnement payant en production.
+- Ce script ne valide pas les contraintes PostgreSQL par insertion réelle, l'authentification, les fichiers binaires, les droits de partage ni les paiements. Il ne modifie pas les données sources.
 
 ## Choix de modèle
 - Identifiants de projets et autres objets = anciens IDs texte, pour préserver les références. Les nouveaux objets reçoivent un UUID stocké comme texte.
