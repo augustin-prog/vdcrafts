@@ -5,6 +5,7 @@ import { createSupabaseProjectReader } from "../../src/lib/supabase-project-read
 
 import { storageCheck } from "./storage-check.mjs";
 import { projectWriteCheck } from "./project-write-check.mjs";
+import { sessionFileCheck } from "./session-file-check.mjs";
 
 const FIXTURES = Object.freeze({"test-a@example.com":"vdcrafts-preprod-fixture-a","test-b@example.com":"vdcrafts-preprod-fixture-b"});
 
@@ -69,7 +70,9 @@ small{display:block;color:inherit;opacity:.8}
 <select id="account"><option value="test-a@example.com">test-a@example.com</option><option value="test-b@example.com">test-b@example.com</option></select>
 <label for="password">Mot de passe fictif</label>
 <input id="password" type="password" required autocomplete="off">
-<button id="run" type="submit" disabled>Tester connexion, stockage et modifications</button>
+<label for="suite">Vérification</label>
+<select id="suite"><option value="session">Session et lecture privée (nouveau)</option><option value="full">Tests précédents</option></select>
+<button id="run" type="submit" disabled>Lancer le test</button>
 <small>Le mot de passe est transmis directement à Supabase, jamais au Worker.</small>
 </form>
 <pre id="result" aria-live="polite">Vérification de la configuration…</pre>
@@ -134,6 +137,20 @@ form.addEventListener("submit",async event=>{
       identity.is_anonymous!==true && typeof identity.id==="string";
     lines.push("Identité confirmée : "+(verified?"OK":"ÉCHEC"));
     if(!verified) return;
+    if(document.getElementById("suite")?.value==="session"){
+      const guest=await safeFetch("/session-file-check",{method:"POST"});
+      lines.push("Diagnostic / visiteur : "+denial(guest));
+      const response=await safeFetch("/session-file-check",{method:"POST",headers:{Authorization:"Bearer "+accessToken}});
+      const outcome=await response.json();
+      if(outcome.checks){
+        for(const [key,label] of [["sessionActive","Session active"],["uploaded","Images fictives déposées"],["ownBytes","Son image intacte"],["privateResponse","Réponse privée sans cache"],["foreignExists","Autre image présente"],["foreignDenied","Image étrangère refusée"],["mismatchDenied","Référence croisée refusée"],["logout","Déconnexion"],["revokedSessionDenied","Ancienne session refusée"],["revokedFileDenied","Image refusée après déconnexion"],["fileStillPresent","Image toujours présente côté serveur"],["cleaned","Images temporaires supprimées"]]){
+          lines.push(label+" : "+(outcome.checks[key]===true?"OK":"ÉCHEC / non vérifié"));
+        }
+        if(outcome.checks.logout===true)accessToken=null;
+        lines.push("Bilan : "+(response.ok&&outcome.ok===true?"OK":"À vérifier (HTTP "+response.status+")"));
+      }else{lines.push("Diagnostic : À vérifier (HTTP "+response.status+")");}
+      return;
+    }
     const tables=["profiles","projects","subscriptions"];
     for(const table of tables){
       const guest=await request("/rest/v1/"+table+"?select=id&limit=1",null);
@@ -207,6 +224,11 @@ export default {
     const path = new URL(request.url).pathname;
     const reply = (body, type, status = 200) =>
       new Response(body,{status,headers:headers(config,type)});
+    if (path === "/session-file-check") {
+      if(request.method!=="POST") return reply("Method Not Allowed","text/plain",405);
+      const {status,body}=await sessionFileCheck(request,env);
+      return reply(JSON.stringify(body),"application/json",status);
+    }
     if (path === "/project-write-check") {
       if(request.method!=="POST") return reply("Method Not Allowed","text/plain",405);
       const {status,body}=await projectWriteCheck(request,env);
