@@ -10,7 +10,6 @@ import QuotasEditor from "@/components/admin/QuotasEditor";
 import UsersTable from "@/components/admin/UsersTable";
 import AdminStatsPanel from "@/components/admin/AdminStatsPanel";
 import ContactMessages from "@/components/admin/ContactMessages";
-import TemporaryImageExport from "@/components/admin/TemporaryImageExport";
 import { adminGetOverview, adminSetUserPlan, adminUpdateConfig } from "@/lib/billing-fns";
 import { adminListMessages, adminSetMessageStatus } from "@/lib/admin-messages-fns";
 import { useLang } from "@/lib/i18n/LanguageContext";
@@ -232,7 +231,6 @@ function AdminPage() {
           </p>
         ) : data ? (
           <div className="mt-6 space-y-4">
-            <TemporaryImageExport key={user.id} lang={lang} />
             <section id="offres" className="rounded-xl border border-border bg-card p-4 shadow-card">
               <h2 className="flex items-center gap-1.5 text-[13px] font-bold text-foreground">
                 <SlidersHorizontal className="h-3.5 w-3.5 text-brand-cyan-ink" />
