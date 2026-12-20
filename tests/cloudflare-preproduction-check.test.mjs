@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import worker, { publicConfig } from "../preproduction/cloudflare-check/worker.mjs";
+import worker, { publicConfig, ownerCheck } from "../preproduction/cloudflare-check/worker.mjs";
 
 const testEnv={
   SUPABASE_URL:"https://syntheticproject.supabase.co",
@@ -55,6 +55,7 @@ test("browser smoke test sends password only to Supabase, validates identity, an
   const fetch=async (url,options)=>{
     requests.push({url,options});
     if(url==="/config") return Response.json(publicConfig(testEnv));
+    if(url==="/owner-check") return options.headers?.Authorization?Response.json({ok:true,checks:{ownDetail:true,ownList:true,foreignDenied:true,missingDenied:true}}):new Response(null,{status:401});
     assert.ok(url.startsWith(testEnv.SUPABASE_URL+"/"));
     if(url.endsWith("?grant_type=password")) return Response.json({access_token:"t".repeat(20)});
     if(url.endsWith("/auth/v1/user")) return Response.json({email:"test-a@example.com",email_confirmed_at:"2026-01-01",id:"fake-id"});
@@ -70,8 +71,67 @@ test("browser smoke test sends password only to Supabase, validates identity, an
   assert.match(elements.result.textContent,/Connexion : OK/);
   assert.match(elements.result.textContent,/Identité confirmée : OK/);
   assert.match(elements.result.textContent,/Fin de session : OK/);
-  assert.equal((elements.result.textContent.match(/accès refusé/g)||[]).length,6);
+  assert.equal((elements.result.textContent.match(/accès refusé/g)||[]).length,7);
+  assert.match(elements.result.textContent,/Projet de l’autre compte refusé : OK/);
   assert.ok(!elements.result.textContent.includes("t".repeat(20)));
   assert.equal(requests.filter(r=>r.options.body?.includes("p".repeat(20))).length,1);
   assert.ok(requests.find(r=>r.options.body?.includes("p".repeat(20))).url.startsWith(testEnv.SUPABASE_URL+"/auth/v1/token"));
+});
+
+const diagnosticEnv={...testEnv,SUPABASE_URL:"https://rxfioomvggnjixyezfrp.supabase.co",SUPABASE_SECRET_KEY:["sb","secret","f".repeat(24)].join("_")};
+const identityId="12345678-0000-4000-8000-000000000001";
+const fakeBearer="Bearer fake.jwt.token";
+const req=()=>new Request("https://worker.example.test/owner-check",{headers:{Authorization:fakeBearer}});
+
+function upstream({email="test-a@example.com",role="user",foreign=false,unavailable=false}={}){
+  const calls=[];
+  const fetch=async (url,options)=>{
+    calls.push({url,options});
+    const u=new URL(url);
+    assert.equal(u.origin,diagnosticEnv.SUPABASE_URL);
+    if(u.pathname==="/auth/v1/user"){
+      assert.equal(options.headers.Authorization,fakeBearer);
+      assert.equal(options.headers.apikey,diagnosticEnv.SUPABASE_PUBLISHABLE_KEY);
+      return Response.json({id:identityId,email,email_confirmed_at:"2026-01-01T00:00:00Z"});
+    }
+    assert.equal(options.headers.apikey,diagnosticEnv.SUPABASE_SECRET_KEY);
+    assert.equal(options.headers.Authorization,undefined);
+    if(u.pathname==="/rest/v1/profiles")return Response.json([{id:identityId,role,full_name:null}]);
+    assert.equal(u.pathname,"/rest/v1/projects");
+    assert.equal(u.searchParams.get("owner_id"),"eq."+identityId);
+    const own=email==="test-b@example.com"?"vdcrafts-preprod-fixture-b":"vdcrafts-preprod-fixture-a";
+    const id=u.searchParams.get("id");
+    if(unavailable)return new Response(null,{status:500});
+    if(id===null)return Response.json([{id:own,owner_id:identityId,title:"fixture"}]);
+    if(id==="eq."+own)return Response.json([{id:own,owner_id:identityId,content:{diagnostic:"owner-isolation-v1"}}]);
+    return Response.json(foreign?[{id:id.slice(3),owner_id:identityId}]:[]);
+  };
+  return {fetch,calls};
+}
+test("diagnostic checks A and B, returns only booleans and never exposes keys",async()=>{
+  for(const email of ["test-a@example.com","test-b@example.com"]){
+    const {fetch}=upstream({email});
+    assert.deepEqual(await ownerCheck(req(),diagnosticEnv,fetch),{status:200,body:{ok:true,checks:{ownDetail:true,ownList:true,foreignDenied:true,missingDenied:true}}});
+  }
+});
+test("diagnostic rejects visitors, non-test accounts, other projects and missing secret",async()=>{
+  const visitor=await ownerCheck(new Request("https://worker.example.test/owner-check"),diagnosticEnv,()=>{throw new Error("must not call")});
+  assert.equal(visitor.status,401);
+  const denied=upstream({email:"other@example.com"});
+  assert.equal((await ownerCheck(req(),diagnosticEnv,denied.fetch)).status,403);
+  assert.equal(denied.calls.length,1);
+  assert.equal((await ownerCheck(req(),testEnv,()=>{throw new Error("must not call")})).status,503);
+  const noSecret=upstream();
+  assert.equal((await ownerCheck(req(),{...diagnosticEnv,SUPABASE_SECRET_KEY:undefined},noSecret.fetch)).status,503);
+  assert.ok(noSecret.calls.every(c=>c.url.includes("/auth/v1/user")));
+  const unexpected=upstream({role:"admin"});
+  assert.equal((await ownerCheck(req(),diagnosticEnv,unexpected.fetch)).status,403);
+  assert.ok(unexpected.calls.every(c=>!c.url.includes("/rest/v1/projects")));
+  assert.equal((await get("/owner-check?id=arbitrary",diagnosticEnv)).status,400);
+});
+test("diagnostic fails if foreign reads succeed or upstream fails",async()=>{
+  const r=await ownerCheck(req(),diagnosticEnv,upstream({foreign:true}).fetch);
+  assert.equal(r.status,409);
+  assert.equal(r.body.checks.foreignDenied,false);
+  assert.equal((await ownerCheck(req(),diagnosticEnv,upstream({unavailable:true}).fetch)).status,503);
 });

@@ -1,5 +1,42 @@
 // Isolated smoke-test Worker. Do not mount on vdcrafts.com.
 // The test password goes directly from the browser to the configured Supabase project.
+import { verifySupabaseUser } from "../../src/lib/supabase-auth.server.js";
+import { createSupabaseProjectReader } from "../../src/lib/supabase-project-read.server.js";
+
+const FIXTURES = Object.freeze({"test-a@example.com":"vdcrafts-preprod-fixture-a","test-b@example.com":"vdcrafts-preprod-fixture-b"});
+
+// Diagnostic only. No arbitrary project ID, table, SQL, file or data is accepted.
+// The project is fixed to the isolated preproduction instance. The caller's
+// bearer is verified before any privileged read, and only booleans are returned.
+export async function ownerCheck(request, env, fetchImpl = globalThis.fetch) {
+  const pub = publicConfig(env);
+  const authorization = request.headers.get("Authorization");
+  if (!authorization) return {status:401, body:{error:"Authentication required"}};
+  if (!pub || pub.url !== "https://rxfioomvggnjixyezfrp.supabase.co") return {status:503, body:{error:"Diagnostic not configured"}};
+  const config = {url:pub.url,publishableKey:pub.key,secretKey:env.SUPABASE_SECRET_KEY};
+  try {
+    const identity = await verifySupabaseUser(authorization, config, fetchImpl);
+    if (!identity) return {status:401, body:{error:"Authentication required"}};
+    if (!Object.hasOwn(FIXTURES,identity.email)) return {status:403, body:{error:"Access denied"}};
+    const own = FIXTURES[identity.email];
+    const other = Object.values(FIXTURES).find(id=>id!==own);
+    const reader = await createSupabaseProjectReader(authorization,config,fetchImpl);
+    if (reader.user.id!==identity.id || reader.user.email!==identity.email || reader.user.role!=="user") return {status:403,body:{error:"Access denied"}};
+    const detail = await reader.getOwnedProject(own);
+    const list = await reader.listOwnedProjects({limit:10});
+    const checks = {ownDetail:detail.id===own && detail.content?.diagnostic==="owner-isolation-v1",
+      ownList:list.length===1 && list[0].id===own && !Object.hasOwn(list[0],"content") && !Object.hasOwn(list[0],"share_token"),
+      foreignDenied:false,missingDenied:false};
+    for (const [id,label] of [[other,"foreignDenied"],["vdcrafts-preprod-nonexistent","missingDenied"]]) {
+      try { await reader.getOwnedProject(id); }
+      catch(err) { if(err?.status!==403 || err?.code!=="FORBIDDEN") throw err; checks[label]=true; }
+    }
+    const ok=Object.values(checks).every(Boolean);
+    return {status:ok?200:409,body:{ok,checks}};
+  } catch(err) {
+    return {status:err?.status===401?401:err?.status===403?403:503,body:{error:"Diagnostic unavailable"}};
+  }
+}
 export function publicConfig(env = {}) {
   const url = env.SUPABASE_URL;
   const key = env.SUPABASE_PUBLISHABLE_KEY;
@@ -23,7 +60,7 @@ pre{white-space:pre-wrap;overflow-wrap:anywhere;padding:16px;border:1px solid #8
 small{display:block;color:inherit;opacity:.8}
 </style></head>
 <body><main><h1>VDCrafts — test de préproduction</h1>
-<p>Deux comptes fictifs uniquement. N’utilise aucun mot de passe réel. Ce test n’enregistre aucune session et ne modifie aucun projet.</p>
+<p>Deux comptes fictifs uniquement. N’utilise aucun mot de passe réel. Ce test n’enregistre aucune session et ne modifie aucun projet. Il vérifie aussi la lecture de supports fictifs par leur propriétaire.</p>
 <form id="check">
 <label for="account">Compte de test</label>
 <select id="account"><option value="test-a@example.com">test-a@example.com</option><option value="test-b@example.com">test-b@example.com</option></select>
@@ -101,6 +138,15 @@ form.addEventListener("submit",async event=>{
       const auth=await request("/rest/v1/"+table+"?select=id&limit=1",accessToken);
       lines.push(table+" / connecté : "+denial(auth));
     }
+    const guestOwner=await safeFetch("/owner-check");
+    lines.push("Backend / visiteur : "+denial(guestOwner));
+    const owner=await safeFetch("/owner-check",{headers:{Authorization:"Bearer "+accessToken}});
+    const outcome=await owner.json();
+    if(owner.ok && outcome.ok===true){
+      for(const [key,label] of [["ownDetail","Son projet"],["ownList","Sa liste"],["foreignDenied","Projet de l’autre compte refusé"],["missingDenied","Projet inexistant refusé"]]){
+        lines.push(label+" : "+(outcome.checks?.[key]===true?"OK":"ÉCHEC"));
+      }
+    }else{lines.push("Backend / connecté : "+(owner.status===503?"À configurer ou à vérifier":"ÉCHEC (HTTP "+owner.status+")"));}
   }catch{lines.push("Test interrompu : erreur réseau ou réponse invalide.")}
   finally{
     password="";
@@ -140,6 +186,11 @@ export default {
     if (request.method !== "GET") return reply("Method Not Allowed","text/plain",405);
     if (path === "/health") return reply(JSON.stringify({ok:true,supabaseConfigured:!!config}),"application/json");
     if (path === "/config") return reply(JSON.stringify(config ?? {error:"Not configured"}),"application/json",config ? 200 : 503);
+    if (path === "/owner-check") {
+      if(new URL(request.url).search) return reply(JSON.stringify({error:"Invalid input"}),"application/json",400);
+      const {status,body}=await ownerCheck(request,env);
+      return reply(JSON.stringify(body),"application/json",status);
+    }
     if (path === "/check.js") return reply(CLIENT,"text/javascript; charset=utf-8");
     if (path === "/") return reply(PAGE,"text/html; charset=utf-8");
     return reply("Not Found","text/plain",404);
