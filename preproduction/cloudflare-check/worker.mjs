@@ -3,6 +3,8 @@
 import { verifySupabaseUser } from "../../src/lib/supabase-auth.server.js";
 import { createSupabaseProjectReader } from "../../src/lib/supabase-project-read.server.js";
 
+import { storageCheck } from "./storage-check.mjs";
+
 const FIXTURES = Object.freeze({"test-a@example.com":"vdcrafts-preprod-fixture-a","test-b@example.com":"vdcrafts-preprod-fixture-b"});
 
 // Diagnostic only. No arbitrary project ID, table, SQL, file or data is accepted.
@@ -60,13 +62,13 @@ pre{white-space:pre-wrap;overflow-wrap:anywhere;padding:16px;border:1px solid #8
 small{display:block;color:inherit;opacity:.8}
 </style></head>
 <body><main><h1>VDCrafts — test de préproduction</h1>
-<p>Deux comptes fictifs uniquement. N’utilise aucun mot de passe réel. Ce test n’enregistre aucune session et ne modifie aucun projet. Il vérifie aussi la lecture de supports fictifs par leur propriétaire.</p>
+<p>Deux comptes fictifs uniquement. N’utilise aucun mot de passe réel. Ce test n’enregistre aucune session et ne modifie aucun projet. Il vérifie la lecture des supports et le stockage privé de deux images fictives temporaires.</p>
 <form id="check">
 <label for="account">Compte de test</label>
 <select id="account"><option value="test-a@example.com">test-a@example.com</option><option value="test-b@example.com">test-b@example.com</option></select>
 <label for="password">Mot de passe fictif</label>
 <input id="password" type="password" required autocomplete="off">
-<button id="run" type="submit" disabled>Tester la connexion</button>
+<button id="run" type="submit" disabled>Tester la connexion et le stockage</button>
 <small>Le mot de passe est transmis directement à Supabase, jamais au Worker.</small>
 </form>
 <pre id="result" aria-live="polite">Vérification de la configuration…</pre>
@@ -147,6 +149,18 @@ form.addEventListener("submit",async event=>{
         lines.push(label+" : "+(outcome.checks?.[key]===true?"OK":"ÉCHEC"));
       }
     }else{lines.push("Backend / connecté : "+(owner.status===503?"À configurer ou à vérifier":"ÉCHEC (HTTP "+owner.status+")"));}
+    if(owner.ok && outcome.ok===true){
+      const guestStorage=await safeFetch("/storage-check",{method:"POST"});
+      lines.push("Stockage / visiteur backend : "+denial(guestStorage));
+      const storage=await safeFetch("/storage-check",{method:"POST",headers:{Authorization:"Bearer "+accessToken}});
+      const stored=await storage.json();
+      if(stored.checks){
+        for(const [key,label] of [["uploaded","Images fictives déposées"],["ownBytes","Son image intacte"],["foreignExists","Autre image présente"],["publicDenied","Lien public refusé"],["visitorDenied","Stockage direct visiteur refusé"],["directUserDenied","Stockage direct connecté refusé"],["foreignDirectDenied","Image étrangère directe refusée"],["signedRead","Lecture avec lien signé"],["foreignSignDenied","Signature étrangère refusée"],["cleaned","Images temporaires supprimées"]]){
+          lines.push(label+" : "+(stored.checks[key]===true?"OK":"ÉCHEC / non vérifié"));
+        }
+      }else{lines.push("Stockage : À vérifier (HTTP "+storage.status+")");}
+    }else{lines.push("Stockage : non testé (backend non validé)");}
+
   }catch{lines.push("Test interrompu : erreur réseau ou réponse invalide.")}
   finally{
     password="";
@@ -183,6 +197,11 @@ export default {
     const path = new URL(request.url).pathname;
     const reply = (body, type, status = 200) =>
       new Response(body,{status,headers:headers(config,type)});
+    if (path === "/storage-check") {
+      if(request.method!=="POST") return reply("Method Not Allowed","text/plain",405);
+      const {status,body}=await storageCheck(request,env);
+      return reply(JSON.stringify(body),"application/json",status);
+    }
     if (request.method !== "GET") return reply("Method Not Allowed","text/plain",405);
     if (path === "/health") return reply(JSON.stringify({ok:true,supabaseConfigured:!!config}),"application/json");
     if (path === "/config") return reply(JSON.stringify(config ?? {error:"Not configured"}),"application/json",config ? 200 : 503);
