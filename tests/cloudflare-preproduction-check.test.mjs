@@ -1,5 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import worker, { publicConfig, ownerCheck } from "../preproduction/cloudflare-check/worker.mjs";
 
 const testEnv={
@@ -8,6 +9,13 @@ const testEnv={
   SUPABASE_SECRET_KEY:"z".repeat(32),
 };
 const get=(path,env=testEnv,method="GET")=>worker.fetch(new Request("https://worker.example.test"+path,{method}),env);
+
+test("preproduction Worker enables fail-closed redirect handling and retains runtime variables",()=>{
+  const config=JSON.parse(readFileSync(new URL("../preproduction/cloudflare-check/wrangler.jsonc",import.meta.url),"utf8"));
+  assert.ok(config.compatibility_flags?.includes("fetch_redirect_error"));
+  assert.equal(config.keep_vars,true);
+  assert.equal(config.preview_urls,false);
+});
 
 test("only a Supabase HTTPS URL and publishable key are accepted",()=>{
   assert.equal(publicConfig({...testEnv,SUPABASE_URL:"https://evil.example.com"}),null);
