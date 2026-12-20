@@ -39,9 +39,40 @@ async function denied(response, publicRoute=false) {
     (String(b?.statusCode)==="403" && b?.error==="Unauthorized");
 }
 
+// A network POST may represent an empty body as a non-null ReadableStream.
+// Accept only EOF (zero bytes); don't buffer caller content, accept a claimed
+// Content-Length as proof of emptiness, or wait indefinitely for a stream.
+async function emptyBody(request) {
+  const length=request.headers.get("Content-Length");
+  if(length!==null && length!=="0") return false;
+  if(request.body===null) return true;
+  let reader,timer,complete=false;
+  try {
+    reader=request.body.getReader();
+    const deadline=new Promise(resolve=>{timer=setTimeout(()=>resolve(null),2000);});
+    for(let i=0;i<4;i++){
+      const part=await Promise.race([reader.read(),deadline]);
+      if(!part) return false;
+      if(part.done){complete=true;return true;}
+      if(part.value?.byteLength!==0) return false;
+    }
+    return false;
+  } catch {
+    return false;
+  } finally {
+    clearTimeout(timer);
+    if(reader && !complete) {
+      // Cancellation may itself be slow; it must not block the rejection.
+      try { void reader.cancel().catch(()=>{}); } catch {}
+    }
+  }
+}
+
 export async function storageCheck(request, env, fetchImpl=globalThis.fetch) {
-  if(request.method!=="POST" || request.body!==null || new URL(request.url).search)
+  if(request.method!=="POST" || new URL(request.url).search)
     return {status:400,body:{error:"Invalid input"}};
+  if(!await emptyBody(request))
+    return {status:400,body:{error:"Request body must be empty"}};
   const authorization=request.headers.get("Authorization");
   if(!authorization) return {status:401,body:{error:"Authentication required"}};
   const config={url:env.SUPABASE_URL,publishableKey:env.SUPABASE_PUBLISHABLE_KEY,secretKey:env.SUPABASE_SECRET_KEY};

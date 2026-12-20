@@ -133,3 +133,55 @@ test("failed cleanup prevents success",async()=>{
   assert.equal(result.body.ok,false);
   assert.equal(result.body.checks.cleaned,false);
 });
+
+test("network-style empty POST streams are accepted for both visitor rejection and authenticated checks",async()=>{
+  for(const length of [null,"0"]){
+    for(const authorization of [null,bearer]){
+      const u=upstream();
+      const headers=new Headers();
+      if(length!==null)headers.set("Content-Length",length);
+      if(authorization)headers.set("Authorization",authorization);
+      const r=request({headers,duplex:"half",body:new ReadableStream({start(c){c.close();}})});
+      assert.notEqual(r.body,null);
+      const result=await storageCheck(r,env,u.fetch);
+      assert.equal(result.status,authorization?200:401);
+      if(authorization)assert.ok(Object.values(result.body.checks).every(Boolean));
+      else assert.equal(u.calls.length,0);
+      assert.equal(u.files.size,0);
+    }
+  }
+});
+
+test("zero length buffer and zero-byte stream are accepted, including the Worker route",async()=>{
+  for(const body of [new Uint8Array(0),new ReadableStream({start(c){c.enqueue(new Uint8Array(0));c.close();}})]){
+    const r=request({headers:{},body,duplex:"half"});
+    assert.notEqual(r.body,null);
+    assert.equal((await worker.fetch(r,env)).status,401);
+  }
+});
+
+test("streamed payloads are rejected even with a claimed zero Content-Length",async()=>{
+  for(const headers of [{Authorization:bearer},{Authorization:bearer,"Content-Length":"0"},{Authorization:bearer,"Content-Length":"1"}]){
+    const u=upstream();
+    const r=request({headers,duplex:"half",body:new ReadableStream({start(c){c.enqueue(new Uint8Array([0]));c.close();}})});
+    assert.equal((await storageCheck(r,env,u.fetch)).status,400);
+    assert.equal(u.calls.length,0);
+  }
+});
+
+test("failed, locked and stalled request streams fail closed without contacting Supabase",async()=>{
+  const u=upstream();
+  const broken=request({duplex:"half",body:new ReadableStream({start(c){c.error(new Error("synthetic read failure"));}})});
+  assert.equal((await storageCheck(broken,env,u.fetch)).status,400);
+  const locked=request({duplex:"half",body:new ReadableStream({start(c){c.close();}})});
+  const reader=locked.body.getReader();
+  assert.equal((await storageCheck(locked,env,u.fetch)).status,400);
+  reader.releaseLock();
+  let cancelled=false;
+  const stalled=request({duplex:"half",body:new ReadableStream({cancel(){cancelled=true;}})});
+  const start=Date.now();
+  assert.equal((await storageCheck(stalled,env,u.fetch)).status,400);
+  assert.ok(Date.now()-start<5000);
+  assert.equal(cancelled,true);
+  assert.equal(u.calls.length,0);
+});
