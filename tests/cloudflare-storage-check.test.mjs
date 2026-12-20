@@ -7,7 +7,7 @@ const bearer="Bearer fake.test.token";
 const id="12345678-0000-4000-8000-000000000001";
 const request=(options={})=>new Request("https://worker.example.test/storage-check",{method:"POST",headers:{Authorization:bearer},...options});
 const missing=()=>Response.json({code:"NoSuchKey",message:"Object not found"},{status:404});
-function upstream({email="test-a@example.com",role="user",leak=false,failUpload=false,badLink=false,failDelete=false,foreignAllowed=false,arbitraryError=false}={}){
+function upstream({email="test-a@example.com",role="user",leak=false,failUpload=false,badLink=false,failDelete=false,foreignAllowed=false,arbitraryError=false,expiredAllowed=false}={}){
   const files=new Map(),calls=[];
   let uploads=0;
   const own=email==="test-b@example.com"?"vdcrafts-preprod-fixture-b":"vdcrafts-preprod-fixture-a";
@@ -54,13 +54,15 @@ function upstream({email="test-a@example.com",role="user",leak=false,failUpload=
     }
     if(p.includes("/sign/")&&options.method==="POST"){
       assert.equal(options.headers.apikey,env.SUPABASE_SECRET_KEY);
-      assert.equal(JSON.parse(options.body).expiresIn,60);
+      const expires=JSON.parse(options.body).expiresIn;
+      assert.ok([60,10].includes(expires));
       assert.ok(files.has(key));
-      return Response.json({signedURL:badLink?"/object/sign/../../evil?token=fake":"/object/sign/project-files/"+key+"?token=fake"});
+      return Response.json({signedURL:badLink?"/object/sign/../../evil?token=fake":"/object/sign/project-files/"+key+"?token=fake"+expires});
     }
     if(p.includes("/sign/")){
       assert.deepEqual(options.headers,{});
-      assert.equal(u.searchParams.get("token"),"fake");
+      assert.ok(["fake60","fake10"].includes(u.searchParams.get("token")));
+      if(u.searchParams.get("token")==="fake10"&&!expiredAllowed)return Response.json({code:"InvalidJWT",message:"JWT expired"},{status:401});
       return files.has(key)?new Response(files.get(key)):missing();
     }
     if(!files.has(key))return missing();
@@ -79,13 +81,13 @@ function upstream({email="test-a@example.com",role="user",leak=false,failUpload=
 test("both test accounts upload two distinct PNGs, read only own signed file and clean up",async()=>{
   for(const email of ["test-a@example.com","test-b@example.com"]){
     const u=upstream({email});
-    const result=await storageCheck(request(),env,u.fetch);
+    const result=await storageCheck(request(),env,u.fetch,async ms=>assert.equal(ms,12000));
     assert.equal(result.status,200);
     assert.ok(Object.values(result.body.checks).every(Boolean));
-    assert.equal(Object.keys(result.body.checks).length,10);
+    assert.equal(Object.keys(result.body.checks).length,11);
     assert.equal(u.files.size,0);
     const signatures=u.calls.filter(c=>c.method==="POST"&&c.url.includes("/object/sign/"));
-    assert.equal(signatures.length,1);
+    assert.equal(signatures.length,2);
     assert.match(signatures[0].url,email.startsWith("test-a")?/fixture-a\//:/fixture-b\//);
     const resultText=JSON.stringify(result);
     assert.ok(!resultText.includes("token")&&!resultText.includes(env.SUPABASE_SECRET_KEY)&&!resultText.includes("diagnostic-v1"));
@@ -108,7 +110,7 @@ test("no storage access by visitors, non-test accounts, admins or arbitrary inpu
 test("open storage or unexpected HTTP 400 is never counted as a valid denial",async()=>{
   for(const options of [{leak:true},{arbitraryError:true}]){
     const u=upstream(options);
-    const result=await storageCheck(request(),env,u.fetch);
+    const result=await storageCheck(request(),env,u.fetch,async ms=>assert.equal(ms,12000));
     assert.equal(result.status,409);
     assert.equal(result.body.checks.publicDenied,false);
     assert.equal(result.body.checks.visitorDenied,false);
@@ -120,7 +122,7 @@ test("open storage or unexpected HTTP 400 is never counted as a valid denial",as
 test("cleanup is attempted after ambiguous upload error, unsafe signed URL and unexpected foreign access",async()=>{
   for(const options of [{failUpload:true},{badLink:true},{foreignAllowed:true}]){
     const u=upstream(options);
-    const result=await storageCheck(request(),env,u.fetch);
+    const result=await storageCheck(request(),env,u.fetch,async ms=>assert.equal(ms,12000));
     assert.equal(result.body.ok,false);
     assert.equal(result.body.checks.cleaned,true);
     assert.equal(u.files.size,0);
@@ -129,7 +131,7 @@ test("cleanup is attempted after ambiguous upload error, unsafe signed URL and u
 });
 test("failed cleanup prevents success",async()=>{
   const u=upstream({failDelete:true});
-  const result=await storageCheck(request(),env,u.fetch);
+  const result=await storageCheck(request(),env,u.fetch,async ms=>assert.equal(ms,12000));
   assert.equal(result.body.ok,false);
   assert.equal(result.body.checks.cleaned,false);
 });
@@ -143,7 +145,7 @@ test("network-style empty POST streams are accepted for both visitor rejection a
       if(authorization)headers.set("Authorization",authorization);
       const r=request({headers,duplex:"half",body:new ReadableStream({start(c){c.close();}})});
       assert.notEqual(r.body,null);
-      const result=await storageCheck(r,env,u.fetch);
+      const result=await storageCheck(r,env,u.fetch,async ms=>assert.equal(ms,12000));
       assert.equal(result.status,authorization?200:401);
       if(authorization)assert.ok(Object.values(result.body.checks).every(Boolean));
       else assert.equal(u.calls.length,0);
@@ -164,7 +166,7 @@ test("streamed payloads are rejected even with a claimed zero Content-Length",as
   for(const headers of [{Authorization:bearer},{Authorization:bearer,"Content-Length":"0"},{Authorization:bearer,"Content-Length":"1"}]){
     const u=upstream();
     const r=request({headers,duplex:"half",body:new ReadableStream({start(c){c.enqueue(new Uint8Array([0]));c.close();}})});
-    assert.equal((await storageCheck(r,env,u.fetch)).status,400);
+    assert.equal((await storageCheck(r,env,u.fetch,async ms=>assert.equal(ms,12000))).status,400);
     assert.equal(u.calls.length,0);
   }
 });
@@ -184,4 +186,12 @@ test("failed, locked and stalled request streams fail closed without contacting 
   assert.ok(Date.now()-start<5000);
   assert.equal(cancelled,true);
   assert.equal(u.calls.length,0);
+});
+
+test("an expired link that still serves the file cannot pass",async()=>{
+  const u=upstream({expiredAllowed:true});
+  const result=await storageCheck(request(),env,u.fetch,async ms=>assert.equal(ms,12000));
+  assert.equal(result.body.ok,false);
+  assert.equal(result.body.checks.expiredDenied,false);
+  assert.equal(u.files.size,0);
 });

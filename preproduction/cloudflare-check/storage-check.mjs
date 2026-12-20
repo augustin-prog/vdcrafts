@@ -42,7 +42,7 @@ async function denied(response, publicRoute=false) {
 // A network POST may represent an empty body as a non-null ReadableStream.
 // Accept only EOF (zero bytes); don't buffer caller content, accept a claimed
 // Content-Length as proof of emptiness, or wait indefinitely for a stream.
-async function emptyBody(request) {
+export async function emptyBody(request) {
   const length=request.headers.get("Content-Length");
   if(length!==null && length!=="0") return false;
   if(request.body===null) return true;
@@ -68,7 +68,7 @@ async function emptyBody(request) {
   }
 }
 
-export async function storageCheck(request, env, fetchImpl=globalThis.fetch) {
+export async function storageCheck(request, env, fetchImpl=globalThis.fetch, wait=ms=>new Promise(resolve=>setTimeout(resolve,ms))) {
   if(request.method!=="POST" || new URL(request.url).search)
     return {status:400,body:{error:"Invalid input"}};
   if(!await emptyBody(request))
@@ -81,7 +81,7 @@ export async function storageCheck(request, env, fetchImpl=globalThis.fetch) {
     return {status:503,body:{error:"Diagnostic not configured"}};
 
   const checks={uploaded:false,ownBytes:false,foreignExists:false,publicDenied:false,visitorDenied:false,
-    directUserDenied:false,foreignDirectDenied:false,signedRead:false,foreignSignDenied:false,cleaned:false};
+    directUserDenied:false,foreignDirectDenied:false,signedRead:false,foreignSignDenied:false,expiredDenied:false,cleaned:false};
   const paths=[];
   // All requests remain on the preproduction origin. Never follow redirects.
   const call=(route,{method="GET",headers={},body}={})=>fetchImpl(URL_BASE+"/storage/v1"+route,{
@@ -92,12 +92,12 @@ export async function storageCheck(request, env, fetchImpl=globalThis.fetch) {
   const jwt={...publishable,Authorization:authorization};
   const objectRoute=(path)=>"/object/authenticated/"+BUCKET+"/"+path;
   const read=(path,headers)=>call(objectRoute(path),{headers});
-  const sign=async(reader,id,path)=>{
+  const sign=async(reader,id,path,expiresIn=60)=>{
     const detail=await reader.getOwnedProject(id); // deny before signing
     if(detail.id!==id || detail.content?.diagnostic!=="owner-isolation-v1" ||
        !path.startsWith("diagnostic-v1/"+id+"/")) throw unavailable();
     const res=await call("/object/sign/"+BUCKET+"/"+path,{method:"POST",
-      headers:{...privileged,"Content-Type":"application/json"},body:JSON.stringify({expiresIn:60})});
+      headers:{...privileged,"Content-Type":"application/json"},body:JSON.stringify({expiresIn})});
     if(!res.ok) throw unavailable();
     const value=(await res.json()).signedURL;
     if(typeof value!=="string" || !value.startsWith("/object/sign/")) throw unavailable();
@@ -140,6 +140,20 @@ export async function storageCheck(request, env, fetchImpl=globalThis.fetch) {
     checks.signedRead=await matches(await call(signed),PIXELS[0]);
     try { await sign(reader,other,otherPath); }
     catch(error){ if(error?.status!==403 || error?.code!=="FORBIDDEN") throw error; checks.foreignSignDenied=true; }
+    // Never use the short-lived URL before expiration: this avoids an existing
+    // CDN cache hit. The long-lived positive read above proves the file is accessible.
+    const short=await sign(reader,own,ownPath,10);
+    if(short===signed) throw unavailable();
+    await wait(12000);
+    const expiration=await call(short);
+    if(!expiration.ok && [400,401,403].includes(expiration.status)){
+      const body=await expiration.json().catch(()=>null);
+      checks.expiredDenied=(body?.code==="InvalidJWT" ||
+        (typeof body?.message==="string" && /^(jwt expired|token (has )?expired|the token has expired)\.?$/i.test(body.message))) &&
+        await matches(await read(ownPath,privileged),PIXELS[0]);
+    }else{
+      await expiration.body?.cancel();
+    }
     failure=409;
   } catch(error) {
     failure=error?.status===401?401:error?.status===403?403:503;

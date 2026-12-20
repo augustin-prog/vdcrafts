@@ -63,7 +63,8 @@ test("browser smoke test sends password only to Supabase, validates identity, an
   const fetch=async (url,options)=>{
     requests.push({url,options});
     if(url==="/config") return Response.json(publicConfig(testEnv));
-    if(url==="/storage-check") return options.headers?.Authorization?Response.json({ok:true,checks:{uploaded:true,ownBytes:true,foreignExists:true,publicDenied:true,visitorDenied:true,directUserDenied:true,foreignDirectDenied:true,signedRead:true,foreignSignDenied:true,cleaned:true}}):new Response(null,{status:401});
+    if(url==="/storage-check") return options.headers?.Authorization?Response.json({ok:true,checks:{uploaded:true,ownBytes:true,foreignExists:true,publicDenied:true,visitorDenied:true,directUserDenied:true,foreignDirectDenied:true,signedRead:true,foreignSignDenied:true,expiredDenied:true,cleaned:true}}):new Response(null,{status:401});
+    if(url==="/project-write-check") return options.headers?.Authorization?Response.json({ok:true,checks:{created:true,saved:true,visitorWriteDenied:true,userWriteDenied:true,foreignWriteDenied:true,foreignIntact:true,staleWriteDenied:true,trashed:true,restored:true,cleaned:true}}):new Response(null,{status:401});
     if(url==="/owner-check") return options.headers?.Authorization?Response.json({ok:true,checks:{ownDetail:true,ownList:true,foreignDenied:true,missingDenied:true}}):new Response(null,{status:401});
     assert.ok(url.startsWith(testEnv.SUPABASE_URL+"/"));
     if(url.endsWith("?grant_type=password")) return Response.json({access_token:"t".repeat(20)});
@@ -80,10 +81,12 @@ test("browser smoke test sends password only to Supabase, validates identity, an
   assert.match(elements.result.textContent,/Connexion : OK/);
   assert.match(elements.result.textContent,/Identité confirmée : OK/);
   assert.match(elements.result.textContent,/Fin de session : OK/);
-  assert.equal((elements.result.textContent.match(/accès refusé/g)||[]).length,8);
+  assert.equal((elements.result.textContent.match(/accès refusé/g)||[]).length,9);
   assert.match(elements.result.textContent,/Projet de l’autre compte refusé : OK/);
   assert.match(elements.result.textContent,/Images temporaires supprimées : OK/);
   assert.match(elements.result.textContent,/Signature étrangère refusée : OK/);
+  assert.match(elements.result.textContent,/Lien expiré refusé/);
+  assert.match(elements.result.textContent,/Restauration intacte : OK/);
   assert.ok(!elements.result.textContent.includes("t".repeat(20)));
   assert.equal(requests.filter(r=>r.options.body?.includes("p".repeat(20))).length,1);
   assert.ok(requests.find(r=>r.options.body?.includes("p".repeat(20))).url.startsWith(testEnv.SUPABASE_URL+"/auth/v1/token"));

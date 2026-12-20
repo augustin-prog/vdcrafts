@@ -4,6 +4,7 @@ import { verifySupabaseUser } from "../../src/lib/supabase-auth.server.js";
 import { createSupabaseProjectReader } from "../../src/lib/supabase-project-read.server.js";
 
 import { storageCheck } from "./storage-check.mjs";
+import { projectWriteCheck } from "./project-write-check.mjs";
 
 const FIXTURES = Object.freeze({"test-a@example.com":"vdcrafts-preprod-fixture-a","test-b@example.com":"vdcrafts-preprod-fixture-b"});
 
@@ -62,13 +63,13 @@ pre{white-space:pre-wrap;overflow-wrap:anywhere;padding:16px;border:1px solid #8
 small{display:block;color:inherit;opacity:.8}
 </style></head>
 <body><main><h1>VDCrafts — test de préproduction</h1>
-<p>Deux comptes fictifs uniquement. N’utilise aucun mot de passe réel. Ce test n’enregistre aucune session et ne modifie aucun projet. Il vérifie la lecture des supports et le stockage privé de deux images fictives temporaires.</p>
+<p>Deux comptes fictifs uniquement. N’utilise aucun mot de passe réel. Ce test n’enregistre aucune session et ne modifie aucun projet réel. Il vérifie la lecture des supports et le stockage privé et les modifications de projets fictifs temporaires.</p>
 <form id="check">
 <label for="account">Compte de test</label>
 <select id="account"><option value="test-a@example.com">test-a@example.com</option><option value="test-b@example.com">test-b@example.com</option></select>
 <label for="password">Mot de passe fictif</label>
 <input id="password" type="password" required autocomplete="off">
-<button id="run" type="submit" disabled>Tester la connexion et le stockage</button>
+<button id="run" type="submit" disabled>Tester connexion, stockage et modifications</button>
 <small>Le mot de passe est transmis directement à Supabase, jamais au Worker.</small>
 </form>
 <pre id="result" aria-live="polite">Vérification de la configuration…</pre>
@@ -155,10 +156,19 @@ form.addEventListener("submit",async event=>{
       const storage=await safeFetch("/storage-check",{method:"POST",headers:{Authorization:"Bearer "+accessToken}});
       const stored=await storage.json();
       if(stored.checks){
-        for(const [key,label] of [["uploaded","Images fictives déposées"],["ownBytes","Son image intacte"],["foreignExists","Autre image présente"],["publicDenied","Lien public refusé"],["visitorDenied","Stockage direct visiteur refusé"],["directUserDenied","Stockage direct connecté refusé"],["foreignDirectDenied","Image étrangère directe refusée"],["signedRead","Lecture avec lien signé"],["foreignSignDenied","Signature étrangère refusée"],["cleaned","Images temporaires supprimées"]]){
+        for(const [key,label] of [["uploaded","Images fictives déposées"],["ownBytes","Son image intacte"],["foreignExists","Autre image présente"],["publicDenied","Lien public refusé"],["visitorDenied","Stockage direct visiteur refusé"],["directUserDenied","Stockage direct connecté refusé"],["foreignDirectDenied","Image étrangère directe refusée"],["signedRead","Lecture avec lien signé"],["foreignSignDenied","Signature étrangère refusée"],["expiredDenied","Lien expiré refusé (hors cache)"],["cleaned","Images temporaires supprimées"]]){
           lines.push(label+" : "+(stored.checks[key]===true?"OK":"ÉCHEC / non vérifié"));
         }
       }else{lines.push("Stockage : À vérifier (HTTP "+storage.status+")");}
+      const guestWrite=await safeFetch("/project-write-check",{method:"POST"});
+      lines.push("Modifications / visiteur backend : "+denial(guestWrite));
+      const writes=await safeFetch("/project-write-check",{method:"POST",headers:{Authorization:"Bearer "+accessToken}});
+      const written=await writes.json();
+      if(written.checks){
+        for(const [key,label] of [["created","Projets temporaires créés"],["saved","Modification enregistrée"],["visitorWriteDenied","Modification directe visiteur refusée"],["userWriteDenied","Modification directe connecté refusée"],["foreignWriteDenied","Modification du projet d’autrui refusée"],["foreignIntact","Projet d’autrui intact"],["staleWriteDenied","Ancienne version refusée"],["trashed","Mise en corbeille"],["restored","Restauration intacte"],["cleaned","Projets temporaires supprimés"]]){
+          lines.push(label+" : "+(written.checks[key]===true?"OK":"ÉCHEC / non vérifié"));
+        }
+      }else{lines.push("Modifications : À vérifier (HTTP "+writes.status+")");}
     }else{lines.push("Stockage : non testé (backend non validé)");}
 
   }catch{lines.push("Test interrompu : erreur réseau ou réponse invalide.")}
@@ -197,6 +207,11 @@ export default {
     const path = new URL(request.url).pathname;
     const reply = (body, type, status = 200) =>
       new Response(body,{status,headers:headers(config,type)});
+    if (path === "/project-write-check") {
+      if(request.method!=="POST") return reply("Method Not Allowed","text/plain",405);
+      const {status,body}=await projectWriteCheck(request,env);
+      return reply(JSON.stringify(body),"application/json",status);
+    }
     if (path === "/storage-check") {
       if(request.method!=="POST") return reply("Method Not Allowed","text/plain",405);
       const {status,body}=await storageCheck(request,env);
