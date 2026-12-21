@@ -5,6 +5,7 @@ import { parseSupabaseBearer } from "./supabase-auth.server.js";
 import { verifyActiveSupabaseSession, assertActiveSupabaseSession } from "./supabase-active-session.server.js";
 import { createSupabaseProjectReader } from "./supabase-project-read.server.js";
 import { writeOwnedSupabaseProject } from "./supabase-project-write.server.js";
+import { previewLibrary } from "./supabase-preview-library.server.js";
 import { uploadPreviewProjectFile, uploadHeaders } from "./supabase-project-upload.server.js";
 import { readOwnedProjectFile } from "./supabase-project-file.server.js";
 
@@ -27,7 +28,7 @@ const ID=/^[a-zA-Z0-9_-]{1,80}$(?![\s\S])/;
 const validId=x=>typeof x==="string"&&ID.test(x);
 const ERRORS=Object.freeze({
   400:new Set(["INVALID_INPUT"]),401:new Set(["UNAUTHORIZED"]),
-  403:new Set(["FORBIDDEN","PROJECT_QUOTA","FOLDER_QUOTA","CONTENT_QUOTA","STORAGE_QUOTA","TRASH_STATE"]),
+  403:new Set(["FORBIDDEN","PROJECT_QUOTA","FOLDER_QUOTA","CONTENT_QUOTA","STORAGE_QUOTA","TRASH_STATE","LIBRARY_QUOTA"]),
   409:new Set(["STALE_REVISION"]),413:new Set(["PAYLOAD_TOO_LARGE"]),
   429:new Set(["AUTH_UNAVAILABLE"]),503:new Set(["DATA_UNAVAILABLE","AUTH_UNAVAILABLE","SESSION_UNAVAILABLE","FILE_UNAVAILABLE","WRITE_UNAVAILABLE"]),
 });
@@ -99,6 +100,8 @@ export async function serveSupabaseProjectApi(request,config,{fetchImpl=globalTh
         Object.hasOwn(input,"limit")&&(!Number.isSafeInteger(input.limit)||input.limit<1||input.limit>100))throw invalid();
     }else if(action==="file"){
       if(!exact(input,["id","reference"])||!validId(input.id)||typeof input.reference!=="string"||input.reference.length>140)throw invalid();
+    }else if(action==="library"){
+      if(scope?.allowsLibrary!==true)throw denied();
     }else if(action!=="write"&&!(rawUpload&&action==="upload"))throw invalid();
 
     const active=await verifyActiveSupabaseSession(authorization,config,fetchImpl);
@@ -131,6 +134,11 @@ export async function serveSupabaseProjectApi(request,config,{fetchImpl=globalTh
     const stillActive=async()=>{
       if(!await assertActiveSupabaseSession(authorization,config,active.id,fetchImpl))throw unauth();
     };
+    if(action==="library"){
+      const result=await previewLibrary(input,active,config,fetchImpl);
+      await stillActive();
+      return reply(200,{data:result});
+    }
     if(action==="upload"){
       const project=await scopedProject(input.id);
       return reply(200,{data:await uploadPreviewProjectFile(request,config,project,active,{

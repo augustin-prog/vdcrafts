@@ -15,11 +15,12 @@ const messages=Object.freeze({
   FOLDER_QUOTA:"Votre limite de dossiers est atteinte.",
   CONTENT_QUOTA:"Ce support dépasse les limites de votre offre.",
   STORAGE_QUOTA:"Votre espace de stockage est plein.",
+  LIBRARY_QUOTA:"La bibliothèque contient déjà 50 composants.",
   PAYLOAD_TOO_LARGE:"Ce support dépasse la limite technique de 10 Mo.",
   INVALID_INPUT:"Les données du support sont invalides.",
 });
 const statusCodes=Object.freeze({
-  400:["INVALID_INPUT"],401:["UNAUTHORIZED"],403:["FORBIDDEN","TRASH_STATE","PROJECT_QUOTA","FOLDER_QUOTA","CONTENT_QUOTA","STORAGE_QUOTA"],
+  400:["INVALID_INPUT"],401:["UNAUTHORIZED"],403:["FORBIDDEN","TRASH_STATE","PROJECT_QUOTA","FOLDER_QUOTA","CONTENT_QUOTA","STORAGE_QUOTA","LIBRARY_QUOTA"],
   409:["STALE_REVISION"],413:["PAYLOAD_TOO_LARGE"]
 });
 function failure(status=503,code="DATA_UNAVAILABLE"){
@@ -60,6 +61,7 @@ export function createSupabaseProjectClient({getAccessToken,fetchImpl=globalThis
     list:(options={})=>call("list",options),
     get:id=>call("get",{id}),
     write:command=>call("write",command),
+    library:command=>call("library",command),
     file:(id,reference,signal)=>call("file",{id,reference},signal),
     async upload(id,file,signal){
       if(typeof id!=="string"||!ID.test(id)||!(file instanceof Blob)||!["image/png","image/jpeg","image/webp"].includes(file.type)||file.size<1)throw failure(400,"INVALID_INPUT");

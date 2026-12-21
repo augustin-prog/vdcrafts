@@ -10,6 +10,7 @@ const UUID=/^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i;
 const titleAllowed=title=>typeof title==="string"&&title.startsWith(PREFIX)&&title.trim().length>PREFIX.trim().length&&title.length<=200;
 export const previewScope=Object.freeze({
   allowsUpload:true,
+  allowsLibrary:true,
   allowsProject:p=>!!p&&UUID.test(p.id)&&titleAllowed(p.title)&&p.share_mode==="none",
   allowsCommand:command=>{
     if(!command||!["create","save","trash","restore"].includes(command.action))return false;

@@ -15,6 +15,7 @@ export default defineConfig({
     ...["@tanstack/react-start","@/lib/project-fns","@/lib/ai-presentation-fns","@/lib/personal-component-fns","@/api/base44Client","@/lib/AuthContext"].map(find=>({find,replacement:here+"disabled-services.js"})),
     {find:"@/lib/editor/useFileUrl",replacement:here+"private-image.jsx"},
     {find:"@/lib/editor/useImageUpload",replacement:here+"private-image.jsx"},
+    {find:"@/lib/editor/usePersonalLibrary",replacement:here+"personal-library.jsx"},
     {find:"@",replacement:root+"src"}
   ]},
   css:{postcss:root},

@@ -1,22 +1,21 @@
 import { useEffect,useRef,useState } from "react";
-import { useServerFn } from "@tanstack/react-start";
-import { useAuth } from "@/lib/AuthContext";
+import {usePersonalLibrary} from "@/lib/editor/usePersonalLibrary";
 import { useLang } from "@/lib/i18n/LanguageContext";
 import { uid } from "@/lib/editor/model";
 import { componentSnapshot,componentCopies } from "@/lib/editor/personalComponents";
-import { listPersonalComponents,savePersonalComponent,readPersonalComponent,deletePersonalComponent } from "@/lib/personal-component-fns";
 import { toast } from "sonner";
 import { BookmarkPlus,Plus,Trash2 } from "lucide-react";
 const button="inline-flex items-center justify-center gap-1 rounded-md border border-border px-2 py-2 text-[11px] font-semibold hover:bg-accent disabled:opacity-50";
 export default function PersonalComponentsPanel({editor}){
- const {isAuthenticated,user}=useAuth();
+ const service=usePersonalLibrary();
+ const {isAuthenticated,user}=service;
  const {lang}=useLang(),L=(a,b)=>lang==="en"?b:a;
  if(!isAuthenticated||!user?.id)return <p className="p-3 text-xs text-muted-foreground">{L("Connectez-vous pour réutiliser vos composants dans tous vos supports.","Sign in to reuse components in all your projects.")}</p>;
- return <Library key={user.id} editor={editor}/>;
+ return <Library key={user.id} editor={editor} service={service}/>;
 }
-function Library({editor}){
+function Library({editor,service}){
  const {lang}=useLang(),L=(a,b)=>lang==="en"?b:a;
- const list=useServerFn(listPersonalComponents),save=useServerFn(savePersonalComponent),read=useServerFn(readPersonalComponent),remove=useServerFn(deletePersonalComponent);
+ const {list,save,read,remove}=service;
  const [items,setItems]=useState([]),[title,T]=useState(""),[query,Q]=useState(""),[busy,B]=useState(false),[error,E]=useState(false);
  const latest=useRef(editor);latest.current=editor;
  const alive=useRef(true);useEffect(()=>{alive.current=true;return()=>{alive.current=false;};},[]);
