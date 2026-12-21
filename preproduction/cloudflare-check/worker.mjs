@@ -6,6 +6,7 @@ import { createSupabaseProjectReader } from "../../src/lib/supabase-project-read
 import { storageCheck } from "./storage-check.mjs";
 import { projectWriteCheck } from "./project-write-check.mjs";
 import { sessionFileCheck } from "./session-file-check.mjs";
+import { transactionCheck } from "./transaction-check.mjs";
 
 const FIXTURES = Object.freeze({"test-a@example.com":"vdcrafts-preprod-fixture-a","test-b@example.com":"vdcrafts-preprod-fixture-b"});
 
@@ -71,7 +72,7 @@ small{display:block;color:inherit;opacity:.8}
 <label for="password">Mot de passe fictif</label>
 <input id="password" type="password" required autocomplete="off">
 <label for="suite">Vérification</label>
-<select id="suite"><option value="session">Session et lecture privée (nouveau)</option><option value="full">Tests précédents</option></select>
+<select id="suite"><option value="transaction">Écritures et quotas (nouveau)</option><option value="session">Session et lecture privée</option><option value="full">Tests précédents</option></select>
 <button id="run" type="submit" disabled>Lancer le test</button>
 <small>Le mot de passe est transmis directement à Supabase, jamais au Worker.</small>
 </form>
@@ -137,6 +138,19 @@ form.addEventListener("submit",async event=>{
       identity.is_anonymous!==true && typeof identity.id==="string";
     lines.push("Identité confirmée : "+(verified?"OK":"ÉCHEC"));
     if(!verified) return;
+    if(document.getElementById("suite")?.value==="transaction"){
+      const guest=await safeFetch("/transaction-check",{method:"POST"});
+      lines.push("Diagnostic / visiteur : "+denial(guest));
+      const response=await safeFetch("/transaction-check",{method:"POST",headers:{Authorization:"Bearer "+accessToken}});
+      const outcome=await response.json();
+      if(outcome.checks){
+        for(const [key,label] of [["created","Projet créé par transaction"],["measured","Pages et octets recalculés"],["contentQuotaDenied","Dépassement du quota refusé"],["saved","Sauvegarde enregistrée"],["staleDenied","Ancienne version refusée"],["foreignDenied","Écriture étrangère refusée"],["foreignIntact","Projet étranger intact"],["metadataSaved","Métadonnées enregistrées"],["trashed","Corbeille"],["trashDenied","Écriture en corbeille refusée"],["restored","Restauration intacte"],["visitorRpcDenied","RPC direct visiteur refusé"],["userRpcDenied","RPC direct connecté refusé"],["cleaned","Projets temporaires supprimés"]]){
+          lines.push(label+" : "+(outcome.checks[key]===true?"OK":"ÉCHEC / non vérifié"));
+        }
+        lines.push("Bilan : "+(response.ok&&outcome.ok===true?"OK":"À vérifier (HTTP "+response.status+")"));
+      }else{lines.push("Diagnostic : À vérifier (HTTP "+response.status+")");}
+      return;
+    }
     if(document.getElementById("suite")?.value==="session"){
       const guest=await safeFetch("/session-file-check",{method:"POST"});
       lines.push("Diagnostic / visiteur : "+denial(guest));
@@ -224,6 +238,11 @@ export default {
     const path = new URL(request.url).pathname;
     const reply = (body, type, status = 200) =>
       new Response(body,{status,headers:headers(config,type)});
+    if (path === "/transaction-check") {
+      if(request.method!=="POST") return reply("Method Not Allowed","text/plain",405);
+      const {status,body}=await transactionCheck(request,env);
+      return reply(JSON.stringify(body),"application/json",status);
+    }
     if (path === "/session-file-check") {
       if(request.method!=="POST") return reply("Method Not Allowed","text/plain",405);
       const {status,body}=await sessionFileCheck(request,env);

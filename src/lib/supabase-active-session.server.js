@@ -22,15 +22,15 @@ function verifiedClaims(token,userId){
  * The expected user ID comes from the independently authenticated reader.
  * A missing/revoked/expired session returns false; faults throw safely.
  */
-export async function assertActiveSupabaseSession(authorization,config,expectedUserId,fetchImpl=globalThis.fetch){
+async function resolveActiveSession(authorization,config,expectedUserId,fetchImpl){
   const token=parseSupabaseBearer(authorization);
-  if(!token||typeof expectedUserId!=="string"||!UUID.test(expectedUserId))return false;
+  if(!token)return null;
   const {url,publishableKey}=assertSupabaseAuthConfig(config);
   if(typeof config.secretKey!=="string"||!SECRET.test(config.secretKey))throw unavailable();
   const identity=await verifySupabaseUser(authorization,{url,publishableKey},fetchImpl);
-  if(!identity||identity.id!==expectedUserId)return false;
+  if(!identity||(expectedUserId!==undefined&&identity.id!==expectedUserId))return null;
   const claims=verifiedClaims(token,identity.id);
-  if(!claims)return false;
+  if(!claims)return null;
   try{
     const response=await fetchImpl(url+"/rest/v1/rpc/vdcrafts_active_session",{
       method:"POST",headers:{apikey:config.secretKey,"Content-Type":"application/json",Accept:"application/json"},
@@ -40,6 +40,16 @@ export async function assertActiveSupabaseSession(authorization,config,expectedU
     if(!response.ok)throw unavailable();
     const active=await response.json();
     if(typeof active!=="boolean")throw unavailable();
-    return active&&claims.exp>Math.floor(Date.now()/1000);
+    return active&&claims.exp>Math.floor(Date.now()/1000)?Object.freeze({id:identity.id,email:identity.email,sessionId:claims.session_id}):null;
   }catch{throw unavailable();}
+}
+
+
+// Server-only context for RPC calls. Never serialize this object to the browser.
+export async function verifyActiveSupabaseSession(authorization,config,fetchImpl=globalThis.fetch){
+  return resolveActiveSession(authorization,config,undefined,fetchImpl);
+}
+export async function assertActiveSupabaseSession(authorization,config,expectedUserId,fetchImpl=globalThis.fetch){
+  if(typeof expectedUserId!=="string"||!UUID.test(expectedUserId))return false;
+  return (await resolveActiveSession(authorization,config,expectedUserId,fetchImpl))!==null;
 }
