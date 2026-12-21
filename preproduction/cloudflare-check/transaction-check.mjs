@@ -20,12 +20,12 @@ export async function transactionCheck(request,env,fetchImpl=globalThis.fetch){
   if(config.url!==ORIGIN||!/^sb_publishable_[a-zA-Z0-9_-]{16,}$/.test(config.publishableKey??"")||!/^sb_secret_[a-zA-Z0-9_-]{16,}$/.test(config.secretKey??""))return result(503,{error:"Diagnostic not configured"});
   const checks={created:false,measured:false,contentQuotaDenied:false,saved:false,staleDenied:false,foreignDenied:false,foreignIntact:false,metadataSaved:false,trashed:false,trashDenied:false,restored:false,visitorRpcDenied:false,userRpcDenied:false,cleaned:false};
   const cleanup=[];
-  const requestRows=async(method,params,body)=>{
+  const requestRows=async(method,params,body,maxRows=1)=>{
     const u=new URL(ORIGIN+"/rest/v1/projects");
     u.search=new URLSearchParams({select:"id,owner_id,title,content,content_bytes,page_count,updated_date,deleted_at,share_mode,is_sample,favorite",...params});
     const r=await fetchImpl(u.toString(),{method,headers:{apikey:config.secretKey,Accept:"application/json",...(method!=="GET"?{Prefer:"return=representation","Content-Type":"application/json"}:{})},body:body===undefined?undefined:JSON.stringify(body),cache:"no-store",credentials:"omit",redirect:"error",signal:AbortSignal.timeout(8000)});
     if(!r.ok)throw unavailable();
-    const rows=await r.json();if(!Array.isArray(rows)||rows.length>1)throw unavailable();return rows;
+    const rows=await r.json();if(!Array.isArray(rows)||rows.length>maxRows)throw unavailable();return rows;
   };
   const filter=(owner,title)=>({owner_id:"eq."+owner,title:"eq."+title,share_mode:"eq.none"});
   const find=async(owner,title)=>{
@@ -91,14 +91,23 @@ export async function transactionCheck(request,env,fetchImpl=globalThis.fetch){
   }catch(e){failure=e?.status===401?401:e?.status===403?403:503;}
   finally{
     if(cleanup.length){
-      const results=await Promise.all(cleanup.map(async([owner,title])=>{
+      // Cloudflare Free permits only 50 external subrequests per invocation.
+      // Batch exactly the generated titles by their known fixture owner.
+      // Verify absence even if an unexpected share mode prevented deletion.
+      const byOwner=new Map();
+      for(const [owner,title] of cleanup){
+        if(!byOwner.has(owner))byOwner.set(owner,[]);
+        byOwner.get(owner).push(title);
+      }
+      checks.cleaned=true;
+      for(const [owner,titles] of byOwner){
         try{
-          const scope=filter(owner,title);
-          await requestRows("DELETE",scope);
-          return (await requestRows("GET",scope)).length===0;
-        }catch{return false;}
-      }));
-      checks.cleaned=results.every(Boolean);
+          if(!UUID.test(owner)||titles.some(t=>!/^vdcrafts-preprod-tx-[a-f0-9-]+-(own|foreign|quota|visitor|user)$/.test(t)))throw unavailable();
+          const scope={owner_id:"eq."+owner,title:"in.("+titles.join(",")+")"};
+          await requestRows("DELETE",{...scope,share_mode:"eq.none"},undefined,titles.length);
+          if((await requestRows("GET",scope,undefined,titles.length)).length!==0)checks.cleaned=false;
+        }catch{checks.cleaned=false;}
+      }
     }
   }
   const ok=Object.values(checks).every(Boolean);

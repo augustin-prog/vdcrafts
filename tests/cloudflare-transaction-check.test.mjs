@@ -7,14 +7,14 @@ const ids=["12345678-0000-4000-8000-000000000001","12345678-0000-4000-8000-00000
 const fx=["vdcrafts-preprod-fixture-a","vdcrafts-preprod-fixture-b"];
 const bearer=i=>"Bearer h."+Buffer.from(JSON.stringify({sub:ids[i],session_id:sid,role:"authenticated",exp:Math.floor(Date.now()/1000)+3600})).toString("base64url")+".s";
 const req=(token,path="/transaction-check",body)=>new Request("https://worker.example.test"+path,{method:"POST",headers:token?{Authorization:token}:{},body});
-function stub({index=0,invalidUser=false,leakRpc=false}={}){
+function stub({index=0,invalidUser=false,leakRpc=false,cleanupFailure=false}={}){
   const calls=[],rows=fx.map((id,i)=>({id,owner_id:ids[i],is_sample:true,title:"Fixture",content:{diagnostic:"owner-isolation-v1"},content_bytes:34,deleted_at:null,share_mode:"none",updated_date:"2026-12-21T00:00:00.000001+00:00"}));
   let n=1;
   const stamp=()=>`2026-12-21T00:00:00.${String(++n).padStart(6,"0")}+00:00`;
   const email=invalidUser?"other@example.com":`test-${index===0?"a":"b"}@example.com`;
   const fail=(status,code,message)=>Response.json({code,message},{status});
   const fetch=async(url,o)=>{
-    calls.push({url,o});const u=new URL(url);assert.equal(u.origin,env.SUPABASE_URL);assert.equal(o.cache,"no-store");assert.equal(o.redirect,"error");
+    calls.push({url,o});if(calls.length>50)throw Error("Cloudflare Free subrequest limit exceeded");const u=new URL(url);assert.equal(u.origin,env.SUPABASE_URL);assert.equal(o.cache,"no-store");assert.equal(o.redirect,"error");
     if(u.pathname==="/auth/v1/user")return Response.json({id:ids[index],email,email_confirmed_at:"2026-01-01T00:00:00Z"});
     if(u.pathname==="/rest/v1/rpc/vdcrafts_active_session")return Response.json(true);
     if(u.pathname==="/rest/v1/rpc/vdcrafts_write_project"){
@@ -39,9 +39,9 @@ function stub({index=0,invalidUser=false,leakRpc=false}={}){
     assert.equal(o.headers.apikey,env.SUPABASE_SECRET_KEY);
     if(u.pathname==="/rest/v1/profiles")return Response.json([{id:ids[index],role:"user",full_name:null}]);
     assert.equal(u.pathname,"/rest/v1/projects");
-    const matches=r=>[...u.searchParams].every(([k,v])=>!["owner_id","id","title","share_mode","is_sample"].includes(k)||String(r[k])===v.slice(3));
+    const matches=r=>[...u.searchParams].every(([k,v])=>!["owner_id","id","title","share_mode","is_sample"].includes(k)||(v.startsWith("in.(")?v.slice(4,-1).split(",").includes(String(r[k])):String(r[k])===v.slice(3)));
     if(o.method==="POST"){const p=JSON.parse(o.body);const r={...p,id:crypto.randomUUID(),updated_date:stamp(),deleted_at:null};rows.push(r);return Response.json([r]);}
-    if(o.method==="DELETE"){const deleted=[];for(let i=rows.length-1;i>=0;i--)if(matches(rows[i]))deleted.push(...rows.splice(i,1));return Response.json(deleted);}
+    if(o.method==="DELETE"){if(cleanupFailure)return fail(503,"UNAVAILABLE","unavailable");const deleted=[];for(let i=rows.length-1;i>=0;i--)if(matches(rows[i]))deleted.push(...rows.splice(i,1));return Response.json(deleted);}
     return Response.json(rows.filter(matches));
   };
   return {fetch,calls,rows};
@@ -51,6 +51,8 @@ test("actual transaction adapter diagnostic exercises all checks for A and B, cl
     const s=stub({index});const r=await transactionCheck(req(bearer(index)),env,s.fetch);
     assert.equal(r.status,200,JSON.stringify(r.body));assert.equal(r.body.ok,true);assert.ok(Object.values(r.body.checks).every(Boolean));assert.deepEqual(s.rows.map(x=>x.id),fx);
     assert.ok(!JSON.stringify(r.body).includes(sid));
+    assert.ok(s.calls.length<=48, "leave a safety margin under the 50 external subrequest limit: "+s.calls.length);
+    assert.equal(s.calls.filter(c=>c.o.method==="DELETE").length,2);
   }
 });
 test("rejects visitors, arbitrary body, non-fixture users and other Supabase projects",async()=>{
@@ -70,4 +72,10 @@ test("direct RPC that wrongly succeeds fails the diagnostic and is cleaned",asyn
 test("Worker transaction route denies visitor and GET, no-store",async()=>{
   const r=await worker.fetch(req(null),env);assert.equal(r.status,401);assert.equal(r.headers.get("cache-control"),"no-store");
   assert.equal((await worker.fetch(new Request("https://worker.example.test/transaction-check"),env)).status,405);
+});
+
+test("cleanup refusal is still reported as failure, never masked",async()=>{
+  const s=stub({cleanupFailure:true});const r=await transactionCheck(req(bearer(0)),env,s.fetch);
+  assert.equal(r.status,409);assert.equal(r.body.checks.cleaned,false);assert.equal(r.body.ok,false);
+  assert.equal(s.rows.length,4);
 });
