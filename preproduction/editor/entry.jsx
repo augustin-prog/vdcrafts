@@ -68,7 +68,7 @@ function App(){
   if(project)return <ActualEditor project={project} api={api} onBack={()=>{setProject(null);void perform(refresh);}}/>;
   return <main className="preview-shell">
     <h1>VDCrafts — éditeur de préproduction</h1>
-    <p>Environnement isolé. Utilise uniquement des comptes et des supports fictifs. L’IA, la bibliothèque personnelle, le partage et l’import de fichiers privés Base44 ne sont pas raccordés.</p>
+    <p>Environnement isolé. Utilise uniquement des comptes et des supports fictifs. Les images de test sont importées dans un stockage privé (PNG, JPEG, WebP). L’IA, la bibliothèque personnelle, le partage et les anciens fichiers Base44 ne sont pas raccordés.</p>
     {!session?<form onSubmit={login}>
       <label>Compte fictif<select value={account} onChange={e=>setAccount(e.target.value)}>{ACCOUNTS.map(a=><option key={a}>{a}</option>)}</select></label>
       <label>Mot de passe fictif<input ref={password} type="password" autoComplete="off" required/></label>

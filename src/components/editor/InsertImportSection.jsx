@@ -1,7 +1,7 @@
 import { useRef, useState } from "react";
 import { Upload } from "lucide-react";
 import { toast } from "sonner";
-import { base44 } from "@/api/base44Client";
+import { useImageUpload } from "@/lib/editor/useImageUpload";
 import { useLang } from "@/lib/i18n/LanguageContext";
 import { createElement } from "@/lib/editor/model";
 import { chartFromMatrix, parseMatrix } from "@/lib/editor/dataModel";
@@ -22,13 +22,15 @@ const KINDS = [
 export default function InsertImportSection({ onInsert, onImportProject, localMode = false, previewMode = false }) {
   const { lang } = useLang();
   const L = (fr, en) => (lang === "en" ? en : fr);
-  const [kind, setKind] = useState(previewMode ? "svg" : "image");
+  const upload = useImageUpload();
+  const rasterEnabled=!previewMode||!!upload;
+  const [kind, setKind] = useState(rasterEnabled ? "image" : "svg");
   const fileRef = useRef(null);
   const importing = useRef(false);
   const [busy, setBusy] = useState(false);
 
   const handleFile = async (file) => {
-    if (!file || importing.current || (previewMode && kind === "image")) return;
+    if (!file || importing.current || (!rasterEnabled && kind === "image")) return;
     importing.current = true;
     setBusy(true);
     try {
@@ -36,7 +38,7 @@ export default function InsertImportSection({ onInsert, onImportProject, localMo
       if (kind === "image" || kind === "svg") {
         const data = await prepareImageImport(file, {
           svg: kind === "svg", lang, local: localMode,
-          upload: (payload) => base44.integrations.Core.UploadPrivateFile(payload),
+          upload,
         });
         onInsert([createElement("image", { ...data, name: file.name, fit: "contain", lockRatio: true })]);
         toast.success(L("Image importée", "Image imported"));
@@ -99,7 +101,7 @@ export default function InsertImportSection({ onInsert, onImportProject, localMo
         aria-label={L("Type de fichier", "File type")}
         className="mb-1 h-7 w-full rounded-md border border-border bg-background px-1.5 text-[10.5px] text-foreground outline-none focus:border-primary"
       >
-        {KINDS.filter(item=>!previewMode||item.id!=="image").map((item) => (
+        {KINDS.filter(item=>rasterEnabled||item.id!=="image").map((item) => (
           <option key={item.id} value={item.id}>
             {L(item.fr, item.en)}
           </option>

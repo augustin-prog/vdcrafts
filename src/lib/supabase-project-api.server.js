@@ -5,6 +5,7 @@ import { parseSupabaseBearer } from "./supabase-auth.server.js";
 import { verifyActiveSupabaseSession, assertActiveSupabaseSession } from "./supabase-active-session.server.js";
 import { createSupabaseProjectReader } from "./supabase-project-read.server.js";
 import { writeOwnedSupabaseProject } from "./supabase-project-write.server.js";
+import { uploadPreviewProjectFile, uploadHeaders } from "./supabase-project-upload.server.js";
 import { readOwnedProjectFile } from "./supabase-project-file.server.js";
 
 export const PROJECT_API_PATH="/api/vdcrafts/projects";
@@ -75,9 +76,21 @@ export async function serveSupabaseProjectApi(request,config,{fetchImpl=globalTh
     if(!parseSupabaseBearer(authorization))throw unauth();
     if(typeof allowAccount!=="function")throw unavailable();
 
-    const body=await readJson(request);
-    if(!exact(body,["action","input"])||!obj(body.input))throw invalid();
-    const {action,input}=body;
+    // Raw bounded raster uploads use a distinct content-type, with the
+    // project ID in a header, and are explicitly enabled only in preview.
+    const rawUpload=request.headers.has("x-vdcrafts-project-id");
+    let action,input;
+    if(rawUpload){
+      if(scope?.allowsUpload!==true)throw denied();
+      uploadHeaders(request);
+      action="upload";
+      input={id:request.headers.get("x-vdcrafts-project-id")};
+      if(!validId(input.id))throw invalid();
+    }else{
+      const body=await readJson(request);
+      if(!exact(body,["action","input"])||!obj(body.input))throw invalid();
+      ({action,input}=body);
+    }
     if(action==="get"){
       if(!exact(input,["id"])||!validId(input.id))throw invalid();
     }else if(action==="list"){
@@ -86,7 +99,7 @@ export async function serveSupabaseProjectApi(request,config,{fetchImpl=globalTh
         Object.hasOwn(input,"limit")&&(!Number.isSafeInteger(input.limit)||input.limit<1||input.limit>100))throw invalid();
     }else if(action==="file"){
       if(!exact(input,["id","reference"])||!validId(input.id)||typeof input.reference!=="string"||input.reference.length>140)throw invalid();
-    }else if(action!=="write")throw invalid();
+    }else if(action!=="write"&&!(rawUpload&&action==="upload"))throw invalid();
 
     const active=await verifyActiveSupabaseSession(authorization,config,fetchImpl);
     if(!active)throw unauth();
@@ -118,6 +131,12 @@ export async function serveSupabaseProjectApi(request,config,{fetchImpl=globalTh
     const stillActive=async()=>{
       if(!await assertActiveSupabaseSession(authorization,config,active.id,fetchImpl))throw unauth();
     };
+    if(action==="upload"){
+      const project=await scopedProject(input.id);
+      return reply(200,{data:await uploadPreviewProjectFile(request,config,project,active,{
+        fetchImpl,assertActiveSession:()=>assertActiveSupabaseSession(authorization,config,active.id,fetchImpl)
+      })});
+    }
     if(action==="file"){
       if(scope)await scopedProject(input.id);
       const response=await readOwnedProjectFile(authorization,config,input.id,input.reference,{

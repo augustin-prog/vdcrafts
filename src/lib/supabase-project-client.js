@@ -1,5 +1,6 @@
 // Browser-side same-origin project transport. No Base44 or Supabase secret key.
 // The future auth provider supplies an ephemeral access token for this account.
+import {parseProjectFileReference} from "./supabase-project-file-reference.js";
 const PATH="/api/vdcrafts/projects";
 const ID=/^[a-zA-Z0-9_-]{1,80}$(?![\s\S])/;
 const REV=/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,6})?(?:Z|[+-]\d{2}:\d{2})$(?![\s\S])/;
@@ -26,15 +27,16 @@ function failure(status=503,code="DATA_UNAVAILABLE"){
 }
 export function createSupabaseProjectClient({getAccessToken,fetchImpl=globalThis.fetch}={}){
   if(typeof getAccessToken!=="function")throw TypeError("Session provider required");
-  async function call(action,input,signal){
+  async function call(action,input,signal,uploadFile){
     const token=await getAccessToken();
     if(typeof token!=="string"||token.length>16384||!tokenPattern.test(token))throw failure(401,"UNAUTHORIZED");
     // Never use a caller-provided origin, URL or bearer in query parameters.
     let response;
     try{response=await fetchImpl(PATH,{
       method:"POST",headers:{Authorization:"Bearer "+token,"Content-Type":"application/json",Accept:action==="file"?"image/png, image/jpeg, image/webp":"application/json"},
+      ...(uploadFile?{headers:{Authorization:"Bearer "+token,"Content-Type":uploadFile.type,"X-VDCrafts-Project-Id":input.id,Accept:"application/json"}}:{}),
       credentials:"omit", cache:"no-store",redirect:"error",referrerPolicy:"no-referrer",
-      body:JSON.stringify({action,input}),signal,
+      body:uploadFile??JSON.stringify({action,input}),signal,
     });}catch(e){if(signal?.aborted)throw e;throw failure();}
     if(!response.ok){
       const err=await response.json().catch(()=>null);
@@ -58,7 +60,17 @@ export function createSupabaseProjectClient({getAccessToken,fetchImpl=globalThis
     list:(options={})=>call("list",options),
     get:id=>call("get",{id}),
     write:command=>call("write",command),
-    file:(id,reference,signal)=>call("file",{id,reference},signal)
+    file:(id,reference,signal)=>call("file",{id,reference},signal),
+    async upload(id,file,signal){
+      if(typeof id!=="string"||!ID.test(id)||!(file instanceof Blob)||!["image/png","image/jpeg","image/webp"].includes(file.type)||file.size<1)throw failure(400,"INVALID_INPUT");
+      if(file.size>10_000_000)throw failure(413,"PAYLOAD_TOO_LARGE");
+      const data=await call("upload",{id},signal,file);
+      try{
+        const reference=parseProjectFileReference(data?.file_uri);
+        if(reference.projectId!==id||reference.mime!==file.type)throw failure();
+      }catch{throw failure();}
+      return data;
+    }
   });
 }
 

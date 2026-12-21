@@ -9,6 +9,7 @@ const PREFIX="[PRÉPROD] ";
 const UUID=/^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i;
 const titleAllowed=title=>typeof title==="string"&&title.startsWith(PREFIX)&&title.trim().length>PREFIX.trim().length&&title.length<=200;
 export const previewScope=Object.freeze({
+  allowsUpload:true,
   allowsProject:p=>!!p&&UUID.test(p.id)&&titleAllowed(p.title)&&p.share_mode==="none",
   allowsCommand:command=>{
     if(!command||!["create","save","trash","restore"].includes(command.action))return false;
@@ -38,6 +39,6 @@ export async function editorPreview(request,env,pub){
   headers.set("X-Frame-Options","DENY");
   headers.set("X-Robots-Tag","noindex, nofollow");
   headers.set("Referrer-Policy","no-referrer");
-  headers.set("Content-Security-Policy","default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' "+URL_EXPECTED+" https://cdn.jsdelivr.net https://raw.githubusercontent.com; worker-src 'self' blob:; base-uri 'none'; frame-ancestors 'none'; form-action 'none'");
+  headers.set("Content-Security-Policy","default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' blob: data: "+URL_EXPECTED+" https://cdn.jsdelivr.net https://raw.githubusercontent.com; worker-src 'self' blob:; base-uri 'none'; frame-ancestors 'none'; form-action 'none'");
   return new Response(result.body,{status:result.status,headers});
 }

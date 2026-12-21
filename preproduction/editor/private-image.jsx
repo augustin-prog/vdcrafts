@@ -1,4 +1,4 @@
-import {createContext,useContext,useEffect,useState} from "react";
+import {createContext,useCallback,useContext,useEffect,useState} from "react";
 export const FileContext=createContext(null);
 export function useFileImage(fileUri,fallback=""){
   const scope=useContext(FileContext);
@@ -23,3 +23,9 @@ export function useFileImage(fileUri,fallback=""){
 }
 export const useFileUrl=(fileUri,fallback)=>useFileImage(fileUri,fallback).url;
 export default useFileUrl;
+
+export function useImageUpload(){
+  const scope=useContext(FileContext);
+  const upload=useCallback(({file})=>scope.api.upload(scope.id,file),[scope]);
+  return scope?upload:null;
+}

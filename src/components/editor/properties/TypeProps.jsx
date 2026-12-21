@@ -1,7 +1,7 @@
 import { useRef, useState } from "react";
 import { Trash2, Plus, Upload } from "lucide-react";
 import { toast } from "sonner";
-import { base44 } from "@/api/base44Client";
+import { useImageUpload } from "@/lib/editor/useImageUpload";
 import { IMAGE_ACCEPT, SVG_ACCEPT, prepareImageImport } from "@/lib/editor/image-import";
 import { useLang } from "@/lib/i18n/LanguageContext";
 import {
@@ -381,22 +381,24 @@ function ImageProps({ el, onChange, localMode, previewMode }) {
   const L = (fr, en) => lang === "en" ? en : fr;
   const [busy, setBusy] = useState(false);
   const active = useRef(false);
+  const upload=useImageUpload();
+  const rasterEnabled=!previewMode||!!upload;
   return (
     <PanelSection title="Image">
       <label className="flex w-full cursor-pointer items-center justify-center gap-2 rounded-md border border-dashed border-border py-2 text-[11px] font-semibold text-muted-foreground hover:bg-muted">
         <Upload className="h-3.5 w-3.5" />
         {busy ? L("Import en cours…", "Importing…") : L("Remplacer l'image", "Replace image")}
-        <input type="file" accept={previewMode ? SVG_ACCEPT : IMAGE_ACCEPT + "," + SVG_ACCEPT} disabled={busy} className="hidden"
+        <input type="file" accept={rasterEnabled ? IMAGE_ACCEPT + "," + SVG_ACCEPT : SVG_ACCEPT} disabled={busy} className="hidden"
           onChange={async event => {
             const file = event.target.files?.[0];
             event.target.value = "";
-            if (!file || active.current || (previewMode && file.type !== "image/svg+xml" && !/\.svg$/i.test(file.name))) return;
+            if (!file || active.current || (!rasterEnabled && file.type !== "image/svg+xml" && !/\.svg$/i.test(file.name))) return;
             active.current = true;
             setBusy(true);
             try {
               const { fileUri, src } = await prepareImageImport(file, {
                 svg: file.type === "image/svg+xml" || /\.svg$/i.test(file.name), lang, local: localMode,
-                upload: payload => base44.integrations.Core.UploadPrivateFile(payload),
+                upload,
               });
               // Preserve the existing frame, position, animations and interactions.
               onChange({ fileUri, src });
