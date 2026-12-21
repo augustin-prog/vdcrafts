@@ -283,7 +283,7 @@ export default function EditorHeader({
           <Frame className="h-4 w-4" />
           <span className="hidden xl:inline">Format</span>
         </button>
-        <button
+        {onAIFormat ? <button
           type="button"
           onClick={onAIFormat}
           title="Refaire toute la mise en forme avec l'IA"
@@ -292,7 +292,7 @@ export default function EditorHeader({
         >
           <WandSparkles className="h-4 w-4" />
           <span className="hidden sm:inline">IA Design</span>
-        </button>
+        </button> : null}
 
         <div className="relative">
           <button
@@ -363,7 +363,7 @@ export default function EditorHeader({
         <span className="hidden shrink-0 sm:block">
           <IconButton icon={Save} label="Enregistrer maintenant" onClick={onSave} />
         </span>
-        {!localMode ? (
+        {!localMode && onShare ? (
           <span className="hidden shrink-0 sm:block">
             <IconButton icon={Share2} label="Partager" onClick={onShare} />
           </span>

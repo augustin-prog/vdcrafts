@@ -32,6 +32,7 @@ import MathProps from "./MathProps";
 export default function TypeProps({
   el,
   localMode = false,
+  previewMode = false,
   pages = [],
   onChange,
   onStyle,
@@ -238,7 +239,7 @@ export default function TypeProps({
   }
 
   if (el.type === "image") {
-    return <ImageProps key={el.id} el={el} onChange={onChange} localMode={localMode} />;
+    return <ImageProps key={el.id} el={el} onChange={onChange} localMode={localMode} previewMode={previewMode} />;
   }
 
   if (el.type === "chart") {
@@ -375,7 +376,7 @@ export default function TypeProps({
 
   return null;
 }
-function ImageProps({ el, onChange, localMode }) {
+function ImageProps({ el, onChange, localMode, previewMode }) {
   const { lang } = useLang();
   const L = (fr, en) => lang === "en" ? en : fr;
   const [busy, setBusy] = useState(false);
@@ -385,11 +386,11 @@ function ImageProps({ el, onChange, localMode }) {
       <label className="flex w-full cursor-pointer items-center justify-center gap-2 rounded-md border border-dashed border-border py-2 text-[11px] font-semibold text-muted-foreground hover:bg-muted">
         <Upload className="h-3.5 w-3.5" />
         {busy ? L("Import en cours…", "Importing…") : L("Remplacer l'image", "Replace image")}
-        <input type="file" accept={IMAGE_ACCEPT + "," + SVG_ACCEPT} disabled={busy} className="hidden"
+        <input type="file" accept={previewMode ? SVG_ACCEPT : IMAGE_ACCEPT + "," + SVG_ACCEPT} disabled={busy} className="hidden"
           onChange={async event => {
             const file = event.target.files?.[0];
             event.target.value = "";
-            if (!file || active.current) return;
+            if (!file || active.current || (previewMode && file.type !== "image/svg+xml" && !/\.svg$/i.test(file.name))) return;
             active.current = true;
             setBusy(true);
             try {

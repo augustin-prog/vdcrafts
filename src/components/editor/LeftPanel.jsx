@@ -137,7 +137,7 @@ export default function LeftPanel({
     <div className="flex h-full min-h-0">
       {/* rail de catégories */}
       <div className="flex w-11 shrink-0 flex-col items-center gap-0.5 border-r border-border bg-muted/50 py-2">
-        {RAIL.map((item) => (
+        {RAIL.filter(item=>!editor.previewMode||item.id!=="library").map((item) => (
           <RailButton key={item.id} active={tab === item.id} icon={item.icon} label={item.label} onClick={() => setTab(item.id)} />
         ))}
         <span className="my-1 h-px w-5 bg-border" />

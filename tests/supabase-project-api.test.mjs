@@ -136,3 +136,20 @@ test("a failed ambiguous save retains original revision, never silently overwrit
   for(let i=0;i<2;i++)await assert.rejects(editor.save({content:{pages:[{}]}}),e=>e.status===503);
   assert.deepEqual(calls.map(c=>c.revision),[r0,r0]);
 });
+
+test("preview scope denies existing non-preview reads, writes and files before RPC or Storage",async()=>{
+  const s=mock(),scope={allowsProject:()=>false,allowsCommand:()=>true};
+  const run=(action,input)=>serveSupabaseProjectApi(req(envelope(action,input)),config,{fetchImpl:s.fetch,allowAccount,scope});
+  assert.deepEqual(await (await run("list",{})).json(),{data:[]});
+  assert.equal((await run("get",{id:"owned"})).status,403);
+  assert.equal((await run("file",{id:"owned",reference:ref})).status,403);
+  assert.equal((await run("write",{action:"save",id:"owned",revision:r0,metadata:{title:"Changed"},content:{pages:[{}]}})).status,403);
+  assert.ok(!s.calls.some(c=>c.path.endsWith("/vdcrafts_write_project")||c.path.startsWith("/storage/")));
+});
+test("optional preview scope honors the same exact transaction revision",async()=>{
+  const s=mock(),scope={allowsProject:p=>p.id==="owned",allowsCommand:c=>c.action==="save"};
+  const run=input=>serveSupabaseProjectApi(req(envelope("write",input)),config,{fetchImpl:s.fetch,allowAccount,scope});
+  assert.equal((await run({action:"save",id:"owned",revision:r1,content:{pages:[{}]}})).status,409);
+  assert.ok(!s.calls.some(c=>c.path.endsWith("/vdcrafts_write_project")));
+  assert.equal((await run({action:"save",id:"owned",revision:r0,content:{pages:[{}]}})).status,200);
+});

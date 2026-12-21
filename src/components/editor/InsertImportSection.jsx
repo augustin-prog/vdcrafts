@@ -19,16 +19,16 @@ const KINDS = [
 ];
 
 /** Importation d'images, de fonds vectoriels et de données, stockés avec le support. */
-export default function InsertImportSection({ onInsert, onImportProject, localMode = false }) {
+export default function InsertImportSection({ onInsert, onImportProject, localMode = false, previewMode = false }) {
   const { lang } = useLang();
   const L = (fr, en) => (lang === "en" ? en : fr);
-  const [kind, setKind] = useState("image");
+  const [kind, setKind] = useState(previewMode ? "svg" : "image");
   const fileRef = useRef(null);
   const importing = useRef(false);
   const [busy, setBusy] = useState(false);
 
   const handleFile = async (file) => {
-    if (!file || importing.current) return;
+    if (!file || importing.current || (previewMode && kind === "image")) return;
     importing.current = true;
     setBusy(true);
     try {
@@ -99,7 +99,7 @@ export default function InsertImportSection({ onInsert, onImportProject, localMo
         aria-label={L("Type de fichier", "File type")}
         className="mb-1 h-7 w-full rounded-md border border-border bg-background px-1.5 text-[10.5px] text-foreground outline-none focus:border-primary"
       >
-        {KINDS.map((item) => (
+        {KINDS.filter(item=>!previewMode||item.id!=="image").map((item) => (
           <option key={item.id} value={item.id}>
             {L(item.fr, item.en)}
           </option>

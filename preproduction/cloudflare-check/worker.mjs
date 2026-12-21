@@ -3,6 +3,7 @@
 import { verifySupabaseUser } from "../../src/lib/supabase-auth.server.js";
 import { createSupabaseProjectReader } from "../../src/lib/supabase-project-read.server.js";
 
+import { editorPreview } from "./editor-preview.mjs";
 import { storageCheck } from "./storage-check.mjs";
 import { projectWriteCheck } from "./project-write-check.mjs";
 import { sessionFileCheck } from "./session-file-check.mjs";
@@ -30,7 +31,7 @@ export async function ownerCheck(request, env, fetchImpl = globalThis.fetch) {
     const detail = await reader.getOwnedProject(own);
     const list = await reader.listOwnedProjects({limit:10});
     const checks = {ownDetail:detail.id===own && detail.content?.diagnostic==="owner-isolation-v1",
-      ownList:list.length===1 && list[0].id===own && !Object.hasOwn(list[0],"content") && !Object.hasOwn(list[0],"share_token"),
+      ownList:list.filter(p=>Object.values(FIXTURES).includes(p.id)).length===1 && list.some(p=>p.id===own) && list.every(p=>!Object.hasOwn(p,"content") && !Object.hasOwn(p,"share_token")),
       foreignDenied:false,missingDenied:false};
     for (const [id,label] of [[other,"foreignDenied"],["vdcrafts-preprod-nonexistent","missingDenied"]]) {
       try { await reader.getOwnedProject(id); }
@@ -236,6 +237,8 @@ export default {
   async fetch(request, env) {
     const config = publicConfig(env);
     const path = new URL(request.url).pathname;
+    const preview=await editorPreview(request,env,config);
+    if(preview)return preview;
     const reply = (body, type, status = 200) =>
       new Response(body,{status,headers:headers(config,type)});
     if (path === "/transaction-check") {

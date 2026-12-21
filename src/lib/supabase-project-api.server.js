@@ -58,13 +58,13 @@ async function readJson(request){
     try{return JSON.parse(new TextDecoder("utf-8",{fatal:true}).decode(data));}catch{throw invalid();}
   }finally{
     clearTimeout(timer);
-    if(!complete){try{void reader.cancel().catch(()=>{});}catch{}}
+    if(!complete){try{void reader.cancel().catch(()=>{});}catch{/* cancellation is best effort */}}
     if(complete)reader.releaseLock();
   }
 }
 
 // No arbitrary table, RPC, filter, upstream URL, account or session ID is accepted.
-export async function serveSupabaseProjectApi(request,config,{fetchImpl=globalThis.fetch,allowAccount}={}){
+export async function serveSupabaseProjectApi(request,config,{fetchImpl=globalThis.fetch,allowAccount,scope}={}){
   try{
     const url=new URL(request.url);
     if(url.pathname!==PROJECT_API_PATH||url.search||url.hash)return reply(404,{code:"NOT_FOUND"});
@@ -92,7 +92,26 @@ export async function serveSupabaseProjectApi(request,config,{fetchImpl=globalTh
     if(!active)throw unauth();
     // Admission may restrict preview accounts. It never gives ownership.
     if(await allowAccount(active)!==true)throw denied();
+    if(scope && (typeof scope.allowsProject!=="function"||typeof scope.allowsCommand!=="function"))throw unavailable();
+    const scopedReader=async()=>{
+      const reader=await createSupabaseProjectReader(authorization,config,fetchImpl);
+      if(reader.user.id!==active.id||reader.user.email!==active.email)throw denied();
+      return reader;
+    };
+    const scopedProject=async id=>{
+      const project=await (await scopedReader()).getOwnedProject(id);
+      if(scope.allowsProject(project)!==true)throw denied();
+      return project;
+    };
     if(action==="write"){
+      if(scope){
+        if(scope.allowsCommand(input)!==true)throw denied();
+        if(input.action!=="create"){
+          const project=await scopedProject(input.id);
+          // The transactional RPC checks the exact same revision again under lock.
+          if(project.updated_date!==input.revision)throw fail(409,"STALE_REVISION");
+        }
+      }
       // Revalidates the token and checks the session within the DB transaction.
       return reply(200,{data:await writeOwnedSupabaseProject(authorization,config,input,fetchImpl)});
     }
@@ -100,6 +119,7 @@ export async function serveSupabaseProjectApi(request,config,{fetchImpl=globalTh
       if(!await assertActiveSupabaseSession(authorization,config,active.id,fetchImpl))throw unauth();
     };
     if(action==="file"){
+      if(scope)await scopedProject(input.id);
       const response=await readOwnedProjectFile(authorization,config,input.id,input.reference,{
         fetchImpl,assertActiveSession:(auth,owner)=>owner===active.id&&assertActiveSupabaseSession(auth,config,owner,fetchImpl)
       });
@@ -109,7 +129,11 @@ export async function serveSupabaseProjectApi(request,config,{fetchImpl=globalTh
     }
     const reader=await createSupabaseProjectReader(authorization,config,fetchImpl);
     if(reader.user.id!==active.id||reader.user.email!==active.email)throw denied();
-    const data=action==="list"?await reader.listOwnedProjects(input):await reader.getOwnedProject(input.id);
+    let data=action==="list"?await reader.listOwnedProjects(input):await reader.getOwnedProject(input.id);
+    if(scope){
+      if(action==="list")data=data.filter(project=>scope.allowsProject(project)===true);
+      else if(scope.allowsProject(data)!==true)throw denied();
+    }
     // Don't release owner data if the session was revoked during the read.
     await stillActive();
     return reply(200,{data});
