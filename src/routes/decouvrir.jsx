@@ -37,6 +37,7 @@ function DiscoverPage() {
       }
       wide
     >
+      <AdSlot placement="discover" lang={lang} />
       <section id="learn" className="mb-8 scroll-mt-24"><PersonalLearn /></section>
       <section id="cours" className="mb-8 scroll-mt-24"><LearningCatalog /></section>
       <div className="mt-8 flex flex-wrap gap-2">
@@ -45,7 +46,6 @@ function DiscoverPage() {
           {lang === "en" ? "Browse templates" : "Parcourir les modèles"} <ArrowRight className="h-3.5 w-3.5" />
         </Link>
       </div>
-      <AdSlot placement="discover" lang={lang} />
     </PageShell>
   );
 }
