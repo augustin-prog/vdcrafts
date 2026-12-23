@@ -1,3 +1,4 @@
+import AdSlot from "@/components/AdSlot";
 import { READY_TEMPLATES } from "@/lib/editor/readyTemplates";
 import { useEffect, useState } from "react";
 import { createFileRoute, Link, useLocation } from "@tanstack/react-router";
@@ -121,6 +122,7 @@ function TemplatesPage() {
       </div>
       </>}
       <section id="communaute" className="scroll-mt-24" hidden={tab!=="community"}>{tab==="community"&&<CommunityLibrary />}</section>
+      <AdSlot placement="templates" lang={lang} />
     </PageShell>
   );
 }
