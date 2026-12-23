@@ -1,3 +1,4 @@
+import AdSlot from "@/components/AdSlot";
 import LearningCatalog from "@/components/site/LearningCatalog";
 import PersonalLearn from "@/components/site/PersonalLearn";
 import { createFileRoute, Link } from "@tanstack/react-router";
@@ -44,6 +45,7 @@ function DiscoverPage() {
           {lang === "en" ? "Browse templates" : "Parcourir les modèles"} <ArrowRight className="h-3.5 w-3.5" />
         </Link>
       </div>
+      <AdSlot placement="discover" lang={lang} />
     </PageShell>
   );
 }
