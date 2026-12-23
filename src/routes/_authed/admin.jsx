@@ -1,3 +1,4 @@
+import AdvertisingAdmin from "@/components/admin/AdvertisingAdmin";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
@@ -219,6 +220,7 @@ function AdminPage() {
           ))}
         </nav>
 
+      <AdvertisingAdmin lang={lang} />
         {loading ? (
           <div className="mt-6 space-y-3">
             {[0, 1, 2].map((index) => (
