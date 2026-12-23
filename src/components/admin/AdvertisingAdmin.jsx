@@ -1,4 +1,5 @@
 import { useState } from "react";
+import AdvertisingDemo from "@/components/admin/AdvertisingDemo";
 export default function AdvertisingAdmin({ lang = "fr" }) {
   const [preview, setPreview] = useState(false);
   const L = (fr, en) => lang === "en" ? en : fr;
@@ -7,7 +8,7 @@ export default function AdvertisingAdmin({ lang = "fr" }) {
     <p className="text-sm font-medium">{L("Diffusion verrouillée — aucune annonce réelle", "Delivery locked — no real ads")}</p>
     <p className="text-sm text-muted-foreground">{L("Modèles · Découvrir", "Templates · Discover")}</p>
     <button type="button" aria-expanded={preview} onClick={() => setPreview(v => !v)} className="rounded-md border border-border px-3 py-2 text-sm">{preview ? L("Masquer la simulation", "Hide simulation") : L("Afficher la simulation", "Show simulation")}</button>
-    {preview && <aside className="flex min-h-24 items-center justify-center rounded-xl border border-dashed border-border bg-muted p-4 text-center text-xs text-muted-foreground">{L("Aperçu publicitaire — aucune annonce réelle", "Advertising preview — no real ad")}</aside>}
+    {preview && <AdvertisingDemo lang={lang} />}
     <ul className="list-disc space-y-1 pl-5 text-xs text-muted-foreground">
       <li>{L("Compte adulte et validation du site requis.", "Adult account and site approval required.")}</li>
       <li>{L("CMP certifiée Google à configurer avant toute diffusion.", "Google-certified CMP must be configured before delivery.")}</li>
