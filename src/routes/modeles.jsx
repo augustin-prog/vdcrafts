@@ -53,6 +53,7 @@ function TemplatesPage() {
       }
       wide
     >
+      <AdSlot placement="templates" lang={lang} />
       <SlidingTabs items={[["blank",L("Bases vierges","Blank bases")],["ready",L("Prêts à personnaliser","Ready to customize")],["community",L("Communauté","Community")]]} value={tab} onChange={id=>{setTab(id);setQuery("");}} label={L("Types de modèles","Template types")} className="mb-5 w-full sm:max-w-lg"/>
       {tab!=="community"&&<><label className="mb-1 block text-sm font-medium" htmlFor="template-search">{L("Rechercher un modèle","Search templates")}</label><input id="template-search" aria-label={L("Rechercher un modèle","Search templates")} placeholder={L("Rechercher un modèle ou une matière…","Search a template or subject…")} value={query} onChange={e=>setQuery(e.target.value)} className="mb-4 w-full rounded-lg border border-border bg-background p-3 text-sm"/>
       {tab==="blank"&&<div className="mb-5 flex flex-wrap gap-1.5">
@@ -122,7 +123,6 @@ function TemplatesPage() {
       </div>
       </>}
       <section id="communaute" className="scroll-mt-24" hidden={tab!=="community"}>{tab==="community"&&<CommunityLibrary />}</section>
-      <AdSlot placement="templates" lang={lang} />
     </PageShell>
   );
 }
