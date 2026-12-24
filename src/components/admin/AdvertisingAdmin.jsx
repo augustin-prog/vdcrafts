@@ -6,7 +6,7 @@ export default function AdvertisingAdmin({ lang = "fr" }) {
   return <section className="my-4 space-y-3 rounded-xl border border-border bg-card p-4">
     <h2 className="font-semibold">{L("Publicité", "Advertising")}</h2>
     <p className="text-sm font-medium">{L("Diffusion verrouillée — aucune annonce réelle", "Delivery locked — no real ads")}</p>
-    <p className="text-sm text-muted-foreground">{L("Modèles · Découvrir", "Templates · Discover")}</p>
+    <p className="text-sm text-muted-foreground">{L("Accueil · Créer · Modèles · Découvrir · Outils", "Home · Create · Templates · Discover · Tools")}</p>
     <button type="button" aria-expanded={preview} onClick={() => setPreview(v => !v)} className="rounded-md border border-border px-3 py-2 text-sm">{preview ? L("Masquer la simulation", "Hide simulation") : L("Afficher la simulation", "Show simulation")}</button>
     {preview && <AdvertisingDemo lang={lang} />}
     <ul className="list-disc space-y-1 pl-5 text-xs text-muted-foreground">
