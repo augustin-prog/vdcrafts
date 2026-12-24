@@ -433,7 +433,7 @@ function Dashboard() {
             </div>
           ) : null}
 
-          {mode === "active" && filter.type === "all" && !query && !newOpen ? <div className="mt-5 xl:flex xl:items-start xl:gap-4"><div className="min-w-0 flex-1">
+          {mode === "active" && filter.type === "all" && !query ? <div className="mt-5 xl:flex xl:items-start xl:gap-4"><div className="min-w-0 flex-1">
           {recent.length ? (
             <section>
               <div className="flex items-center justify-between">
@@ -459,7 +459,7 @@ function Dashboard() {
             </section>
           ) : null}
 
-          </div><AdSlot placement="dashboard" lang={lang} /></div> : null}
+          </div>{!newOpen && <AdSlot placement="dashboard" lang={lang} />}</div> : null}
           <div className="mt-5 flex flex-wrap items-center gap-2">
             {mode === "active" ? (
               <label className="lg:hidden">
