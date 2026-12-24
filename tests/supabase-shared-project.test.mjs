@@ -14,7 +14,7 @@ function fixture(rows=[row],{revoked=false,guest=true,projectAllowed=true,accoun
   if(u.pathname==='/auth/v1/user')return Response.json({id:uid,email:'test@example.com',email_confirmed_at:'2026-01-01T00:00:00Z'});
   assert.equal(o.headers.apikey,config.secretKey);assert.equal(o.headers.Authorization,undefined);
   if(u.pathname.endsWith('/vdcrafts_active_session'))return Response.json(++checks<2||!revoked);
-  assert.equal(u.pathname,'/rest/v1/projects');assert.equal(u.searchParams.get('share_token'),'eq.'+token);assert.equal(u.searchParams.get('limit'),'2');return Response.json(changeAfterRead&&++reads>1?[]:rows);
+  assert.equal(u.pathname,'/rest/v1/rpc/vdcrafts_read_share');assert.equal(u.search,'');assert.equal(o.method,'POST');assert.deepEqual(JSON.parse(o.body),{p_token:token});return Response.json(changeAfterRead&&++reads>1?[]:rows);
  };
  return {calls,read:(t=token,auth=null)=>readSupabaseSharedProject(t,auth,config,{fetchImpl,allowProject:()=>projectAllowed,allowAccount:()=>accountAllowed,allowGuest:guest})};
 }
