@@ -6,7 +6,6 @@ import {sharedDocument} from './shared-view.js';
 const TOKEN=/^[A-Za-z0-9_-]{24,80}$(?![\s\S])/;
 const UUID=/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$(?![\s\S])/i;
 const SECRET=/^sb_secret_[a-zA-Z0-9_-]{16,}$(?![\s\S])/;
-const FIELDS='id,owner_id,title,content,updated_date,cover_color,share_mode,share_token,share_viewers,share_expires_at,deleted_at';
 const unavailable=()=>Object.assign(new Error('Shared project unavailable'),{status:503,code:'DATA_UNAVAILABLE'});
 function noPrivateMedia(doc){
   const stack=[doc];
@@ -47,10 +46,9 @@ export async function readSupabaseSharedProject(token,authorization,config,{fetc
     if(!viewer||await allowAccount(viewer)!==true)return null;
   }else if(!allowGuest)return null;
   try{
-    const endpoint=new URL(url+'/rest/v1/projects');
-    endpoint.search=new URLSearchParams({select:FIELDS,share_token:'eq.'+token,limit:'2'}).toString();
+    const endpoint=url+'/rest/v1/rpc/vdcrafts_read_share';
     const read=async()=>{
-      const response=await fetchImpl(endpoint.toString(),{method:'GET',headers:{apikey:trusted.secretKey,Accept:'application/json'},cache:'no-store',redirect:'error',credentials:'omit',signal:AbortSignal.timeout(8000)});
+      const response=await fetchImpl(endpoint,{method:'POST',headers:{apikey:trusted.secretKey,Accept:'application/json','Content-Type':'application/json'},body:JSON.stringify({p_token:token}),cache:'no-store',redirect:'error',credentials:'omit',signal:AbortSignal.timeout(8000)});
       if(!response.ok)throw unavailable();
       const rows=await response.json();
       if(!Array.isArray(rows))throw unavailable();
