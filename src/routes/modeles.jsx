@@ -53,7 +53,6 @@ function TemplatesPage() {
       }
       wide
     >
-      <AdSlot placement="templates" lang={lang} />
       <SlidingTabs items={[["blank",L("Bases vierges","Blank bases")],["ready",L("Prêts à personnaliser","Ready to customize")],["community",L("Communauté","Community")]]} value={tab} onChange={id=>{setTab(id);setQuery("");}} label={L("Types de modèles","Template types")} className="mb-5 w-full sm:max-w-lg"/>
       {tab!=="community"&&<><label className="mb-1 block text-sm font-medium" htmlFor="template-search">{L("Rechercher un modèle","Search templates")}</label><input id="template-search" aria-label={L("Rechercher un modèle","Search templates")} placeholder={L("Rechercher un modèle ou une matière…","Search a template or subject…")} value={query} onChange={e=>setQuery(e.target.value)} className="mb-4 w-full rounded-lg border border-border bg-background p-3 text-sm"/>
       {tab==="blank"&&<div className="mb-5 flex flex-wrap gap-1.5">
@@ -72,6 +71,7 @@ function TemplatesPage() {
           </button>
         ))}
       </div>}
+      {!query.trim() && <AdSlot placement="templates" lang={lang} />}
       <p className="mb-3 text-xs text-muted-foreground">{templates.length} {L("modèles","templates")}</p>
       {!templates.length&&<div className="py-8 text-sm"><p>{L("Aucun modèle correspondant. Essayez un autre mot ou élargissez la catégorie.","No matching templates. Try another word or broaden the category.")}</p><button type="button" className="mt-3 font-semibold text-primary underline" onClick={()=>{setQuery("");setCategory("Tous");}}>{L("Effacer les filtres","Clear filters")}</button></div>}
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
