@@ -58,6 +58,11 @@ const SECTIONS = [
     ],
   },
   {
+    icon: Lock,
+    title: { fr: "Publicités de démonstration", en: "Demo advertisements" },
+    items: [{ fr: "Les bannières de démonstration Pontvale sont intégrées à VDCrafts. Elles ne chargent aucune régie publicitaire et ne transmettent aucune donnée à des annonceurs. Aucune publicité rémunérée n’est activée.", en: "Pontvale demo banners are built into VDCrafts. They load no advertising network and transmit no data to advertisers. Paid advertising is not enabled." }],
+  },
+  {
     icon: Settings2,
     title: { fr: "Vos droits", en: "Your rights" },
     items: [
