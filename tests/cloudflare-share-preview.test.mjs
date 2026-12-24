@@ -73,3 +73,13 @@ test('lost response recovery uses owner status only; no token or revision leaks 
  assert.equal((await s.call(SHARE_STATUS_API_PATH,{id:pid,extra:1})).status,400);
  assert.equal(s.counts().writes,1);
 });
+test('diagnostic page and script remain gated, no-store and secret-free',async()=>{
+ const env={SHARE_PREVIEW_ENABLED:'true',SHARE_PREVIEW_ORIGIN:origin,SHARE_PREVIEW_RATE_SECRET:'secret'.repeat(8),SUPABASE_SECRET_KEY:'sb_secret_'+'z'.repeat(24),SHARE_CLIENT_LIMIT:{limit:async()=>({success:true})},SHARE_LOCATION_LIMIT:{limit:async()=>({success:true})}};
+ const req=new Request(origin+'/share-preview/');
+ assert.equal((await sharePreview(req,{...env,SHARE_PREVIEW_ENABLED:'false'},pub)).status,503);
+ const page=await sharePreview(req,env,pub);assert.equal(page.status,200);assert.equal(page.headers.get('cache-control'),'no-store');assert.equal(page.headers.get('x-robots-tag'),'noindex, nofollow');
+ assert.match(await page.text(),/Test de partage privé/);
+ const script=await sharePreview(new Request(origin+'/share-preview/check.js'),env,pub);
+ const src=await script.text();assert.doesNotThrow(()=>new Function(src));assert.ok(!src.includes(env.SHARE_PREVIEW_RATE_SECRET)&&!src.includes(env.SUPABASE_SECRET_KEY));
+ assert.ok(!src.includes('localStorage')&&!src.includes('sessionStorage'));
+});
