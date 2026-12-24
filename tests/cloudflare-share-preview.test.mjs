@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {sharePreview,SHARE_PREVIEW_PREFIX,allowSyntheticShareCommand,allowSyntheticShareProject} from '../preproduction/cloudflare-check/share-preview.mjs';
-import {SHARE_WRITE_API_PATH} from '../src/lib/supabase-share-write-api.server.js';
+import {SHARE_WRITE_API_PATH,SHARE_STATUS_API_PATH} from '../src/lib/supabase-share-write-api.server.js';
 import {SHARED_PROJECT_API_PATH} from '../src/lib/supabase-shared-project-api.server.js';
 const origin='https://vdcrafts-preproduction-check.synthetic.workers.dev',a='196b6c0f-5554-4385-aa13-0a89d3641ffa',b='828b2856-d98a-4ccc-adc3-186fe8d1f1f5',pid='12345678-0000-4000-8000-000000000003',sid='12345678-0000-4000-8000-000000000002',token='a'.repeat(64),revision='2026-01-01T00:00:00.123456Z';
 const pub={url:'https://rxfioomvggnjixyezfrp.supabase.co',key:'sb_publishable_'+'x'.repeat(24)};
@@ -62,4 +62,14 @@ test('outside scope, anonymous write, unknown recipient, unrestricted share or e
  assert.equal((await fixture({limit:false}).call(SHARE_WRITE_API_PATH,cmd)).status,429);
  assert.equal(allowSyntheticShareProject({...initial,deleted_at:revision}),false);
  assert.equal(allowSyntheticShareCommand({...cmd,mode:'edit'}),false);
+});
+
+test('lost response recovery uses owner status only; no token or revision leaks to recipient',async()=>{
+ const s=fixture();assert.equal((await s.call(SHARE_WRITE_API_PATH,cmd)).status,200);
+ const r=await s.call(SHARE_STATUS_API_PATH,{id:pid});assert.equal(r.status,200);
+ assert.equal((await r.json()).share_token,token);
+ assert.equal((await s.call(SHARE_STATUS_API_PATH,{id:pid},b)).status,403);
+ assert.equal((await s.call(SHARE_STATUS_API_PATH,{id:pid},null)).status,401);
+ assert.equal((await s.call(SHARE_STATUS_API_PATH,{id:pid,extra:1})).status,400);
+ assert.equal(s.counts().writes,1);
 });
