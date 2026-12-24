@@ -1,4 +1,6 @@
 import { useState } from "react";
+import AdSlot from "@/components/AdSlot";
+import { Fragment } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { Check, GraduationCap, Sparkles } from "lucide-react";
 import PageShell from "@/components/site/PageShell";
@@ -75,7 +77,9 @@ function ToolsPage() {
       </div>
 
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-        {tools.map((tool) => (
+        {tools.map((tool,index) => (
+          <Fragment key={tx(tool.name)}>
+          {index===Math.min(3,tools.length-1) && <div className="col-span-full"><AdSlot placement="tools" lang={lang} /></div>}
           <article key={tx(tool.name)} className="rounded-xl border border-border bg-card p-4 shadow-card">
             <div className="flex items-start justify-between gap-2">
               <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-brand-cyan/12 text-brand-cyan-ink">
@@ -91,6 +95,7 @@ function ToolsPage() {
               {tool.level === "avance" ? (lang === "en" ? "Advanced" : "Avancé") : lang === "en" ? "Essential" : "Essentiel"}
             </p>
           </article>
+          </Fragment>
         ))}
       </div>
 
