@@ -24,7 +24,7 @@ import FormatDialog from "./FormatDialog";
 import ExportDialog from "./ExportDialog";
 import AIPresentationDialog from "./AIPresentationDialog";
 
-export default function EditorApp({ project, localMode = false, onSave, onBack, onSignup, insertCategory = null }) {
+export default function EditorApp({ project, localMode = false, onSave, onBack, onSignup, insertCategory = null, previewMode = false }) {
   const [title, setTitle] = useState(project?.title || "Sans titre");
   const [saveState, setSaveState] = useState(localMode ? "local" : "saved");
   const [presenting, setPresenting] = useState(false);
@@ -262,6 +262,7 @@ export default function EditorApp({ project, localMode = false, onSave, onBack, 
     initialDoc: project?.content?.pages ? project.content : createDoc(),
     onChange: handleDocChange,
     localMode,
+    previewMode,
   });
 
   const { doc, page, selection, setSelection, setTool, updateElements, deleteElements, duplicateElements, copySelection, paste, undo, redo, groupSelection, ungroupSelection, commit, pageIndex, setPageIndex, addPage, duplicatePage, deletePage, renamePage, captureStep, applyStep, deleteStep, stepIndex, saveStyle, deleteStyle } = editor;
@@ -568,10 +569,10 @@ export default function EditorApp({ project, localMode = false, onSave, onBack, 
         onToggleGrid={() => editor.updateSettings({ grid: !doc.settings.grid })}
         onToggleSnap={() => editor.updateSettings({ snap: !doc.settings.snap })}
         onPresent={() => setPresenting(true)}
-        onShare={() => setShareOpen(true)}
+        onShare={previewMode ? undefined : () => setShareOpen(true)}
         onExport={handleExport}
         onFormat={() => setFormatOpen(true)}
-        onAIFormat={() => setAiFormatOpen(true)}
+        onAIFormat={previewMode ? undefined : () => setAiFormatOpen(true)}
         onImportProject={handleImportProject}
         leftOpen={leftOpen}
         rightOpen={rightOpen}

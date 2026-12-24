@@ -1,0 +1,21 @@
+{
+  "name": "vdcrafts-preproduction-check",
+  "main": "worker.mjs",
+  "compatibility_date": "2026-09-01",
+  "workers_dev": true,
+  "preview_urls": false,
+  "keep_vars": true,
+  "compatibility_flags": [
+    "fetch_redirect_error"
+  ],
+  "build": {
+    "command": "node build-editor.mjs"
+  },
+  "assets": {
+    "directory": "../editor/dist",
+    "binding": "EDITOR_ASSETS",
+    "run_worker_first": true,
+    "html_handling": "none",
+    "not_found_handling": "none"
+  }
+}

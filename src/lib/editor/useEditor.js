@@ -9,7 +9,7 @@ import {
   unionBounds,
 } from "./model";
 
-export function useEditor({ initialDoc, onChange, localMode = false }) {
+export function useEditor({ initialDoc, onChange, localMode = false, previewMode = false }) {
   const [doc, setDoc] = useState(initialDoc);
   const docRef = useRef(doc);
   docRef.current = doc;
@@ -551,6 +551,7 @@ export function useEditor({ initialDoc, onChange, localMode = false }) {
   return {
     doc,
     localMode,
+    previewMode,
     page,
     pageIndex,
     setPageIndex,

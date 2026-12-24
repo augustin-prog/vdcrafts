@@ -199,7 +199,10 @@ async function exportableSvgClone(svgEl) {
     const image = node;
     const href = image.getAttribute("href") || "";
     if (!href.startsWith("data:")) {
-      if (!/^https?:\/\//i.test(href)) throw new Error("Source d’image non exportable.");
+      // Private Supabase images are rendered with local object URLs, never
+      // external signed URLs. Only same-origin object URLs can be embedded.
+      const localBlob=href.startsWith("blob:")&&new URL(href).origin===window.location.origin;
+      if (!localBlob&&!/^https?:\/\//i.test(href)) throw new Error("Source d’image non exportable.");
       if (!embedded.has(href)) embedded.set(href, await fetchExportImage(href));
       image.setAttribute("href", embedded.get(href));
       image.removeAttributeNS("http://www.w3.org/1999/xlink", "href");
