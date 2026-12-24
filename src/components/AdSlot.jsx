@@ -9,7 +9,9 @@ export default function AdSlot({ placement, lang = "fr" }) {
   const {user,isLoadingAuth,authError} = useAuth();
   const loadPlan = useServerFn(getMyPlanUsage);
   const plan = useQuery({queryKey:["ad-demo-plan",user?.id],queryFn:()=>loadPlan(),enabled:!!user?.id,staleTime:60000});
-  if (!DEMO_ENABLED || !PLACEMENTS.has(placement) || isLoadingAuth || authError || (user && (plan.isError || plan.data?.plan !== "free"))) return null;
+  // Administrators may inspect mock placements even on paid/test accounts. No real ads are served.
+  const adminPreview = user?.role === "admin";
+  if (!DEMO_ENABLED || !PLACEMENTS.has(placement) || (!adminPreview && (isLoadingAuth || authError || (user && (plan.isError || plan.data?.plan !== "free"))))) return null;
   const L = (fr,en) => lang === "en" ? en : fr;
   return <aside aria-label={L("Publicité de démonstration","Demo advertisement")} className={placement==="dashboard"?"my-4 w-full xl:my-0 xl:w-52 xl:shrink-0":"my-4 mx-auto w-full max-w-2xl col-span-full"}>
     <p className="mb-1 text-[10px] text-muted-foreground">{L("Publicité · Démonstration","Advertisement · Demo")}</p>
