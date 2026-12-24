@@ -1,9 +1,10 @@
 // Only the isolated Worker and two exact synthetic accounts may use this.
 // Disabled by default: setting a flag is insufficient without origin, secret,
 // rate-limit bindings and trusted Cloudflare metadata. Never use on vdcrafts.com.
-import {handleSupabaseShareWrite,SHARE_WRITE_API_PATH} from '../../src/lib/supabase-share-write-api.server.js';
+import {handleSupabaseShareWrite,SHARE_WRITE_API_PATH,SHARE_STATUS_API_PATH} from '../../src/lib/supabase-share-write-api.server.js';
 import {handleSupabaseSharedProject,SHARED_PROJECT_API_PATH,SHARED_FILE_API_PATH} from '../../src/lib/supabase-shared-project-api.server.js';
 import {createSharedReadEdgeLimiter} from '../../src/lib/supabase-share-rate-limit.server.js';
+import {verifyActiveSupabaseSession,assertActiveSupabaseSession} from '../../src/lib/supabase-active-session.server.js';
 import {createSupabaseProjectReader} from '../../src/lib/supabase-project-read.server.js';
 const URL_EXPECTED='https://rxfioomvggnjixyezfrp.supabase.co';
 const ACCOUNTS=Object.freeze({
@@ -34,7 +35,7 @@ async function trustedKey(request,secret){
 }
 export async function sharePreview(request,env,pub,fetchImpl=globalThis.fetch){
   const url=new URL(request.url);
-  if(![SHARE_WRITE_API_PATH,SHARED_PROJECT_API_PATH,SHARED_FILE_API_PATH].includes(url.pathname))return null;
+  if(![SHARE_WRITE_API_PATH,SHARE_STATUS_API_PATH,SHARED_PROJECT_API_PATH,SHARED_FILE_API_PATH].includes(url.pathname))return null;
   if(env.SHARE_PREVIEW_ENABLED!=='true'||!originAllowed(env.SHARE_PREVIEW_ORIGIN)||url.origin!==env.SHARE_PREVIEW_ORIGIN||
     pub?.url!==URL_EXPECTED||typeof env.SHARE_PREVIEW_RATE_SECRET!=='string'||env.SHARE_PREVIEW_RATE_SECRET.length<32)return unavailable();
   try{
@@ -42,8 +43,26 @@ export async function sharePreview(request,env,pub,fetchImpl=globalThis.fetch){
     const rateLimit=createSharedReadEdgeLimiter({clientBinding:env.SHARE_CLIENT_LIMIT,locationBinding:env.SHARE_LOCATION_LIMIT,
       resolveTrustedClientKey:r=>trustedKey(r,env.SHARE_PREVIEW_RATE_SECRET)});
     const policies={expectedOrigin:env.SHARE_PREVIEW_ORIGIN,rateLimit,allowAccount:allowSyntheticShareAccount,fetchImpl};
-    if(url.pathname===SHARE_WRITE_API_PATH){
+    if([SHARE_WRITE_API_PATH,SHARE_STATUS_API_PATH].includes(url.pathname)){
       return handleSupabaseShareWrite(request,config,{...policies,allowCommand:allowSyntheticShareCommand,
+        readStatus:async(auth,id)=>{
+          const deny=(status,code)=>Object.assign(Error(code),{status,code});
+          const session=await verifyActiveSupabaseSession(auth,config,fetchImpl);
+          if(!session)throw deny(401,'UNAUTHORIZED');
+          if(!allowSyntheticShareAccount(session))throw deny(403,'FORBIDDEN');
+          const reader=await createSupabaseProjectReader(auth,config,fetchImpl);
+          if(reader.user.id!==session.id||!allowSyntheticShareAccount(reader.user))throw deny(403,'FORBIDDEN');
+          const p=await reader.getOwnedProject(id);
+          if(!allowSyntheticShareProject(p))throw deny(403,'FORBIDDEN');
+          if(!await assertActiveSupabaseSession(auth,config,session.id,fetchImpl))throw deny(401,'UNAUTHORIZED');
+          // Return only the owner's share metadata and exact revision, even if
+          // an earlier write response was lost. Never auto-replay a mutation.
+          if(typeof p.updated_date!=='string'||!Array.isArray(p.share_viewers)||
+            !p.share_viewers.every(v=>IDS.has(v))||(p.share_mode==='none'?p.share_token!==null:
+              typeof p.share_token!=='string'||!/^[a-f0-9]{64}$(?![\s\S])/.test(p.share_token)))throw Error('Invalid share state');
+          return {id:p.id,updated_date:p.updated_date,share_mode:p.share_mode,share_token:p.share_token,
+            share_viewers:p.share_viewers,share_expires_at:p.share_expires_at};
+        },
         allowProject:async(session,id)=>{
           const reader=await createSupabaseProjectReader(request.headers.get('Authorization'),config,fetchImpl);
           if(reader.user.id!==session.id||!allowSyntheticShareAccount(reader.user))return false;
