@@ -1,3 +1,4 @@
+import InstallApp from "@/components/InstallApp";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import AdSlot from "@/components/AdSlot";
 import { useLang } from "@/lib/i18n/LanguageContext";
@@ -326,6 +327,7 @@ function Dashboard() {
         </aside>
 
         <main className="min-w-0 flex-1">
+          <InstallApp lang={lang} variant="promo" />
           <div className="flex flex-wrap items-end justify-between gap-3">
             <div>
               <h1 className="text-[1.35rem] font-extrabold tracking-[-0.025em] text-foreground sm:text-[1.6rem]">

@@ -1,3 +1,4 @@
+import InstallApp from "@/components/InstallApp";
 import { useEffect, useRef, useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { ChevronDown, Menu, X, Settings, Sparkles } from "lucide-react";
@@ -120,6 +121,7 @@ export default function SiteHeader() {
                   <Link to="/register" onClick={close} className={cn(mobileLink,"text-primary")}>{t("nav.register")}</Link>
                 </>
               ))}
+              <InstallApp lang={lang} />
               <div className="flex items-center justify-between gap-3 px-3 py-2 text-sm"><span>{en ? "Language" : "Langue"}</span><LanguageSwitcher /></div>
             </div>
           </div>

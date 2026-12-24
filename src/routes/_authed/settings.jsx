@@ -1,3 +1,4 @@
+import InstallApp from "@/components/InstallApp";
 import { useEffect, useState } from "react";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useTheme } from "next-themes";
@@ -180,6 +181,7 @@ function SettingsPage() {
           )}
         </p>
 
+        <div className="mt-4"><InstallApp lang={lang} /></div>
         <div className="mt-6 flex flex-col gap-4 lg:flex-row lg:gap-6">
           <nav aria-label={L("Catégories de paramètres", "Settings categories")} className="lg:w-52 lg:shrink-0">
             <div className="no-scrollbar -mx-1 flex gap-1 overflow-x-auto px-1 pb-1 lg:sticky lg:top-4 lg:flex-col lg:overflow-visible lg:px-0">

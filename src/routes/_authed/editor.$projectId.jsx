@@ -1,3 +1,4 @@
+import { record } from "@/lib/install-app";
 import { useCallback, useEffect, useState } from "react";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
@@ -20,6 +21,7 @@ function EditorPage() {
   const [error, setError] = useState(false);
   const handleSave = useCallback(async (patch) => {
     await saveProject({ data: { id: projectId, title: patch.title, content: patch.content, page_count: patch.page_count } });
+    record("saved", 1);
   }, [saveProject, projectId]);
 
   useEffect(() => {

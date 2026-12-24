@@ -1,3 +1,4 @@
+import { installScript } from "@/lib/install-app";
 import { HeadContent, Outlet, Scripts, createRootRoute } from "@tanstack/react-router";
 import { ThemeProvider } from "next-themes";
 import { DefaultCatchBoundary } from "@/components/DefaultCatchBoundary";
@@ -13,6 +14,8 @@ export const Route = createRootRoute({
   // Per-page <title>/meta come from each route's head(); this is the shared base.
   head: () => ({
     meta: [
+      { name: "mobile-web-app-capable", content: "yes" },
+      { name: "apple-mobile-web-app-title", content: "VDCrafts" },
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
       { title: "VDCrafts — Where ideas come to life." },
@@ -28,7 +31,9 @@ export const Route = createRootRoute({
       { rel: "preconnect", href: "https://fonts.googleapis.com" },
       { rel: "preconnect", href: "https://fonts.gstatic.com", crossOrigin: "anonymous" },
       { rel: "icon", type: "image/png", sizes: "512x512", href: "/favicon.png" },
-      { rel: "apple-touch-icon", href: "/favicon.png" },
+      { rel: "manifest", href: "/app.webmanifest" },
+      { rel: "icon", type: "image/png", sizes: "48x48", href: "/app-icon-48.png" },
+      { rel: "apple-touch-icon", sizes: "180x180", href: "/app-icon-180.png" },
       { rel: "stylesheet", href: appCss },
     ],
   }),
@@ -70,6 +75,7 @@ function RootDocument({ children }) {
   return (
     <html lang="fr">
       <head>
+        <script dangerouslySetInnerHTML={{ __html: installScript }} />
         <HeadContent />
       </head>
       {/* data-react-root: the builder's preview bridge looks for #root and falls back to this. */}
