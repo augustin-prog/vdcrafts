@@ -4,6 +4,7 @@ import { verifySupabaseUser } from "../../src/lib/supabase-auth.server.js";
 import { createSupabaseProjectReader } from "../../src/lib/supabase-project-read.server.js";
 
 import { editorPreview } from "./editor-preview.mjs";
+import { sharePreview } from "./share-preview.mjs";
 import { storageCheck } from "./storage-check.mjs";
 import { projectWriteCheck } from "./project-write-check.mjs";
 import { sessionFileCheck } from "./session-file-check.mjs";
@@ -237,6 +238,8 @@ export default {
   async fetch(request, env) {
     const config = publicConfig(env);
     const path = new URL(request.url).pathname;
+    const share=await sharePreview(request,env,config);
+    if(share)return share;
     const preview=await editorPreview(request,env,config);
     if(preview)return preview;
     const reply = (body, type, status = 200) =>
