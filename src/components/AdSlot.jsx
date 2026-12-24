@@ -11,7 +11,7 @@ export default function AdSlot({ placement, lang = "fr" }) {
   const plan = useQuery({queryKey:["ad-demo-plan",user?.id],queryFn:()=>loadPlan(),enabled:!!user?.id,staleTime:60000});
   if (!DEMO_ENABLED || !PLACEMENTS.has(placement) || isLoadingAuth || authError || (user && (plan.isError || plan.data?.plan !== "free"))) return null;
   const L = (fr,en) => lang === "en" ? en : fr;
-  return <aside aria-label={L("Publicité de démonstration","Demo advertisement")} className={placement==="dashboard"?"my-4 w-full xl:my-0 xl:w-52 xl:shrink-0":"my-4 mx-auto w-full max-w-2xl"}>
+  return <aside aria-label={L("Publicité de démonstration","Demo advertisement")} className={placement==="dashboard"?"my-4 w-full xl:my-0 xl:w-52 xl:shrink-0":"my-4 mx-auto w-full max-w-2xl col-span-full"}>
     <p className="mb-1 text-[10px] text-muted-foreground">{L("Publicité · Démonstration","Advertisement · Demo")}</p>
     <div className={"relative isolate flex min-h-24 items-center justify-between gap-3 overflow-hidden rounded-xl bg-slate-950 p-3 text-white sm:p-4 "+(placement==="dashboard"?"xl:min-h-40 xl:flex-col xl:justify-center xl:text-center":"")}>
       <div aria-hidden="true" className="absolute -right-8 -top-12 h-48 w-48 rounded-full bg-cyan-500/30 blur-2xl"/>
