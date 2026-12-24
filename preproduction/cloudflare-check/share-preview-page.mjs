@@ -60,7 +60,7 @@ async function execute(recoveryOnly=false){
  }catch(e){add('Interrompu : '+(e.message||'erreur'));}
  finally{
   pa=pb='';
-  if(attempted&&ta){try{const current=await status();if(current.share_mode!=='none'&&(!share||current.share_token===share.share_token)&&JSON.stringify(current.share_viewers)===JSON.stringify([BID])){await revoke(current);add('Nettoyage : lien révoqué.');}else if(current.share_mode!=='none')add('Nettoyage non confirmé : utilise la récupération.');}catch{add('Nettoyage non confirmé : utilise la récupération.');}}
+  if(attempted&&ta){try{const current=await status();if(current.share_mode!=='none'&&share&&typeof share.share_token==='string'&&current.share_token===share.share_token&&current.updated_date===share.updated_date&&JSON.stringify(current.share_viewers)===JSON.stringify([BID])){await revoke(current);add('Nettoyage : lien révoqué.');}else if(current.share_mode!=='none')add('Nettoyage non confirmé : utilise la récupération.');}catch{add('Nettoyage non confirmé : utilise la récupération.');}}
   const outcomes=await Promise.all([config?logout(config,ta):true,config?logout(config,tb):true]);
   ta=tb=null;share=null;
   add(outcomes.every(Boolean)?'Sessions effacées.':'Sessions effacées localement ; déconnexion serveur non confirmée.');
