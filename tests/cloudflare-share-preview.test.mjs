@@ -83,3 +83,21 @@ test('diagnostic page and script remain gated, no-store and secret-free',async()
  const src=await script.text();assert.doesNotThrow(()=>new Function(src));assert.ok(!src.includes(env.SHARE_PREVIEW_RATE_SECRET)&&!src.includes(env.SUPABASE_SECRET_KEY));
  assert.ok(!src.includes('localStorage')&&!src.includes('sessionStorage'));
 });
+
+test('lost creation response never revokes an unconfirmed link',async()=>{
+ const {SHARE_SCRIPT}=await import('../preproduction/cloudflare-check/share-preview-page.mjs');
+ const nodes={project:{value:pid},a:{value:'fake'},b:{value:'fake'}};
+ const document={getElementById:id=>nodes[id]??={addEventListener(){}}};
+ let writes=0,reads=0;
+ const fetch=async(path,options)=>{
+   if(path==='/config')return Response.json(pub);
+   if(path.includes('/token?'))return Response.json({user:{email:JSON.parse(options.body).email},access_token:'test'});
+   if(path.endsWith('/share-status'))return Response.json(++reads===1?{share_mode:'none',updated_date:revision}:
+     {share_mode:'view',share_token:token,share_viewers:[b],updated_date:revision});
+   if(path.endsWith('/share-write')){writes++;throw Error('offline');}
+   return new Response();
+ };
+ await new Function('document','fetch',SHARE_SCRIPT+'\nreturn execute();')(document,fetch);
+ assert.equal(reads,2);assert.equal(writes,1);
+ assert.match(nodes.result.textContent,/Nettoyage non confirmé/);
+});
