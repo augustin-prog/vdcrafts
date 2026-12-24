@@ -1,6 +1,7 @@
 // Only the isolated Worker and two exact synthetic accounts may use this.
 // Disabled by default: setting a flag is insufficient without origin, secret,
 // rate-limit bindings and trusted Cloudflare metadata. Never use on vdcrafts.com.
+import {SHARE_PAGE_PATH,SHARE_SCRIPT_PATH,SHARE_PAGE,SHARE_SCRIPT} from './share-preview-page.mjs';
 import {handleSupabaseShareWrite,SHARE_WRITE_API_PATH,SHARE_STATUS_API_PATH} from '../../src/lib/supabase-share-write-api.server.js';
 import {handleSupabaseSharedProject,SHARED_PROJECT_API_PATH,SHARED_FILE_API_PATH} from '../../src/lib/supabase-shared-project-api.server.js';
 import {createSharedReadEdgeLimiter} from '../../src/lib/supabase-share-rate-limit.server.js';
@@ -35,13 +36,22 @@ async function trustedKey(request,secret){
 }
 export async function sharePreview(request,env,pub,fetchImpl=globalThis.fetch){
   const url=new URL(request.url);
-  if(![SHARE_WRITE_API_PATH,SHARE_STATUS_API_PATH,SHARED_PROJECT_API_PATH,SHARED_FILE_API_PATH].includes(url.pathname))return null;
+  const isPage=[SHARE_PAGE_PATH,SHARE_SCRIPT_PATH].includes(url.pathname);
+  if(!isPage&&![SHARE_WRITE_API_PATH,SHARE_STATUS_API_PATH,SHARED_PROJECT_API_PATH,SHARED_FILE_API_PATH].includes(url.pathname))return null;
   if(env.SHARE_PREVIEW_ENABLED!=='true'||!originAllowed(env.SHARE_PREVIEW_ORIGIN)||url.origin!==env.SHARE_PREVIEW_ORIGIN||
     pub?.url!==URL_EXPECTED||typeof env.SHARE_PREVIEW_RATE_SECRET!=='string'||env.SHARE_PREVIEW_RATE_SECRET.length<32)return unavailable();
   try{
     const config={url:pub.url,publishableKey:pub.key,secretKey:env.SUPABASE_SECRET_KEY};
     const rateLimit=createSharedReadEdgeLimiter({clientBinding:env.SHARE_CLIENT_LIMIT,locationBinding:env.SHARE_LOCATION_LIMIT,
       resolveTrustedClientKey:r=>trustedKey(r,env.SHARE_PREVIEW_RATE_SECRET)});
+    if(isPage){
+      if(request.method!=='GET'||url.search||url.hash)return new Response('Not found',{status:404,headers:{'Cache-Control':'no-store'}});
+      return new Response(url.pathname===SHARE_PAGE_PATH?SHARE_PAGE:SHARE_SCRIPT,{headers:{
+        'Content-Type':url.pathname===SHARE_PAGE_PATH?'text/html; charset=utf-8':'text/javascript; charset=utf-8',
+        'Cache-Control':'no-store','X-Content-Type-Options':'nosniff','X-Frame-Options':'DENY','X-Robots-Tag':'noindex, nofollow',
+        'Referrer-Policy':'no-referrer','Content-Security-Policy':"default-src 'none'; script-src 'self'; style-src 'unsafe-inline'; connect-src 'self' "+URL_EXPECTED+"; form-action 'none'; base-uri 'none'; frame-ancestors 'none'"
+      }});
+    }
     const policies={expectedOrigin:env.SHARE_PREVIEW_ORIGIN,rateLimit,allowAccount:allowSyntheticShareAccount,fetchImpl};
     if([SHARE_WRITE_API_PATH,SHARE_STATUS_API_PATH].includes(url.pathname)){
       return handleSupabaseShareWrite(request,config,{...policies,allowCommand:allowSyntheticShareCommand,
