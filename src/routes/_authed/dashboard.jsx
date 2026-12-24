@@ -1,4 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
+import AdSlot from "@/components/AdSlot";
+import { useLang } from "@/lib/i18n/LanguageContext";
 import { useServerFn } from "@tanstack/react-start";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { AlertCircle, Clock, LayoutGrid, List, Plus, Search, ShieldCheck, Sparkles, Star, Trash2, X } from "lucide-react";
@@ -29,6 +31,7 @@ const list = (page) => (Array.isArray(page) ? page : page?.items || []);
 
 function Dashboard() {
   const { user } = Route.useRouteContext();
+  const { lang } = useLang();
   const search = Route.useSearch();
   const navigate = useNavigate();
 
@@ -430,8 +433,9 @@ function Dashboard() {
             </div>
           ) : null}
 
-          {mode === "active" && filter.type === "all" && !query && recent.length ? (
-            <section className="mt-5">
+          {mode === "active" && filter.type === "all" && !query && !newOpen ? <div className="mt-5 xl:flex xl:items-start xl:gap-4"><div className="min-w-0 flex-1">
+          {recent.length ? (
+            <section>
               <div className="flex items-center justify-between">
                 <h2 className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground">Projets récents</h2>
                 <span className="text-[10.5px] text-muted-foreground">{totalPages} pages au total</span>
@@ -455,6 +459,7 @@ function Dashboard() {
             </section>
           ) : null}
 
+          </div><AdSlot placement="dashboard" lang={lang} /></div> : null}
           <div className="mt-5 flex flex-wrap items-center gap-2">
             {mode === "active" ? (
               <label className="lg:hidden">
