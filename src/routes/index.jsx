@@ -1,4 +1,5 @@
 import { useState } from "react";
+import AdSlot from "@/components/AdSlot";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import SiteHeader from "@/components/site/SiteHeader";
 import MagneticButton from "@/components/ui/MagneticButton";
@@ -110,6 +111,7 @@ function Home() {
           </div>
         </section>
 
+        <div className={wrap}><AdSlot placement="home" lang={lang} /></div>
         <section id="exemples" className="py-8 sm:py-10">
           <div className={wrap}>
             <h2 className={title}>{L("Exemples de créations", "Creation examples")}</h2>
