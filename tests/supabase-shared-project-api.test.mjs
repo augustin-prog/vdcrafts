@@ -16,7 +16,7 @@ function fixture({rows=[row],rate=true,allowGuest=true,accountAllowed=true,proje
     const path=new URL(address).pathname;
     if(path==='/auth/v1/user')return Response.json({id:uid,email:'test@example.com',email_confirmed_at:'2026-01-01T00:00:00Z'});
     if(path.endsWith('/vdcrafts_active_session'))return Response.json(++sessions===1||!revoked);
-    assert.equal(path,'/rest/v1/projects');
+    assert.equal(path,'/rest/v1/rpc/vdcrafts_read_share');assert.equal(new URL(address).search,'');assert.deepEqual(JSON.parse(options.body),{p_token:token});
     assert.equal(options.headers.apikey,config.secretKey);
     return Response.json(rows);
   };
