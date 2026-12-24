@@ -37,8 +37,8 @@ function DiscoverPage() {
       }
       wide
     >
-      <AdSlot placement="discover" lang={lang} />
       <section id="learn" className="mb-8 scroll-mt-24"><PersonalLearn /></section>
+      <AdSlot placement="discover" lang={lang} />
       <section id="cours" className="mb-8 scroll-mt-24"><LearningCatalog /></section>
       <div className="mt-8 flex flex-wrap gap-2">
         <TryButton className="h-10 px-4 text-[12.5px]" />
