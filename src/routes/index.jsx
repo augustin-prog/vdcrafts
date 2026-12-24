@@ -1,6 +1,7 @@
 import { useState } from "react";
 import AdSlot from "@/components/AdSlot";
 import { createFileRoute, Link } from "@tanstack/react-router";
+import InstallApp from "@/components/InstallApp";
 import SiteHeader from "@/components/site/SiteHeader";
 import MagneticButton from "@/components/ui/MagneticButton";
 import SiteFooter from "@/components/site/SiteFooter";
@@ -94,6 +95,7 @@ function Home() {
   return (
     <div className="min-h-screen bg-background">
       <SiteHeader />
+      <InstallApp lang={lang} variant="tip" />
       <main>
         <section className="relative isolate overflow-hidden border-b border-border">
           <div className={wrap + " grid items-center gap-9 py-12 sm:py-16 lg:grid-cols-[1fr_1fr] lg:gap-12"}>

@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Copy, Download, EllipsisVertical, Share, X } from "lucide-react";
+import { ArrowUp, Copy, Download, EllipsisVertical, Share, X } from "lucide-react";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { device, read, snooze } from "@/lib/install-app";
 
@@ -7,6 +7,7 @@ const app = "VDCrafts";
 
 export default function InstallApp({ lang, variant = "row" }) {
   const en = lang === "en";
+  const tip = variant === "tip";
   const promo = variant === "promo";
   const compact = variant === "icon";
   const [platform, setPlatform] = useState(null);
@@ -17,7 +18,7 @@ export default function InstallApp({ lang, variant = "row" }) {
     const media = window.matchMedia("(display-mode: standalone), (display-mode: minimal-ui), (display-mode: window-controls-overlay)");
     function update() {
       const installed = media.matches || navigator.standalone || window.pwaAdded || document.referrer.startsWith("android-app://");
-      if (installed || window.top !== window.self) {
+      if (installed || window.top !== window.self || (tip && read("later") > Date.now())) {
         setPlatform(null);
         return;
       }
@@ -39,11 +40,12 @@ export default function InstallApp({ lang, variant = "row" }) {
       window.removeEventListener("install-later", update);
       window.removeEventListener("appinstalled", update);
     };
-  }, [promo]);
+  }, [promo, tip]);
 
   if (!platform) return null;
   const ios = platform === "ios";
   const mobile = ios || platform === "android";
+  if (tip && !mobile) return null;
   const label = mobile ? (en ? "Add to Home Screen" : "Ajouter à l’écran d’accueil") : (en ? "Install " : "Installer ") + app;
   const site = window.location.origin + "/";
 
@@ -104,7 +106,28 @@ export default function InstallApp({ lang, variant = "row" }) {
   );
   return (
     <>
-      {promo ? (
+      {tip ? (
+        <aside data-home-tip="" className="mx-auto max-w-[1240px] px-4 sm:px-6 pt-2">
+          <div className="flex ml-auto flex-row-reverse bg-primary/10 text-foreground max-w-sm items-center rounded-2xl">
+            <button type="button" onClick={install}
+              className="flex min-w-0 flex-1 flex-row-reverse items-center rounded-xl py-2 text-left focus-visible:outline focus-visible:outline-2">
+              <ArrowUp aria-hidden="true" size={19} strokeWidth={2.5} className="mx-[9px] shrink-0" />
+              <span className="min-w-0 flex-1">
+                <span className="block text-[13px] font-bold leading-tight">
+                  {en ? "Open " + app + " like an app" : "Ouvre " + app + " comme une appli"}
+                </span>
+                <span className="mt-0.5 block text-xs leading-snug">
+                  {en ? "Add it to your Home Screen without visiting an app store." : "Ajoute-le à ton écran d’accueil sans passer par un store."}
+                </span>
+              </span>
+            </button>
+            <button type="button" onClick={snooze} aria-label={en ? "Dismiss tip" : "Masquer l’astuce"}
+              className="flex h-11 w-10 shrink-0 items-center justify-center rounded-full hover:bg-black/5">
+              <X size={16} aria-hidden="true" />
+            </button>
+          </div>
+        </aside>
+      ) : promo ? (
         <aside className="my-4 flex items-start gap-3 rounded-2xl border border-border bg-card p-3 text-card-foreground">
           <img alt="" src="/app-icon-48.png" width="40" height="40" className="rounded-xl" />
           <div className="min-w-0 flex-1">
