@@ -3,6 +3,7 @@
 import {parseSupabaseBearer} from './supabase-auth.server.js';
 import {writeOwnedSupabaseShare} from './supabase-share-write.server.js';
 export const SHARE_WRITE_API_PATH='/api/vdcrafts/share-write';
+export const SHARE_STATUS_API_PATH='/api/vdcrafts/share-status';
 const MAX=2048;
 const headers={'Cache-Control':'private, no-store, max-age=0','Vary':'Authorization, Origin','X-Content-Type-Options':'nosniff','Cross-Origin-Resource-Policy':'same-origin','Referrer-Policy':'no-referrer','Content-Security-Policy':"default-src 'none'; sandbox"};
 const reply=(status,body,extra={})=>Response.json(body,{status,headers:{...headers,...extra}});
@@ -28,13 +29,14 @@ async function body(request){
   }catch{return null;}finally{clearTimeout(timer);if(reader){if(!complete){try{void reader.cancel().catch(()=>{});}catch{}}reader.releaseLock();}}
 }
 export async function handleSupabaseShareWrite(request,config,{
-  expectedOrigin,rateLimit,allowAccount,allowProject,allowCommand,fetchImpl=globalThis.fetch
+  expectedOrigin,rateLimit,allowAccount,allowProject,allowCommand,readStatus,fetchImpl=globalThis.fetch
 }={}){
   try{
     const origin=new URL(expectedOrigin),url=new URL(request.url);
     if(origin.protocol!=='https:'||origin.origin!==expectedOrigin||
       [rateLimit,allowAccount,allowProject,allowCommand].some(fn=>typeof fn!=='function'))return fail(503,'DATA_UNAVAILABLE');
-    if(url.origin!==expectedOrigin||url.pathname!==SHARE_WRITE_API_PATH||url.search||url.hash)return fail(404,'NOT_FOUND');
+    const isStatus=url.pathname===SHARE_STATUS_API_PATH;
+    if(url.origin!==expectedOrigin||(url.pathname!==SHARE_WRITE_API_PATH&&!isStatus)||url.search||url.hash)return fail(404,'NOT_FOUND');
     if(request.method!=='POST')return fail(405,'METHOD_NOT_ALLOWED',{Allow:'POST'});
     if(request.headers.get('Origin')!==expectedOrigin||
       (request.headers.has('Sec-Fetch-Site')&&request.headers.get('Sec-Fetch-Site')!=='same-origin'))return fail(403,'FORBIDDEN');
@@ -46,6 +48,11 @@ export async function handleSupabaseShareWrite(request,config,{
     if(!/^application\/json(?:\s*;\s*charset=utf-8)?$/i.test(request.headers.get('Content-Type')??''))return fail(415,'UNSUPPORTED_MEDIA_TYPE');
     const command=await body(request);
     if(!command)return fail(400,'INVALID_INPUT');
+    if(isStatus){
+      if(typeof readStatus!=='function')return fail(503,'DATA_UNAVAILABLE');
+      if(Object.keys(command).length!==1||typeof command.id!=='string'||!/^[A-Za-z0-9_-]{1,80}$(?![\s\S])/.test(command.id))return fail(400,'INVALID_INPUT');
+      return reply(200,await readStatus(auth,command.id));
+    }
     if(await allowCommand(command)!==true)return fail(403,'FORBIDDEN');
     const result=await writeOwnedSupabaseShare(auth,config,command,{allowAccount,allowProject,fetchImpl});
     return reply(200,result);
