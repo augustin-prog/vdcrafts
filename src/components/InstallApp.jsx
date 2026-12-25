@@ -98,7 +98,7 @@ export default function InstallApp({ lang, variant = "row" }) {
   const action = (
     <button type="button" onClick={install} title={label} aria-label={label}
       className={compact ? "inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full hover:bg-current/10" :
-        promo ? "inline-flex min-h-10 items-center gap-2 text-left text-sm font-bold underline underline-offset-4" :
+        promo ? "inline-flex min-h-11 items-center gap-2 text-left text-base font-bold underline underline-offset-4" :
         "flex min-h-11 w-full items-center gap-3 rounded-xl border border-border bg-card px-3 py-2 text-left text-sm font-semibold text-card-foreground hover:bg-muted"}>
       <Download size={compact ? 20 : 17} className="shrink-0" aria-hidden="true" />
       {!compact && label}
@@ -111,22 +111,22 @@ export default function InstallApp({ lang, variant = "row" }) {
           <div className="relative overflow-hidden rounded-[20px] bg-gradient-to-br from-[#2243b5] to-[#5425a8] text-white shadow-md">
             <button type="button" onClick={install}
               className="block w-full rounded-[20px] p-3 text-left focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-4">
-              <span className="flex items-center gap-3 pr-6">
+              <span className="flex items-start gap-2.5 pr-6">
                 <img src="/app-icon-180.png" alt="" width="50" height="50"
-                  className="h-[50px] w-[50px] shrink-0 rounded-[13px] shadow-md ring-1 ring-black/10 max-[360px]:h-11 max-[360px]:w-11" />
+                  className="mt-1 h-[50px] w-[50px] shrink-0 rounded-[13px] shadow-md ring-1 ring-black/10 max-[360px]:h-11 max-[360px]:w-11" />
                 <span className="min-w-0">
-                  <span className="block text-[17px] font-extrabold leading-tight tracking-tight max-[360px]:text-[15px]">
+                  <span className="block text-[1.3125rem] font-extrabold leading-tight tracking-tight text-balance">
                     {en ? "Your projects in one tap" : "Tes projets en un geste"}
                   </span>
-                  <span className="mt-1 block text-[13px] font-medium leading-[1.3]">
-                    {en ? "Open " + app + " like an app, no app store needed." : "Ouvre " + app + " comme une appli, sans passer par un store."}
+                  <span className="mt-1 block text-[1.0625rem] font-medium leading-[1.3] text-pretty">
+                    {en ? "Open " + app + " like an app." : "Ouvre " + app + " comme une appli."}
                   </span>
                 </span>
               </span>
-              <span className="mt-2.5 flex min-h-11 items-center gap-2 rounded-xl bg-white text-[#243592] px-3 py-2 text-[14px] font-bold leading-tight shadow-sm max-[360px]:text-[13px]">
-                <SquarePlus aria-hidden="true" size={19} className="shrink-0" />
+              <span className="mt-3 flex min-h-12 items-center justify-center gap-2 rounded-xl bg-white text-[#243592] px-2 py-2 text-center text-[1.0625rem] font-bold leading-tight shadow-sm">
+                <SquarePlus aria-hidden="true" size={22} className="shrink-0" />
                 {label}
-                <ArrowRight aria-hidden="true" size={17} className="ml-auto shrink-0" />
+                <ArrowRight aria-hidden="true" size={19} className="hidden shrink-0 min-[390px]:block" />
               </span>
             </button>
             <button type="button" onClick={snooze} aria-label={en ? "Dismiss tip" : "Masquer l’astuce"}
@@ -139,7 +139,7 @@ export default function InstallApp({ lang, variant = "row" }) {
         <aside className="my-4 flex items-start gap-3 rounded-2xl border border-border bg-card p-3 text-card-foreground">
           <img alt="" src="/app-icon-48.png" width="40" height="40" className="rounded-xl" />
           <div className="min-w-0 flex-1">
-            <p className="text-sm">{en ? "Get back to your projects in one click." : "Retrouve tes projets en un clic."}</p>
+            <p className="text-base leading-snug">{en ? "Get back to your projects in one click." : "Retrouve tes projets en un clic."}</p>
             {action}
           </div>
           <button type="button" onClick={snooze} aria-label={en ? "Maybe later" : "Plus tard"} className="rounded-full p-2 hover:bg-muted"><X size={18} /></button>
@@ -149,10 +149,10 @@ export default function InstallApp({ lang, variant = "row" }) {
         <DialogContent className="max-h-[85dvh] w-[calc(100%-2rem)] max-w-sm overflow-y-auto rounded-2xl">
           <DialogHeader>
             <img src="/app-icon-48.png" alt="" width="44" height="44" className="mb-1 rounded-xl" />
-            <DialogTitle>{label}</DialogTitle>
-            <DialogDescription>{en ? "Open " + app + " in one tap." : "Accède à " + app + " en un geste."}</DialogDescription>
+            <DialogTitle className="text-xl font-bold leading-tight">{label}</DialogTitle>
+            <DialogDescription className="text-base leading-snug">{mobile ? (en ? "No app store needed." : ios ? "Pas besoin de passer par l’App Store." : "Pas besoin de passer par Google Play.") : (en ? "Open " + app + " in one click." : "Accède à " + app + " en un clic.")}</DialogDescription>
           </DialogHeader>
-          <ol className="space-y-3 text-sm leading-relaxed">
+          <ol className="space-y-3 text-[1.0625rem] leading-snug">
             {steps.map((step, index) => (
               <li key={step} className="flex items-start gap-3">
                 <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-muted font-semibold">
@@ -162,8 +162,8 @@ export default function InstallApp({ lang, variant = "row" }) {
               </li>
             ))}
           </ol>
-          {mobile && <p className="text-sm text-muted-foreground">{en ? "In the Google app or another in-app browser? Copy the address and open it in " : "Depuis l’appli Google ou un navigateur intégré, copie l’adresse et ouvre-la dans "}{ios ? "Safari." : "Chrome."}</p>}
-          <button type="button" className="flex items-center justify-between gap-2 break-all rounded-xl bg-muted p-3 text-left text-sm" onClick={async () => {
+          {mobile && <p className="text-base leading-snug text-muted-foreground">{en ? "In the Google app or another in-app browser? Copy the address and open it in " : "Depuis l’appli Google ou un navigateur intégré, copie l’adresse et ouvre-la dans "}{ios ? "Safari." : "Chrome."}</p>}
+          <button type="button" className="flex items-center justify-between gap-2 break-all rounded-xl bg-muted p-3 text-left text-base" onClick={async () => {
             try { await navigator.clipboard.writeText(site); setCopied(true); }
             catch { window.prompt(en ? "Copy this address" : "Copie cette adresse", site); }
           }}>
