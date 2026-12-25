@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { ArrowUp, Copy, Download, EllipsisVertical, Share, X } from "lucide-react";
+import { ArrowRight, SquarePlus, Copy, Download, EllipsisVertical, Share, X } from "lucide-react";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { device, read, snooze } from "@/lib/install-app";
 
@@ -107,23 +107,31 @@ export default function InstallApp({ lang, variant = "row" }) {
   return (
     <>
       {tip ? (
-        <aside data-home-tip="" className="mx-auto max-w-[1240px] px-4 sm:px-6 pt-2">
-          <div className="flex ml-auto flex-row-reverse bg-primary/10 text-foreground max-w-sm items-center rounded-2xl">
+        <aside data-home-tip="" className="mx-auto w-full max-w-[30rem] px-3 pt-3 sm:px-5">
+          <div className="relative overflow-hidden rounded-[20px] bg-gradient-to-br from-[#2243b5] to-[#5425a8] text-white shadow-md">
             <button type="button" onClick={install}
-              className="flex min-w-0 flex-1 flex-row-reverse items-center rounded-xl py-2 text-left focus-visible:outline focus-visible:outline-2">
-              <ArrowUp aria-hidden="true" size={19} strokeWidth={2.5} className="mx-[9px] shrink-0" />
-              <span className="min-w-0 flex-1">
-                <span className="block text-[13px] font-bold leading-tight">
-                  {en ? "Open " + app + " like an app" : "Ouvre " + app + " comme une appli"}
+              className="block w-full rounded-[20px] p-3 text-left focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-4">
+              <span className="flex items-center gap-3 pr-6">
+                <img src="/app-icon-180.png" alt="" width="50" height="50"
+                  className="h-[50px] w-[50px] shrink-0 rounded-[13px] shadow-md ring-1 ring-black/10 max-[360px]:h-11 max-[360px]:w-11" />
+                <span className="min-w-0">
+                  <span className="block text-[17px] font-extrabold leading-tight tracking-tight max-[360px]:text-[15px]">
+                    {en ? "Your projects in one tap" : "Tes projets en un geste"}
+                  </span>
+                  <span className="mt-1 block text-[13px] font-medium leading-[1.3]">
+                    {en ? "Open " + app + " like an app, no app store needed." : "Ouvre " + app + " comme une appli, sans passer par un store."}
+                  </span>
                 </span>
-                <span className="mt-0.5 block text-xs leading-snug">
-                  {en ? "Add it to your Home Screen without visiting an app store." : "Ajoute-le à ton écran d’accueil sans passer par un store."}
-                </span>
+              </span>
+              <span className="mt-2.5 flex min-h-11 items-center gap-2 rounded-xl bg-white text-[#243592] px-3 py-2 text-[14px] font-bold leading-tight shadow-sm max-[360px]:text-[13px]">
+                <SquarePlus aria-hidden="true" size={19} className="shrink-0" />
+                {label}
+                <ArrowRight aria-hidden="true" size={17} className="ml-auto shrink-0" />
               </span>
             </button>
             <button type="button" onClick={snooze} aria-label={en ? "Dismiss tip" : "Masquer l’astuce"}
-              className="flex h-11 w-10 shrink-0 items-center justify-center rounded-full hover:bg-black/5">
-              <X size={16} aria-hidden="true" />
+              className="absolute right-0 top-0 flex h-11 w-11 items-center justify-center rounded-full hover:bg-black/10">
+              <X size={18} aria-hidden="true" />
             </button>
           </div>
         </aside>
