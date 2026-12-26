@@ -79,7 +79,7 @@ function App(){
       <button disabled={busy} onClick={()=>perform(async()=>{const result=await api.write({action:"create",metadata:{title:PREFIX+"Page blanche"},content:createDoc()});setProject(await api.get(result.id));})}>Créer une page blanche</button>
       <h2>Mes supports de test</h2>
       {!projects.length&&<p>Aucun support de préproduction.</p>}
-      {projects.map(p=><div key={p.id} className="preview-row"><span>{p.title}</span><button disabled={busy} onClick={()=>perform(async()=>setProject(await api.get(p.id)))}>Ouvrir</button><button disabled={busy} onClick={()=>perform(async()=>{await api.write({action:"trash",id:p.id,revision:p.updated_date});await refresh();})}>Corbeille</button></div>)}
+      {projects.map(p=><div key={p.id} className="preview-row"><span>{p.title}{p.title?.startsWith(PREFIX+"[PARTAGE] ") && <small style={{display:"block",overflowWrap:"anywhere"}}>Identifiant de test <code>{p.id}</code></small>}</span><button disabled={busy} onClick={()=>perform(async()=>setProject(await api.get(p.id)))}>Ouvrir</button><button disabled={busy} onClick={()=>perform(async()=>{await api.write({action:"trash",id:p.id,revision:p.updated_date});await refresh();})}>Corbeille</button></div>)}
       <small>Les supports fictifs mis en corbeille restent dans la base jusqu’au nettoyage. La sauvegarde automatique utilise la base de préproduction.</small>
     </section>}
     {message&&<p role="alert">{message}</p>}
