@@ -2,6 +2,7 @@
 // Reads only a project-owned namespace; browser does not receive a Storage URL.
 // Auth access tokens can outlive logout: strict active-session checking must
 // be wired in before exposing this reader as a production route.
+import { assertSupabaseAuthConfig } from "./supabase-auth.server.js";
 import { createSupabaseProjectReader } from "./supabase-project-read.server.js";
 import { parseProjectFileReference } from "./supabase-project-file-reference.js";
 
@@ -80,9 +81,18 @@ export async function readOwnedProjectFile(authorization,config,projectId,refere
   if(active!==true)throw noAuth();
   const project=await reader.getOwnedProject(projectId);
   if(project.owner_id!==reader.user.id||project.id!==projectId||project.deleted_at!==null)throw denied();
+  return readAuthorizedProjectRaster(config,reference,fetchImpl);
+}
+
+// Internal server-only byte reader. Caller MUST verify ownership or an active
+// share and exact document membership before calling; never mount directly.
+export async function readAuthorizedProjectRaster(config,reference,fetchImpl=globalThis.fetch){
+  const file=parseProjectFileReference(reference);
+  const {url}=assertSupabaseAuthConfig(config);
+  if(typeof config.secretKey!=="string"||!SECRET.test(config.secretKey))throw unavailable();
   let response;
   try{
-    response=await fetchImpl(config.url+"/storage/v1/object/authenticated/project-files/"+file.path,{
+    response=await fetchImpl(url+"/storage/v1/object/authenticated/project-files/"+file.path,{
       method:"GET",headers:{apikey:config.secretKey,Accept:file.mime},
       cache:"no-store",credentials:"omit",redirect:"error",signal:AbortSignal.timeout(8000)
     });
